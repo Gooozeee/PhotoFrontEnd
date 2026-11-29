@@ -1,0 +1,9 @@
+# Generated or vendored output — never format these.
+node_modules
+dist
+coverage
+package-lock.json
+public
+
+# Prose is reviewed as prose; Prettier would reflow every plan and README.
+*.md
