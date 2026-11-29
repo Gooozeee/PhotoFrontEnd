@@ -120,11 +120,18 @@ export default function LibraryPage() {
     lastSelectedPhotoIdRef.current = lastSelectedPhotoId;
   }, [selectedPhotoId, selectedPhotoIds, lastSelectedPhotoId]);
 
-  useEffect(() => {
-    if (reviewTargetIds.length === 0 || photos.length === 0) return;
+  // Opening a review link selects the first matching photo. Adjusting during
+  // render (guarded by the applied key) avoids the extra pass and does not
+  // reopen the editor after the owner closes it.
+  const reviewKey = reviewTargetIds.join(",");
+  const [appliedReviewKey, setAppliedReviewKey] = useState("");
+  if (reviewKey && appliedReviewKey !== reviewKey && photos.length > 0) {
     const firstReviewPhoto = photos.find((photo) => reviewTargetIds.includes(photo.id));
-    if (firstReviewPhoto) setEditorPhoto(firstReviewPhoto);
-  }, [photos, reviewTargetIds]);
+    if (firstReviewPhoto) {
+      setAppliedReviewKey(reviewKey);
+      setEditorPhoto(firstReviewPhoto);
+    }
+  }
 
   async function refresh() {
     setLoading(true);

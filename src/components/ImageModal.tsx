@@ -36,6 +36,13 @@ const ImageModal = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
+  const handleClose = useCallback(() => {
+    setIsClosing(true);
+    setTimeout(() => {
+      onClose();
+    }, shouldReduceMotion ? 0 : 550);
+  }, [onClose, shouldReduceMotion]);
+
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
@@ -91,22 +98,23 @@ const ImageModal = ({
         clearTimeout(hideControlsTimer.current);
       }
     };
-  }, [onClose, onNext, onPrev]);
+  }, [handleClose, onNext, onPrev]);
 
-  useEffect(() => {
+  // Reset the "similar photo" overlay and the loaded flag when the parent hands
+  // us a different photo. Adjusting state during render is the documented React
+  // pattern for this; an effect would render the stale photo for one frame first.
+  const photoKey = `${imageUrl}|${photoId ?? ""}`;
+  const [prevPhotoKey, setPrevPhotoKey] = useState(photoKey);
+  if (prevPhotoKey !== photoKey) {
+    setPrevPhotoKey(photoKey);
     setSimilarPhoto(null);
-  }, [imageUrl, photoId]);
+  }
 
-  useEffect(() => {
+  const [prevImageUrl, setPrevImageUrl] = useState(currentImageUrl);
+  if (prevImageUrl !== currentImageUrl) {
+    setPrevImageUrl(currentImageUrl);
     setImageLoaded(false);
-  }, [currentImageUrl]);
-
-  const handleClose = () => {
-    setIsClosing(true);
-    setTimeout(() => {
-      onClose();
-    }, shouldReduceMotion ? 0 : 550);
-  };
+  }
 
   const handleImageLoad = () => {
     setImageLoaded(true);

@@ -104,26 +104,15 @@ export default function PhotosPage() {
     lastSelectedPhotoIdRef.current = lastSelectedPhotoId;
   }, [lastSelectedPhotoId, selectedPhotoId, selectedPhotoIds]);
 
-  useEffect(() => {
-    if (!searchTerm) {
-      return;
-    }
-
-    commitSelection([], "", null);
-  }, [searchTerm]);
-
-  useEffect(() => {
-    if (reviewTargetIds.length === 0 || photos.length === 0) {
-      return;
-    }
-
+  const reviewKey = reviewTargetIds.join(",");
+  const [appliedReviewKey, setAppliedReviewKey] = useState("");
+  if (reviewKey && appliedReviewKey !== reviewKey && photos.length > 0) {
     const firstReviewPhoto = photos.find((photo) => reviewTargetIds.includes(photo.id)) ?? null;
-    if (!firstReviewPhoto) {
-      return;
+    if (firstReviewPhoto) {
+      setAppliedReviewKey(reviewKey);
+      setSelectedPhotoId(firstReviewPhoto.id);
     }
-
-    setSelectedPhotoId(firstReviewPhoto.id);
-  }, [photos, reviewTargetIds]);
+  }
 
   async function refresh() {
     setLoading(true);
@@ -445,7 +434,12 @@ export default function PhotosPage() {
             <input
               aria-label="Search photos"
               value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                // A new query invalidates the current selection; clearing it here
+                // keeps the action bar in step with the filtered grid.
+                if (event.target.value) commitSelection([], "", null);
+              }}
               placeholder="Search filename, tag, location..."
               className="w-full max-w-sm bg-black/30 border border-white/10 rounded-xl px-3 py-2"
             />

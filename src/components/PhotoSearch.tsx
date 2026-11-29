@@ -1,5 +1,4 @@
 import { FormEvent, useRef, useState } from "react";
-import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { usePhotoSearch } from "../hooks/useDiscovery";
@@ -9,16 +8,20 @@ import { clampCaption } from "../utils/clampCaption";
 
 const PhotoSearch = () => {
   const shouldReduceMotion = useReducedMotion();
-  const [query, setQuery] = useState("");
+  const location = useLocation();
+  const urlQuery = new URLSearchParams(location.search).get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const location = useLocation();
   const { results, loading, error, searched } = usePhotoSearch(query);
 
-  useEffect(() => {
-    const urlQuery = new URLSearchParams(location.search).get("q") ?? "";
-    if (urlQuery !== query) setQuery(urlQuery);
-  }, [location.search]);
+  // Keep ?q= and the input in sync without an effect: the URL is the source of
+  // truth on navigation and the input takes over on typing.
+  const [lastUrlQuery, setLastUrlQuery] = useState(urlQuery);
+  if (lastUrlQuery !== urlQuery) {
+    setLastUrlQuery(urlQuery);
+    setQuery(urlQuery);
+  }
 
   const selected = results.find((photo) => photo.id === selectedId) ?? null;
 

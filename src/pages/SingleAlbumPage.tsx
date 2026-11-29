@@ -61,27 +61,29 @@ const SingleAlbumPage = () => {
     return () => observer.disconnect();
   }, [hasMore, loadMore, loadingMore]);
 
+  const imageCount = images.length;
+
   const handleImageClick = useCallback((index: number) => {
     setSelectedImageIndex(index);
-  }, []);
+  }, [setSelectedImageIndex]);
 
   const handleCloseModal = useCallback(() => {
     setSelectedImageIndex(null);
-  }, []);
+  }, [setSelectedImageIndex]);
 
   const handleNext = useCallback(() => {
     setSelectedImageIndex((prev) => {
       if (prev === null) return null;
-      return prev < images.length - 1 ? prev + 1 : 0;
+      return prev < imageCount - 1 ? prev + 1 : 0;
     });
-  }, [images.length]);
+  }, [imageCount, setSelectedImageIndex]);
 
   const handlePrev = useCallback(() => {
     setSelectedImageIndex((prev) => {
       if (prev === null) return null;
-      return prev > 0 ? prev - 1 : images.length - 1;
+      return prev > 0 ? prev - 1 : imageCount - 1;
     });
-  }, [images.length]);
+  }, [imageCount, setSelectedImageIndex]);
 
   const renderLoadingGrid = () => (
     <div className={`${gridClassName} ${maxWidthClassName} mx-auto w-full`} aria-hidden="true">
