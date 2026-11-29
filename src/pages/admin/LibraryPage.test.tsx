@@ -143,6 +143,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /loose\.jpg/ })).toBeInTheDocument();
     expect(screen.getAllByText('Travel').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Cities').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /loose\.jpg/ })).toBeInTheDocument();
@@ -152,6 +153,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: /Open folder Travel/i }));
 
     expect(await screen.findByRole('button', { name: /beach\.jpg/ })).toBeInTheDocument();
@@ -162,6 +164,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
 
     expect(screen.getByText('1 selected')).toBeInTheDocument();
@@ -171,6 +174,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.doubleClick(screen.getByRole('button', { name: /loose\.jpg/ }));
 
     expect(screen.getByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
@@ -182,6 +186,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: 'New album' }));
 
     expect(screen.getByRole('heading', { name: /New album in "All albums"/ })).toBeInTheDocument();
@@ -202,6 +207,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
 
     const photoButton = screen.getByRole('button', { name: /loose\.jpg/ });
@@ -221,6 +227,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
 
@@ -235,6 +242,7 @@ describe('LibraryPage', () => {
     renderLibraryPage();
 
     await screen.findByRole('heading', { name: 'Library' });
+    await screen.findByRole('button', { name: /loose\.jpg/ });
     fireEvent.click(screen.getByRole('button', { name: /Open folder Travel/i }));
 
     await screen.findByRole('button', { name: /beach\.jpg/ });
