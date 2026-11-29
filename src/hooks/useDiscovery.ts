@@ -100,12 +100,7 @@ export function useSimilarPhotos(photoId: string | null, limit = 8): UseDiscover
   const reconnectToken = useReconnectToken();
 
   useEffect(() => {
-    if (!photoId) {
-      setPhotos([]);
-      setLoading(false);
-      setError(null);
-      return;
-    }
+    if (!photoId) return;
 
     const cacheKey = `similar:${photoId}:${limit}`;
     const cached = failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
@@ -144,7 +139,13 @@ export function useSimilarPhotos(photoId: string | null, limit = 8): UseDiscover
     };
   }, [limit, photoId, reconnectToken]);
 
-  return { photos, loading, error };
+  // Without a photo there is nothing to show; deriving the empty state keeps the
+  // effect free of a synchronous reset.
+  return {
+    photos: photoId ? photos : [],
+    loading: photoId ? loading : false,
+    error: photoId ? error : null,
+  };
 }
 
 export interface UseSearchOptions {
@@ -163,12 +164,7 @@ export function usePhotoSearch(query: string, { debounceMs = 350, minQueryLength
   const normalized = query.trim().slice(0, MAX_QUERY_LENGTH);
 
   useEffect(() => {
-    if (normalized.length < minQueryLength) {
-      setResults([]);
-      setError(null);
-      setLoading(false);
-      return;
-    }
+    if (normalized.length < minQueryLength) return;
 
     const cacheKey = `search:${normalized.toLowerCase()}`;
     const cached = failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
@@ -214,5 +210,12 @@ export function usePhotoSearch(query: string, { debounceMs = 350, minQueryLength
     };
   }, [normalized, debounceMs, minQueryLength, reconnectToken]);
 
-  return { results, loading, error, searched: normalized.length >= minQueryLength };
+  const searched = normalized.length >= minQueryLength;
+  // A short query shows an empty result set, not the previous answer.
+  return {
+    results: searched ? results : [],
+    loading: searched ? loading : false,
+    error: searched ? error : null,
+    searched,
+  };
 }
