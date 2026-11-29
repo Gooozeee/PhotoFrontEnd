@@ -1,0 +1,25 @@
+version: 2
+
+# House policy (same shape as PersonalBackEnd and FinanceFrontEnd):
+# - weekly, minor + patch grouped into one PR per ecosystem so the gate runs once
+# - majors arrive individually, which is where a human decides (Node LTS, React
+#   major, ESLint major). Minor/patch is what "stay up to date" means here.
+# - the PR must pass `npm run verify` before it is merged; Dependabot PRs are not
+#   exempt from the gate.
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
