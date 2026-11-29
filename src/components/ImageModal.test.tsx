@@ -69,6 +69,17 @@ describe('ImageModal', () => {
     expect(onPrev).toHaveBeenCalled();
   });
 
+  it('exposes the zoom as a real button with a pressed state', () => {
+    render(<ImageModal imageUrl="/images/test.webp" onClose={() => undefined} />);
+
+    const zoom = screen.getByRole('button', { name: 'Zoom into the photo' });
+    expect(zoom).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(zoom);
+
+    expect(screen.getByRole('button', { name: 'Zoom out of the photo' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('switches to a similar photo and hides the album controls', () => {
     const onClose = vi.fn();
     const onNext = vi.fn();
