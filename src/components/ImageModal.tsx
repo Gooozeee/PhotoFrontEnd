@@ -155,19 +155,28 @@ const ImageModal = ({
             transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex h-full w-full items-center justify-center"
           >
-            <img
-              src={currentImageUrl}
-              alt={currentAlt}
-              className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
-                isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
-              }`}
+            {/* A real button wraps the image: clicking or pressing Enter/Space
+                zooms, so the affordance has a keyboard equivalent. */}
+            <button
+              type="button"
               onClick={toggleZoom}
-              onLoad={handleImageLoad}
-              style={{
-                touchAction: "pinch-zoom",
-                opacity: imageLoaded ? 1 : 0,
-              }}
-            />
+              aria-label={isZoomed ? "Zoom out of the photo" : "Zoom into the photo"}
+              aria-pressed={isZoomed}
+              className="flex h-full w-full cursor-zoom-in items-center justify-center bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <img
+                src={currentImageUrl}
+                alt={currentAlt}
+                className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
+                  isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                }`}
+                onLoad={handleImageLoad}
+                style={{
+                  touchAction: "pinch-zoom",
+                  opacity: imageLoaded ? 1 : 0,
+                }}
+              />
+            </button>
           </motion.div>
         </div>
 

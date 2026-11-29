@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import paiCanyon from "../../assets/Landscapes/Pai Canyon Rain 2023.webp";
@@ -140,6 +140,12 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
     };
   }, []);
 
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+  }, []);
+
   useEffect(() => {
     // Decode only the current and next frame so opening a series does not
     // download every full-size image at once.
@@ -183,9 +189,9 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
             <p className="mt-2 text-xs text-white/45">{series.year}</p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            autoFocus
             className="min-h-11 cursor-pointer rounded-full border border-white/20 px-4 py-3 text-xs text-white/70 transition hover:border-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Close
