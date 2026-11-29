@@ -5,9 +5,12 @@ import MetadataQueuePage from './MetadataQueuePage';
 import type { AdminAlbum, AdminPhoto, MetadataQueueItem } from './types';
 
 vi.mock('framer-motion', () => {
+  const motionOnlyKeys = new Set(['layout', 'initial', 'animate', 'exit', 'transition']);
   const stripMotion = (props: Record<string, unknown> & { children?: ReactElement }) => {
-    const { layout, initial, animate, exit, transition, ...rest } = props;
-    return <div {...rest}>{props.children}</div>;
+    const domProps = Object.fromEntries(
+      Object.entries(props).filter(([key]) => key !== 'children' && !motionOnlyKeys.has(key)),
+    );
+    return <div {...domProps}>{props.children}</div>;
   };
   return {
     motion: {
@@ -32,7 +35,7 @@ vi.mock('./api', () => ({
 }));
 
 vi.mock('./AdminShell', () => ({
-  AdminShell: ({ title, children }: any) => (
+  AdminShell: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
     <div>
       <h1>{title}</h1>
       {children}

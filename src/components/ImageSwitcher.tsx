@@ -25,7 +25,7 @@ const ImageSwitcher = ({ images }: ImageSwitcherProps) => {
         <img
           key={index}
           src={image}
-          alt={`Image ${index + 1}`}
+          alt={`Highlight ${index + 1}`}
           className={`w-full h-full object-contain absolute left-0 top-0 transition-opacity duration-1000 ease-in-out rounded-lg ${
             index === currentImageIndex ? "opacity-100" : "opacity-0"
           }`}

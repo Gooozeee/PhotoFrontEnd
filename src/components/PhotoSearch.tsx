@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { usePhotoSearch } from "../hooks/useDiscovery";
 import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
 import ImageModal from "./ImageModal";
-import { clampCaption } from "./ImageModal";
+import { clampCaption } from "../utils/clampCaption";
 
 const PhotoSearch = () => {
   const shouldReduceMotion = useReducedMotion();

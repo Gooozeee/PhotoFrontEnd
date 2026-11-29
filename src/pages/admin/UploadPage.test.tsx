@@ -29,7 +29,7 @@ vi.mock('./api', () => ({
 }));
 
 vi.mock('./AdminShell', () => ({
-  AdminShell: ({ title, children }: any) => (
+  AdminShell: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
     <div>
       <h1>{title}</h1>
       {children}
