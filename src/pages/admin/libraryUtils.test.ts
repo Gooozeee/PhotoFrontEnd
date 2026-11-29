@@ -82,14 +82,7 @@ describe('libraryUtils drag payload', () => {
 });
 
 describe('computeReparentNames', () => {
-  function tree(): AlbumTreeNode[] {
-    return buildAlbumTree([
-      album('a1', 'Travel'),
-      album('a2', 'Travel/Thailand'),
-      album('a3', 'Travel/Thailand/Bangkok'),
-      album('a4', 'Cities'),
-    ]);
-  }
+
 
   it('renames a folder subtree under a new prefix', () => {
     const source = buildAlbumTree([album('a1', 'Travel'), album('a2', 'Travel/Thailand'), album('a3', 'Travel/Thailand/Bangkok')])[0];

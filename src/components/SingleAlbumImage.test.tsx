@@ -12,9 +12,6 @@ describe('SingleAlbumImage', () => {
       <SingleAlbumImage
         imageSource="/images/test.webp"
         imageDescription="Test image"
-        unitWidth={1}
-        unitHeight={1}
-        useUnitSizing={false}
       />
     );
 
@@ -28,9 +25,6 @@ describe('SingleAlbumImage', () => {
         imageSource="/images/IMG_7886.jpg"
         imageDescription={null}
         imageIndex={0}
-        unitWidth={1}
-        unitHeight={1}
-        useUnitSizing={false}
       />
     );
 

@@ -4,7 +4,7 @@ import { useHighlights } from "../hooks/useDiscovery";
 import type { DiscoveryPhoto } from "../lib/discoveryApi";
 import ImageModal from "./ImageModal";
 import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
-import { clampCaption } from "./ImageModal";
+import { clampCaption } from "../utils/clampCaption";
 import { cappedAspectRatio, getHighlightRows, MAX_HIGHLIGHT_ASPECT } from "../utils/getHighlightRows";
 
 const SLOT_COUNT = 8;

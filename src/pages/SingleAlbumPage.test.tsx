@@ -42,15 +42,24 @@ vi.mock('../hooks/useImageGallery', () => ({
 }));
 
 vi.mock('../components/SingleAlbumImage', () => ({
-  default: ({ imageDescription, onImageClick, imageIndex }: any) => (
-    <button type="button" onClick={() => onImageClick?.(imageIndex)}>
+  default: ({ imageDescription, onImageClick, imageIndex }: {
+    imageDescription?: string | null;
+    onImageClick?: (index: number) => void;
+    imageIndex?: number;
+  }) => (
+    <button type="button" onClick={() => onImageClick?.(imageIndex ?? 0)}>
       {imageDescription}
     </button>
   ),
 }));
 
 vi.mock('../components/ImageModal', () => ({
-  default: ({ imageUrl, onClose, onNext, onPrev }: any) => (
+  default: ({ imageUrl, onClose, onNext, onPrev }: {
+    imageUrl: string;
+    onClose: () => void;
+    onNext?: () => void;
+    onPrev?: () => void;
+  }) => (
     <div>
       <span>{imageUrl}</span>
       <button onClick={onClose}>close</button>

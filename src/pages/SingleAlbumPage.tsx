@@ -108,9 +108,6 @@ const SingleAlbumPage = () => {
             imageSource={getPreviewImageUrl(img.blurPlaceholder) ?? img.blurPlaceholder ?? img.url}
             imageDescription={img.caption ?? "Untitled"}
             imageTags={img.tags}
-            unitWidth={img.unitWidth}
-            unitHeight={img.unitHeight}
-            useUnitSizing={false}
             imageIndex={index}
             totalImages={images.length}
             onImageClick={handleImageClick}

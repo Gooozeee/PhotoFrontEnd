@@ -16,7 +16,7 @@ vi.mock('./api', () => ({
 }));
 
 vi.mock('./AdminShell', () => ({
-  AdminShell: ({ title, children }: any) => (
+  AdminShell: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
     <div>
       <h1>{title}</h1>
       {children}
@@ -222,7 +222,6 @@ describe('PhotosPage', () => {
   });
 
   it('updates album counts immediately after a bulk move', async () => {
-    const user = userEvent.setup();
     adminFetchMock.mockResolvedValueOnce({ ...createPhotos()[0], albumId: 'album-2', albumName: 'Cities' });
     adminFetchMock.mockResolvedValueOnce({ ...createPhotos()[1], albumId: 'album-2', albumName: 'Cities' });
 

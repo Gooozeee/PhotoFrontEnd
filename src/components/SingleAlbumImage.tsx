@@ -8,9 +8,6 @@ interface Props {
   imageDescription?: string | null;
   imageTags?: string[];
   albumName?: string;
-  unitWidth: number;
-  unitHeight: number;
-  useUnitSizing?: boolean;
   imageIndex?: number;
   totalImages?: number;
   onImageClick?: (index: number) => void;
@@ -23,9 +20,6 @@ const SingleAlbumImage = ({
   imageDescription,
   imageTags,
   albumName,
-  unitWidth,
-  unitHeight,
-  useUnitSizing = false,
   imageIndex,
   totalImages,
   onImageClick,

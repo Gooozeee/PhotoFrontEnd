@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import SizeSlider, { loadThumbSize, saveThumbSize, thumbSizePixels } from './SizeSlider';
+import SizeSlider from './SizeSlider';
+import { loadThumbSize, saveThumbSize, thumbSizePixels } from './thumbSize';
 
 describe('SizeSlider', () => {
   beforeEach(() => {

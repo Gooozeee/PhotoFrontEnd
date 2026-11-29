@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import ImageModal, { clampCaption } from './ImageModal';
+import ImageModal from './ImageModal';
+import { clampCaption } from '../utils/clampCaption';
 
 const similarState = vi.hoisted(() => ({
   photos: [

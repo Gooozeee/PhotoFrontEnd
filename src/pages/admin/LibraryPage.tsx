@@ -7,11 +7,12 @@ import { useBeforeUnloadWarning } from "../../hooks/useBeforeUnloadWarning";
 import type { AdminAlbum, AdminPhoto, UpdateAlbumPayload } from "./types";
 import FolderTree from "../../components/admin/FolderTree";
 import ContextMenu, { type ContextMenuItem } from "../../components/admin/ContextMenu";
-import SizeSlider, { loadThumbSize, saveThumbSize, thumbSizePixels } from "../../components/admin/SizeSlider";
+import SizeSlider from "../../components/admin/SizeSlider";
+import { loadThumbSize, saveThumbSize, thumbSizePixels } from "../../components/admin/thumbSize";
 import AlbumDialog from "../../components/admin/AlbumDialog";
 import PhotoEditorModal from "../../components/admin/PhotoEditorModal";
 import { buildAlbumTree, findNodeByPath, flattenTree, type AlbumTreeNode } from "../../utils/buildAlbumTree";
-import { buildPhotoPayload, computeReparentNames, getDragPayload, isFileDrag, setDragPayload, type DragPayload } from "./libraryUtils";
+import { buildPhotoPayload, computeReparentNames, getDragPayload, isFileDrag, setDragPayload } from "./libraryUtils";
 
 type ContextMenuState = {
   x: number;
@@ -170,7 +171,7 @@ export default function LibraryPage() {
     commitSelection([photoId], photoId, photoId);
   }
 
-  function openPhotoContextMenu(photoId: string, x: number, y: number, event?: MouseEvent<HTMLButtonElement>) {
+  function openPhotoContextMenu(photoId: string, x: number, y: number) {
     const isSelected = selectedPhotoIdsRef.current.includes(photoId);
     if (!isSelected) commitSelection([photoId], photoId, photoId);
     setContextMenu({ x, y, kind: "photo", photoId });

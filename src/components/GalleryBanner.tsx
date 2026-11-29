@@ -105,9 +105,6 @@ const GalleryBanner = ({ title }: Props) => {
                   imageSource={getPreviewImageUrl(album.coverThumbnailUrl) ?? album.coverUrl ?? ""}
                   imageDescription={album.name}
                   albumName={album.name}
-                  unitWidth={1}
-                  unitHeight={1}
-                  useUnitSizing={false}
                 />
               </motion.div>
             ))}

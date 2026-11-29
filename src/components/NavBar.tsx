@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { usePhotoSearch } from "../hooks/useDiscovery";
 import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
 import ImageModal from "./ImageModal";
-import { clampCaption } from "./ImageModal";
+import { clampCaption } from "../utils/clampCaption";
 
 function NavBar() {
   const shouldReduceMotion = useReducedMotion();
