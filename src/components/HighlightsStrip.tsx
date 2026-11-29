@@ -32,9 +32,15 @@ const HighlightsStrip = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const selected = photos.find((photo) => photo.id === selectedId) ?? null;
 
-  useEffect(() => {
-    if (photos.length > 0) setSlides(Array.from({ length: Math.min(SLOT_COUNT, photos.length) }, (_, index) => index));
-  }, [photos.length]);
+  // Seed the slots when the data arrives (and reseed if the count changes).
+  // Deriving during render avoids a frame with an empty strip and the extra pass
+  // an effect would cause.
+  const slotCount = Math.min(SLOT_COUNT, photos.length);
+  const [seededSlotCount, setSeededSlotCount] = useState(0);
+  if (seededSlotCount !== slotCount) {
+    setSeededSlotCount(slotCount);
+    setSlides(Array.from({ length: slotCount }, (_, index) => index));
+  }
 
   useEffect(() => {
     const el = containerRef.current;

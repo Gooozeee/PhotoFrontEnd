@@ -86,9 +86,6 @@ export function useArchiveSeries() {
   useEffect(() => {
     let cancelled = false;
 
-    setLoading(true);
-    setError(null);
-
     void (async () => {
       try {
         const liveSeries = await fetchArchiveSeries();

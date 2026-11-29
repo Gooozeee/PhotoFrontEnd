@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell } from "./AdminShell";
 import { adminFetch, loadAlbums, loadPhotos, loadMetadataQueue } from "./api";
 import type { AdminAlbum, AdminPhoto } from "./types";
@@ -32,32 +32,62 @@ export default function AlbumsPage() {
     [photos, selectedAlbum]
   );
 
-  useEffect(() => {
-    void refresh();
+  const loadAll = useCallback(async () => {
+    const [albumsData, photosData] = await Promise.all([loadAlbums(), loadPhotos()]);
+    const queueData = await loadMetadataQueue();
+    return { albumsData, photosData, queueData };
   }, []);
 
-  useEffect(() => {
-    setCoverPhotoId(selectedAlbum?.coverPhotoId ?? "");
-  }, [selectedAlbum?.coverPhotoId, selectedAlbum?.id]);
-
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [albumsData, photosData] = await Promise.all([loadAlbums(), loadPhotos()]);
-      const queueData = await loadMetadataQueue();
+      const { albumsData, photosData, queueData } = await loadAll();
       setAlbums(albumsData);
       setPhotos(photosData);
       setQueue(queueData);
-      if (!selectedAlbumId && albumsData.length > 0) {
-        setSelectedAlbumId(albumsData[0].id);
-        setCoverPhotoId(albumsData[0].coverPhotoId ?? "");
+      if (albumsData.length > 0) {
+        setSelectedAlbumId((current) => current || albumsData[0].id);
+        setCoverPhotoId((current) => current || (albumsData[0].coverPhotoId ?? ""));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load albums");
     } finally {
       setLoading(false);
     }
+  }, [loadAll]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { albumsData, photosData, queueData } = await loadAll();
+        if (cancelled) return;
+        setAlbums(albumsData);
+        setPhotos(photosData);
+        setQueue(queueData);
+        if (albumsData.length > 0) {
+          setSelectedAlbumId((current) => current || albumsData[0].id);
+          setCoverPhotoId((current) => current || (albumsData[0].coverPhotoId ?? ""));
+        }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load albums");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAll]);
+
+  // Follow the album's saved cover when the selection or the record changes,
+  // without an effect: this is the documented "adjust state on prop change" case.
+  const albumCoverKey = `${selectedAlbum?.id ?? ""}|${selectedAlbum?.coverPhotoId ?? ""}`;
+  const [prevAlbumCoverKey, setPrevAlbumCoverKey] = useState(albumCoverKey);
+  if (prevAlbumCoverKey !== albumCoverKey) {
+    setPrevAlbumCoverKey(albumCoverKey);
+    setCoverPhotoId(selectedAlbum?.coverPhotoId ?? "");
   }
 
   function selectAlbum(album: AdminAlbum) {

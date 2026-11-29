@@ -115,9 +115,9 @@ function createPhotos(): AdminPhoto[] {
   ];
 }
 
-function renderLibraryPage() {
+function renderLibraryPage(initialEntry = "/") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <LibraryPage />
     </MemoryRouter>
   );
@@ -168,6 +168,15 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
 
     expect(screen.getByText('1 selected')).toBeInTheDocument();
+  });
+
+  it('opens the editor for the first photo named in a review link', async () => {
+    renderLibraryPage("/?review=photo-2,photo-1");
+
+    await screen.findByRole('button', { name: /loose\.jpg/ });
+
+    expect(await screen.findByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'loose.jpg' })).toBeInTheDocument();
   });
 
   it('opens the photo editor on double click', async () => {
