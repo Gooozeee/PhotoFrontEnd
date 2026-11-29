@@ -23,6 +23,8 @@ export default defineConfig({
       },
       exclude: [
         'node_modules/',
+        'dist/**',
+        'coverage/**',
         'src/test/',
         '**/*.d.ts',
         '**/*.config.*',

@@ -38,8 +38,10 @@ export default tseslint.config(
   {
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
-      // Passes today; a violation is a real bug, so it fails the gate.
-      'react-hooks/rules-of-hooks': 'error',
+      // The plugin's full recommended set, not a hand-picked pair: v7 ships 16
+      // rules including the compiler ones, and the gate should see that whole
+      // React-bug class.
+      ...reactHooks.configs.recommended.rules,
 
       // TD-30: 4 existing violations (ImageModal, PhotoSearch, AlbumsPage,
       // UploadPage). Missing deps can change effect timing, so it is fixed one
@@ -53,7 +55,7 @@ export default tseslint.config(
   },
 
   {
-    // TD-26..TD-29. Baseline findings, counted by the first `npx eslint .` run
+    // TD-26..TD-29, TD-32. Baseline findings, counted by the `npx eslint .` run
     // on 2026-11-29; see docs/plans/2026-11-29-quality-gates/evidence.md.
     rules: {
       '@typescript-eslint/no-unused-vars': 'warn', // TD-26: 13
@@ -62,6 +64,9 @@ export default tseslint.config(
       'jsx-a11y/click-events-have-key-events': 'warn', // TD-29: 2
       'jsx-a11y/no-noninteractive-element-interactions': 'warn', // TD-29: 1
       'jsx-a11y/img-redundant-alt': 'warn', // TD-29: 1
+      'react-hooks/set-state-in-effect': 'warn', // TD-32: 13
+      'react-hooks/preserve-manual-memoization': 'warn', // TD-32: 4
+      'react-hooks/immutability': 'warn', // TD-32: 1
     },
   },
 
