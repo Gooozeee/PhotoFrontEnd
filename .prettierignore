@@ -7,3 +7,6 @@ public
 
 # Prose is reviewed as prose; Prettier would reflow every plan and README.
 *.md
+
+# CI definitions are read as YAML and reviewed by hand; a formatting sweep would hide a trigger change.
+.github
