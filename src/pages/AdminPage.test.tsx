@@ -64,7 +64,7 @@ describe('AdminPage', () => {
         <Routes>
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText('Sign in with GitHub')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('AdminPage', () => {
         <Routes>
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await user.click(await screen.findByRole('button', { name: 'Continue with GitHub' }));
@@ -98,7 +98,7 @@ describe('AdminPage', () => {
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/upload" element={<div>upload page</div>} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText('upload page')).toBeInTheDocument();
@@ -115,10 +115,14 @@ describe('AdminPage', () => {
           <Route path="/" element={<HomeProbe />} />
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByText('This GitHub account is not allowed to access the admin area. You have been signed out.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'This GitHub account is not allowed to access the admin area. You have been signed out.',
+      ),
+    ).toBeInTheDocument();
     expect(mockSignOutAdmin).toHaveBeenCalledTimes(1);
   });
 });
@@ -144,7 +148,7 @@ describe('RequireAdminSession', () => {
             <Route path="/admin/photos" element={<div>photos page</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText('admin login')).toBeInTheDocument();
@@ -161,7 +165,7 @@ describe('RequireAdminSession', () => {
             <Route path="/admin/photos" element={<div>photos page</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText('photos page')).toBeInTheDocument();
@@ -181,18 +185,25 @@ describe('RequireAdminSession', () => {
             <Route path="/admin/photos" element={<div>photos page</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(await screen.findByText('This GitHub account is not allowed to access the admin area. You have been signed out.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'This GitHub account is not allowed to access the admin area. You have been signed out.',
+      ),
+    ).toBeInTheDocument();
     expect(mockSignOutAdmin).toHaveBeenCalledTimes(1);
   });
 
   it('shows a loading message while the session is resolving', async () => {
     let resolveSession: ((value: null) => void) | undefined;
-    mockSyncAccessToken.mockImplementation(() => new Promise((resolve) => {
-      resolveSession = resolve;
-    }));
+    mockSyncAccessToken.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSession = resolve;
+        }),
+    );
 
     render(
       <MemoryRouter initialEntries={['/admin/photos']}>
@@ -202,7 +213,7 @@ describe('RequireAdminSession', () => {
             <Route path="/admin/photos" element={<div>photos page</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Checking admin session...')).toBeInTheDocument();

@@ -11,11 +11,8 @@ describe('ContextMenu', () => {
         x={100}
         y={80}
         onClose={onClose}
-        items={[
-          { label: 'Open' },
-          { label: 'Delete', danger: true, onClick },
-        ]}
-      />
+        items={[{ label: 'Open' }, { label: 'Delete', danger: true, onClick }]}
+      />,
     );
 
     expect(screen.getByRole('menuitem', { name: 'Open' })).toBeInTheDocument();
@@ -29,7 +26,12 @@ describe('ContextMenu', () => {
     const onClick = vi.fn();
     const onClose = vi.fn();
     render(
-      <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Move', disabled: true, onClick }]} />
+      <ContextMenu
+        x={0}
+        y={0}
+        onClose={onClose}
+        items={[{ label: 'Move', disabled: true, onClick }]}
+      />,
     );
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Move' }));
@@ -52,7 +54,7 @@ describe('ContextMenu', () => {
       <div>
         <div data-testid="outside" />
         <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Open' }]} />
-      </div>
+      </div>,
     );
 
     fireEvent.pointerDown(screen.getByTestId('outside'));

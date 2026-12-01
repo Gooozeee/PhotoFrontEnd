@@ -1,36 +1,53 @@
-import { getAccessToken, signOutAdmin } from "../../lib/supabase";
-import { storeAdminRedirectMessage } from "../../lib/adminRedirectMessage";
-import { resolveApiBaseUrl } from "../../lib/apiBaseUrl";
-import type { AdminAlbum, AdminPhoto, CreateAlbumPayload, MetadataQueueItem, UpdateAlbumPayload, UpdatePhotoPayload } from "./types";
+import { getAccessToken, signOutAdmin } from '../../lib/supabase';
+import { storeAdminRedirectMessage } from '../../lib/adminRedirectMessage';
+import { resolveApiBaseUrl } from '../../lib/apiBaseUrl';
+import type {
+  AdminAlbum,
+  AdminPhoto,
+  CreateAlbumPayload,
+  MetadataQueueItem,
+  UpdateAlbumPayload,
+  UpdatePhotoPayload,
+} from './types';
 
 const API_BASE = resolveApiBaseUrl();
 
-const METADATA_QUEUE_STATES: MetadataQueueItem["state"][] = ["Pending", "Processing", "Completed", "Failed"];
+const METADATA_QUEUE_STATES: MetadataQueueItem['state'][] = [
+  'Pending',
+  'Processing',
+  'Completed',
+  'Failed',
+];
 
-type RawMetadataQueueItem = Omit<MetadataQueueItem, "state"> & {
+type RawMetadataQueueItem = Omit<MetadataQueueItem, 'state'> & {
   state: string | number | null;
 };
 
-export function normalizeMetadataQueueState(state: string | number | null | undefined): MetadataQueueItem["state"] {
-  if (typeof state === "number") {
-    return METADATA_QUEUE_STATES[state] ?? "Pending";
+export function normalizeMetadataQueueState(
+  state: string | number | null | undefined,
+): MetadataQueueItem['state'] {
+  if (typeof state === 'number') {
+    return METADATA_QUEUE_STATES[state] ?? 'Pending';
   }
 
-  if (typeof state === "string") {
+  if (typeof state === 'string') {
     const value = state.trim();
-    if (value === "") {
-      return "Pending";
+    if (value === '') {
+      return 'Pending';
     }
 
     const numeric = Number(value);
     if (Number.isInteger(numeric)) {
-      return METADATA_QUEUE_STATES[numeric] ?? "Pending";
+      return METADATA_QUEUE_STATES[numeric] ?? 'Pending';
     }
 
-    return METADATA_QUEUE_STATES.find((candidate) => candidate.toLowerCase() === value.toLowerCase()) ?? "Pending";
+    return (
+      METADATA_QUEUE_STATES.find((candidate) => candidate.toLowerCase() === value.toLowerCase()) ??
+      'Pending'
+    );
   }
 
-  return "Pending";
+  return 'Pending';
 }
 
 type AdminFetchOptions = {
@@ -39,17 +56,21 @@ type AdminFetchOptions = {
 
 function redirectToHomeWithMessage(message: string) {
   storeAdminRedirectMessage(message);
-  window.location.href = "/";
+  window.location.href = '/';
 }
 
-export async function adminFetch<T>(path: string, init?: RequestInit, options: AdminFetchOptions = {}): Promise<T> {
+export async function adminFetch<T>(
+  path: string,
+  init?: RequestInit,
+  options: AdminFetchOptions = {},
+): Promise<T> {
   const { redirectOnAuthFailure = true } = options;
   const token = getAccessToken();
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
-      Accept: "application/json",
-      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      Accept: 'application/json',
+      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers ?? {}),
     },
@@ -57,7 +78,7 @@ export async function adminFetch<T>(path: string, init?: RequestInit, options: A
 
   if (!response.ok) {
     if (response.status === 401) {
-      const error = new Error("Admin session missing or expired. Sign in again.");
+      const error = new Error('Admin session missing or expired. Sign in again.');
       await signOutAdmin().catch(() => undefined);
       if (redirectOnAuthFailure) {
         redirectToHomeWithMessage(getAdminRedirectMessage(error));
@@ -66,7 +87,7 @@ export async function adminFetch<T>(path: string, init?: RequestInit, options: A
     }
 
     if (response.status === 403) {
-      const error = new Error("Admin access denied for this account.");
+      const error = new Error('Admin access denied for this account.');
       await signOutAdmin().catch(() => undefined);
       if (redirectOnAuthFailure) {
         redirectToHomeWithMessage(getAdminRedirectMessage(error));
@@ -90,19 +111,19 @@ export async function adminFetch<T>(path: string, init?: RequestInit, options: A
 }
 
 export async function loadAlbums(): Promise<AdminAlbum[]> {
-  return adminFetch<AdminAlbum[]>("/api/albums");
+  return adminFetch<AdminAlbum[]>('/api/albums');
 }
 
 export async function loadPublishedAlbums(): Promise<AdminAlbum[]> {
-  return adminFetch<AdminAlbum[]>("/api/albums/published");
+  return adminFetch<AdminAlbum[]>('/api/albums/published');
 }
 
 export async function loadPhotos(): Promise<AdminPhoto[]> {
-  return adminFetch<AdminPhoto[]>("/api/admin/photos");
+  return adminFetch<AdminPhoto[]>('/api/admin/photos');
 }
 
 export async function loadMetadataQueue(): Promise<MetadataQueueItem[]> {
-  const items = await adminFetch<RawMetadataQueueItem[]>("/api/admin/metadata/queue");
+  const items = await adminFetch<RawMetadataQueueItem[]>('/api/admin/metadata/queue');
   return items.map((item) => ({
     ...item,
     state: normalizeMetadataQueueState(item.state),
@@ -110,27 +131,33 @@ export async function loadMetadataQueue(): Promise<MetadataQueueItem[]> {
 }
 
 export async function createAlbum(payload: CreateAlbumPayload): Promise<AdminAlbum> {
-  return adminFetch<AdminAlbum>("/api/albums", { method: "POST", body: JSON.stringify(payload) });
+  return adminFetch<AdminAlbum>('/api/albums', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 export async function updateAlbum(id: string, payload: UpdateAlbumPayload): Promise<AdminAlbum> {
-  return adminFetch<AdminAlbum>(`/api/albums/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+  return adminFetch<AdminAlbum>(`/api/albums/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function deleteAlbum(id: string): Promise<void> {
-  await adminFetch<void>(`/api/albums/${id}`, { method: "DELETE" });
+  await adminFetch<void>(`/api/albums/${id}`, { method: 'DELETE' });
 }
 
 export async function updatePhoto(id: string, payload: UpdatePhotoPayload): Promise<AdminPhoto> {
-  return adminFetch<AdminPhoto>(`/api/photos/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+  return adminFetch<AdminPhoto>(`/api/photos/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function deletePhoto(id: string): Promise<void> {
-  await adminFetch<void>(`/api/photos/${id}`, { method: "DELETE" });
+  await adminFetch<void>(`/api/photos/${id}`, { method: 'DELETE' });
 }
 
 export async function uploadPhoto(formData: FormData): Promise<AdminPhoto> {
-  return adminFetch<AdminPhoto>("/api/photos/upload", { method: "POST", body: formData });
+  return adminFetch<AdminPhoto>('/api/photos/upload', { method: 'POST', body: formData });
 }
 
 export function uploadPhotoWithProgress(
@@ -143,31 +170,31 @@ export function uploadPhotoWithProgress(
     const token = getAccessToken();
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_BASE}/api/photos/upload`);
-    xhr.setRequestHeader("Accept", "application/json");
+    xhr.open('POST', `${API_BASE}/api/photos/upload`);
+    xhr.setRequestHeader('Accept', 'application/json');
     if (token) {
-      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     }
 
-    xhr.upload.addEventListener("progress", (event) => {
+    xhr.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable && event.total > 0) {
         onProgress(Math.round((event.loaded / event.total) * 100));
       }
     });
 
-    xhr.addEventListener("load", () => {
+    xhr.addEventListener('load', () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         const text = xhr.responseText;
         try {
           resolve(text ? (JSON.parse(text) as AdminPhoto) : (undefined as unknown as AdminPhoto));
         } catch {
-          reject(new Error("Upload failed"));
+          reject(new Error('Upload failed'));
         }
         return;
       }
 
       if (xhr.status === 401) {
-        const error = new Error("Admin session missing or expired. Sign in again.");
+        const error = new Error('Admin session missing or expired. Sign in again.');
         void signOutAdmin().catch(() => undefined);
         if (redirectOnAuthFailure) {
           redirectToHomeWithMessage(getAdminRedirectMessage(error));
@@ -177,7 +204,7 @@ export function uploadPhotoWithProgress(
       }
 
       if (xhr.status === 403) {
-        const error = new Error("Admin access denied for this account.");
+        const error = new Error('Admin access denied for this account.');
         void signOutAdmin().catch(() => undefined);
         if (redirectOnAuthFailure) {
           redirectToHomeWithMessage(getAdminRedirectMessage(error));
@@ -189,35 +216,35 @@ export function uploadPhotoWithProgress(
       reject(new Error(`Request failed with ${xhr.status}`));
     });
 
-    xhr.addEventListener("error", () => reject(new Error("Upload failed")));
-    xhr.addEventListener("abort", () => reject(new Error("Upload aborted")));
+    xhr.addEventListener('error', () => reject(new Error('Upload failed')));
+    xhr.addEventListener('abort', () => reject(new Error('Upload aborted')));
 
     xhr.send(formData);
   });
 }
 
 export async function enqueueMetadata(): Promise<void> {
-  await adminFetch<void>("/api/admin/metadata/enqueue", { method: "POST" });
+  await adminFetch<void>('/api/admin/metadata/enqueue', { method: 'POST' });
 }
 
 export async function resetMetadataQueue(): Promise<{ reset: number }> {
-  return adminFetch<{ reset: number }>("/api/admin/metadata/reset", { method: "POST" });
+  return adminFetch<{ reset: number }>('/api/admin/metadata/reset', { method: 'POST' });
 }
 
 export async function verifyAdminSession(): Promise<void> {
-  await adminFetch<void>("/api/admin/session", undefined, { redirectOnAuthFailure: false });
+  await adminFetch<void>('/api/admin/session', undefined, { redirectOnAuthFailure: false });
 }
 
 export function getAdminRedirectMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : "";
+  const message = error instanceof Error ? error.message : '';
 
-  if (message === "Admin access denied for this account.") {
-    return "This GitHub account is not allowed to access the admin area. You have been signed out.";
+  if (message === 'Admin access denied for this account.') {
+    return 'This GitHub account is not allowed to access the admin area. You have been signed out.';
   }
 
-  if (message === "Admin session missing or expired. Sign in again.") {
-    return "Your admin session expired. You have been signed out.";
+  if (message === 'Admin session missing or expired. Sign in again.') {
+    return 'Your admin session expired. You have been signed out.';
   }
 
-  return "Admin access could not be verified. You have been signed out.";
+  return 'Admin access could not be verified. You have been signed out.';
 }

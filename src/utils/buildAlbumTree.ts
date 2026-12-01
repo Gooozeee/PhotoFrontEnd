@@ -1,4 +1,4 @@
-import type { AdminAlbum } from "../pages/admin/types";
+import type { AdminAlbum } from '../pages/admin/types';
 
 export interface AlbumTreeNode {
   name: string;
@@ -9,7 +9,7 @@ export interface AlbumTreeNode {
 
 export function splitAlbumName(name: string): string[] {
   return name
-    .split("/")
+    .split('/')
     .map((segment) => segment.trim())
     .filter((segment) => segment.length > 0);
 }
@@ -19,7 +19,7 @@ function createNode(name: string, path: string[]): AlbumTreeNode {
 }
 
 export function buildAlbumTree(albums: AdminAlbum[]): AlbumTreeNode[] {
-  const root = createNode("", []);
+  const root = createNode('', []);
 
   for (const album of albums) {
     const segments = splitAlbumName(album.name);
@@ -93,6 +93,6 @@ export function flattenTree(nodes: AlbumTreeNode[]): AlbumTreeNode[] {
 }
 
 export function nodePathLabel(path: string[]): string {
-  if (path.length === 0) return "All albums";
-  return path.join(" / ");
+  if (path.length === 0) return 'All albums';
+  return path.join(' / ');
 }

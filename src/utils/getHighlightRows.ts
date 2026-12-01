@@ -24,12 +24,18 @@ const DEFAULT_OPTIONS: HighlightRowOptions = {
   maxAspectRatio: MAX_HIGHLIGHT_ASPECT,
 };
 
-export function aspectRatioOf(photo: HighlightSizedPhoto | undefined | null, fallback = 1.5): number {
+export function aspectRatioOf(
+  photo: HighlightSizedPhoto | undefined | null,
+  fallback = 1.5,
+): number {
   if (!photo) return fallback;
   return photo.height > 0 ? photo.width / photo.height : fallback;
 }
 
-export function cappedAspectRatio(photo: HighlightSizedPhoto | undefined | null, maxAspectRatio = MAX_HIGHLIGHT_ASPECT): number {
+export function cappedAspectRatio(
+  photo: HighlightSizedPhoto | undefined | null,
+  maxAspectRatio = MAX_HIGHLIGHT_ASPECT,
+): number {
   return Math.min(aspectRatioOf(photo), maxAspectRatio);
 }
 
@@ -48,7 +54,10 @@ export function getHighlightRows<T extends HighlightSizedPhoto>(
   containerHeight: number,
   options: Partial<HighlightRowOptions> = {},
 ): T[][] {
-  const { rowGap, itemGap, maxRows, maxPerRow, captionHeight, maxAspectRatio } = { ...DEFAULT_OPTIONS, ...options };
+  const { rowGap, itemGap, maxRows, maxPerRow, captionHeight, maxAspectRatio } = {
+    ...DEFAULT_OPTIONS,
+    ...options,
+  };
 
   if (photos.length === 0 || containerWidth <= 0 || containerHeight <= 0) {
     return [];

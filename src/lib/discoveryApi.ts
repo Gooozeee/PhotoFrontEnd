@@ -1,4 +1,4 @@
-import { resolveApiBaseUrl } from "./apiBaseUrl";
+import { resolveApiBaseUrl } from './apiBaseUrl';
 
 export interface DiscoveryPhoto {
   id: string;
@@ -25,15 +25,19 @@ interface RetryOptions {
 class TransientRequestError extends Error {
   constructor(status: number) {
     super(`Request failed with ${status}`);
-    this.name = "TransientRequestError";
+    this.name = 'TransientRequestError';
   }
 }
 
 let retryOptions: RetryOptions = { retries: 2, baseDelayMs: 750 };
 
 export function configureDiscoveryRetry(options: Partial<RetryOptions>) {
-  const retries = Number.isFinite(options.retries) ? Math.floor(options.retries as number) : retryOptions.retries;
-  const baseDelayMs = Number.isFinite(options.baseDelayMs) ? options.baseDelayMs as number : retryOptions.baseDelayMs;
+  const retries = Number.isFinite(options.retries)
+    ? Math.floor(options.retries as number)
+    : retryOptions.retries;
+  const baseDelayMs = Number.isFinite(options.baseDelayMs)
+    ? (options.baseDelayMs as number)
+    : retryOptions.baseDelayMs;
   retryOptions = {
     retries: Math.min(Math.max(retries, 0), 5),
     baseDelayMs: Math.min(Math.max(baseDelayMs, 0), 5000),
@@ -41,7 +45,9 @@ export function configureDiscoveryRetry(options: Partial<RetryOptions>) {
 }
 
 export function isNetworkError(err: unknown) {
-  return err instanceof TypeError || (typeof DOMException !== "undefined" && err instanceof DOMException);
+  return (
+    err instanceof TypeError || (typeof DOMException !== 'undefined' && err instanceof DOMException)
+  );
 }
 
 function isRetryableError(err: unknown) {
@@ -57,7 +63,7 @@ async function fetchWithTimeout<T>(url: string, timeoutMs = 5000): Promise<T> {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
-      headers: { Accept: "application/json" },
+      headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -93,11 +99,13 @@ export function getHighlights(limit = 12): Promise<DiscoveryPhoto[]> {
 }
 
 export function getSimilarPhotos(photoId: string, limit = 8): Promise<DiscoveryPhoto[]> {
-  return fetchWithRetry<DiscoveryPhoto[]>(`${API_BASE}/api/photos/${photoId}/similar?limit=${limit}`);
+  return fetchWithRetry<DiscoveryPhoto[]>(
+    `${API_BASE}/api/photos/${photoId}/similar?limit=${limit}`,
+  );
 }
 
 export function searchPhotos(query: string, limit = 24): Promise<DiscoveryPhoto[]> {
   return fetchWithRetry<DiscoveryPhoto[]>(
-    `${API_BASE}/api/photos/search?q=${encodeURIComponent(query)}&limit=${limit}`
+    `${API_BASE}/api/photos/search?q=${encodeURIComponent(query)}&limit=${limit}`,
   );
 }

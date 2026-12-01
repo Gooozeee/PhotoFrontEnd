@@ -1,5 +1,5 @@
-import { IoImageOutline } from "react-icons/io5";
-import { MAX_SIZE, MIN_SIZE } from "./thumbSize";
+import { IoImageOutline } from 'react-icons/io5';
+import { MAX_SIZE, MIN_SIZE } from './thumbSize';
 
 type Props = {
   value: number;

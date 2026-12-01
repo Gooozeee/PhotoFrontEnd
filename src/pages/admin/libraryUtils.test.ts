@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildAlbumTree, findAlbumById, type AlbumTreeNode } from '../../utils/buildAlbumTree';
-import { buildPhotoPayload, computeReparentNames, getDragPayload, isFileDrag, setDragPayload } from './libraryUtils';
+import {
+  buildPhotoPayload,
+  computeReparentNames,
+  getDragPayload,
+  isFileDrag,
+  setDragPayload,
+} from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const album = (id: string, name: string): AdminAlbum => ({
@@ -82,10 +88,12 @@ describe('libraryUtils drag payload', () => {
 });
 
 describe('computeReparentNames', () => {
-
-
   it('renames a folder subtree under a new prefix', () => {
-    const source = buildAlbumTree([album('a1', 'Travel'), album('a2', 'Travel/Thailand'), album('a3', 'Travel/Thailand/Bangkok')])[0];
+    const source = buildAlbumTree([
+      album('a1', 'Travel'),
+      album('a2', 'Travel/Thailand'),
+      album('a3', 'Travel/Thailand/Bangkok'),
+    ])[0];
     const renames = computeReparentNames(source, ['Europe']);
 
     expect(renames).toEqual([
@@ -96,7 +104,10 @@ describe('computeReparentNames', () => {
   });
 
   it('moves to the root when the prefix is empty', () => {
-    const tree = buildAlbumTree([album('a2', 'Travel/Thailand'), album('a3', 'Travel/Thailand/Bangkok')]);
+    const tree = buildAlbumTree([
+      album('a2', 'Travel/Thailand'),
+      album('a3', 'Travel/Thailand/Bangkok'),
+    ]);
     const source = findAlbumById(tree, 'a2')!;
     const renames = computeReparentNames(source, []);
 

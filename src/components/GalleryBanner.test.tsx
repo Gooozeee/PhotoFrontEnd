@@ -4,7 +4,12 @@ import GalleryBanner from './GalleryBanner';
 
 const galleryState = vi.hoisted(() => ({
   albums: [
-    { id: '1', name: 'Landscapes', coverThumbnailUrl: 'landscape.webp', coverUrl: 'landscape-full.webp' },
+    {
+      id: '1',
+      name: 'Landscapes',
+      coverThumbnailUrl: 'landscape.webp',
+      coverUrl: 'landscape-full.webp',
+    },
     { id: '2', name: 'Cities', coverThumbnailUrl: 'city.webp', coverUrl: 'city-full.webp' },
     { id: '3', name: 'Rally', coverThumbnailUrl: 'rally.webp', coverUrl: 'rally-full.webp' },
     { id: '4', name: 'Birds', coverThumbnailUrl: 'bird.webp', coverUrl: 'bird-full.webp' },
@@ -39,7 +44,12 @@ describe('GalleryBanner', () => {
     expect(screen.getByText('Waiting for the images to wake up...')).toBeInTheDocument();
 
     galleryState.albums = [
-      { id: '1', name: 'Landscapes', coverThumbnailUrl: 'landscape.webp', coverUrl: 'landscape-full.webp' },
+      {
+        id: '1',
+        name: 'Landscapes',
+        coverThumbnailUrl: 'landscape.webp',
+        coverUrl: 'landscape-full.webp',
+      },
       { id: '2', name: 'Cities', coverThumbnailUrl: 'city.webp', coverUrl: 'city-full.webp' },
       { id: '3', name: 'Rally', coverThumbnailUrl: 'rally.webp', coverUrl: 'rally-full.webp' },
       { id: '4', name: 'Birds', coverThumbnailUrl: 'bird.webp', coverUrl: 'bird-full.webp' },

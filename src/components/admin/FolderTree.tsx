@@ -1,5 +1,5 @@
-import { IoChevronForward, IoFolder, IoFolderOpen } from "react-icons/io5";
-import type { AlbumTreeNode } from "../../utils/buildAlbumTree";
+import { IoChevronForward, IoFolder, IoFolderOpen } from 'react-icons/io5';
+import type { AlbumTreeNode } from '../../utils/buildAlbumTree';
 
 type Props = {
   nodes: AlbumTreeNode[];
@@ -11,10 +11,17 @@ type Props = {
 };
 
 function pathKey(path: string[]) {
-  return path.join("/");
+  return path.join('/');
 }
 
-export default function FolderTree({ nodes, expanded, selectedPath, onToggle, onSelect, onFolderContextMenu }: Props) {
+export default function FolderTree({
+  nodes,
+  expanded,
+  selectedPath,
+  onToggle,
+  onSelect,
+  onFolderContextMenu,
+}: Props) {
   const selectedKey = pathKey(selectedPath);
 
   function renderNodes(level: AlbumTreeNode[], depth: number) {
@@ -34,12 +41,15 @@ export default function FolderTree({ nodes, expanded, selectedPath, onToggle, on
             {hasChildren ? (
               <button
                 type="button"
-                aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
+                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${node.name}`}
                 onClick={() => onToggle(node.path)}
                 className="ml-1 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 style={{ marginLeft: `${depth * 14 + 8}px` }}
               >
-                <IoChevronForward size={12} className={`transition-transform ${isExpanded ? "rotate-90" : ""}`} />
+                <IoChevronForward
+                  size={12}
+                  className={`transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                />
               </button>
             ) : (
               <span className="w-6 shrink-0" style={{ marginLeft: `${depth * 14 + 8}px` }} />
@@ -54,12 +64,20 @@ export default function FolderTree({ nodes, expanded, selectedPath, onToggle, on
                 onFolderContextMenu(node.path, event.clientX, event.clientY);
               }}
               className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
-                isSelected ? "bg-white/15 text-white" : "text-white/75 hover:bg-white/5 hover:text-white"
+                isSelected
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/75 hover:bg-white/5 hover:text-white'
               }`}
             >
-              {isExpanded ? <IoFolderOpen size={16} className="shrink-0 text-white/60" /> : <IoFolder size={16} className="shrink-0 text-white/60" />}
+              {isExpanded ? (
+                <IoFolderOpen size={16} className="shrink-0 text-white/60" />
+              ) : (
+                <IoFolder size={16} className="shrink-0 text-white/60" />
+              )}
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
-              {photoCount > 0 ? <span className="text-[10px] text-white/40 tabular-nums">{photoCount}</span> : null}
+              {photoCount > 0 ? (
+                <span className="text-[10px] text-white/40 tabular-nums">{photoCount}</span>
+              ) : null}
             </button>
           </div>
           {isExpanded ? <div>{renderNodes(node.children, depth + 1)}</div> : null}
@@ -68,5 +86,9 @@ export default function FolderTree({ nodes, expanded, selectedPath, onToggle, on
     });
   }
 
-  return <nav aria-label="Album folders" className="space-y-0.5">{renderNodes(nodes, 0)}</nav>;
+  return (
+    <nav aria-label="Album folders" className="space-y-0.5">
+      {renderNodes(nodes, 0)}
+    </nav>
+  );
 }

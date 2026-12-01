@@ -66,10 +66,18 @@ vi.mock('./ImageModal', () => ({
   }) => (
     <div role="dialog" aria-label="Image viewer">
       <span>{photoId}</span>
-      <span data-testid="position">{imageIndex} / {totalImages}</span>
-      <button type="button" onClick={onClose}>close modal</button>
-      <button type="button" onClick={onNext}>next photo</button>
-      <button type="button" onClick={onPrev}>prev photo</button>
+      <span data-testid="position">
+        {imageIndex} / {totalImages}
+      </span>
+      <button type="button" onClick={onClose}>
+        close modal
+      </button>
+      <button type="button" onClick={onNext}>
+        next photo
+      </button>
+      <button type="button" onClick={onPrev}>
+        prev photo
+      </button>
     </div>
   ),
 }));
@@ -135,7 +143,9 @@ describe('BestShots', () => {
 
     render(<BestShots limit={2} />);
 
-    const labels = screen.getAllByRole('button', { name: /^Open / }).map((button) => button.getAttribute('aria-label'));
+    const labels = screen
+      .getAllByRole('button', { name: /^Open / })
+      .map((button) => button.getAttribute('aria-label'));
     expect(labels).toEqual(['Open Daikoku one', 'Open Malta one']);
   });
 
