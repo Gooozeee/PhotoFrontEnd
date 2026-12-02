@@ -1,20 +1,20 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
-import HomePage from "./pages/HomePage";
-import NotFoundPage from "./pages/NotFoundPage";
-import UnderConstructionPage from "./pages/UnderConstructionPage";
-import SingleAlbumPage from "./pages/SingleAlbumPage";
-import SoftwareEngineeringPage from "./pages/SoftwareEngineeringPage";
-import AdminPage from "./pages/AdminPage";
-import RequireAdminSession from "./pages/admin/RequireAdminSession";
-import UploadPage from "./pages/admin/UploadPage";
-import AlbumsPage from "./pages/admin/AlbumsPage";
-import PhotosPage from "./pages/admin/PhotosPage";
-import MetadataQueuePage from "./pages/admin/MetadataQueuePage";
-import LibraryPage from "./pages/admin/LibraryPage";
-import Layout from "./components/Layout";
+import { lazy, Suspense } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import NotFoundPage from './pages/NotFoundPage';
+import UnderConstructionPage from './pages/UnderConstructionPage';
+import SingleAlbumPage from './pages/SingleAlbumPage';
+import SoftwareEngineeringPage from './pages/SoftwareEngineeringPage';
+import AdminPage from './pages/AdminPage';
+import RequireAdminSession from './pages/admin/RequireAdminSession';
+import UploadPage from './pages/admin/UploadPage';
+import AlbumsPage from './pages/admin/AlbumsPage';
+import PhotosPage from './pages/admin/PhotosPage';
+import MetadataQueuePage from './pages/admin/MetadataQueuePage';
+import LibraryPage from './pages/admin/LibraryPage';
+import Layout from './components/Layout';
 
-const LightTablePoc = lazy(() => import("./pages/poc/LightTablePoc"));
+const LightTablePoc = lazy(() => import('./pages/poc/LightTablePoc'));
 
 function App() {
   return (

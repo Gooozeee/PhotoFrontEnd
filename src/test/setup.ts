@@ -42,7 +42,9 @@ class IntersectionObserverMock {
   observe() {}
   unobserve() {}
   disconnect() {}
-  takeRecords() { return []; }
+  takeRecords() {
+    return [];
+  }
 }
 
 Object.defineProperty(window, 'IntersectionObserver', {

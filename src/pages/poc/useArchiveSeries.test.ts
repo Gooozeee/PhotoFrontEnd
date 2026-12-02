@@ -1,7 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GalleryAlbum, GalleryPhoto } from '../../hooks/useImageGallery';
-import { buildSeries, fetchArchiveSeries, fetchSeriesImages, getStaticSeries, useArchiveSeries } from './useArchiveSeries';
+import {
+  buildSeries,
+  fetchArchiveSeries,
+  fetchSeriesImages,
+  getStaticSeries,
+  useArchiveSeries,
+} from './useArchiveSeries';
 
 const fetchWithRetryMock = vi.hoisted(() => vi.fn());
 
@@ -170,7 +176,9 @@ describe('archive series', () => {
 
     act(() => hook.result.current.retry());
 
-    await waitFor(() => expect(hook.result.current.series.some((item) => item.id === 'live')).toBe(true));
+    await waitFor(() =>
+      expect(hook.result.current.series.some((item) => item.id === 'live')).toBe(true),
+    );
     expect(hook.result.current.error).toBeNull();
   });
 });

@@ -19,7 +19,9 @@ describe('WelcomeImage', () => {
   it('calls the scroll handler', () => {
     const onScroll = vi.fn();
 
-    render(<WelcomeImage heading="Hello" subHeadingOne="World" onScrollIndicatorClick={onScroll} />);
+    render(
+      <WelcomeImage heading="Hello" subHeadingOne="World" onScrollIndicatorClick={onScroll} />,
+    );
     fireEvent.click(screen.getByRole('button'));
 
     expect(onScroll).toHaveBeenCalled();

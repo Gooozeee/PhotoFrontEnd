@@ -5,7 +5,12 @@ interface ArchiveStateProps {
   onRetry?: () => void;
 }
 
-export default function ArchiveState({ title, message, loading = false, onRetry }: ArchiveStateProps) {
+export default function ArchiveState({
+  title,
+  message,
+  loading = false,
+  onRetry,
+}: ArchiveStateProps) {
   return (
     <main className="min-h-screen bg-[#E9E2D6] px-5 py-24 text-[#0B0B0C] md:px-10 md:py-32">
       <div className="mx-auto max-w-[1500px]">
@@ -17,7 +22,10 @@ export default function ArchiveState({ title, message, loading = false, onRetry 
 
         {loading ? (
           <>
-            <div className="mt-8 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-black/40" role="status">
+            <div
+              className="mt-8 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-black/40"
+              role="status"
+            >
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#D9482B]" />
               Waiting for the API
             </div>

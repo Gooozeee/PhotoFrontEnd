@@ -69,8 +69,12 @@ describe('SimilarPhotosRow', () => {
     const onReset = vi.fn();
     render(<SimilarPhotosRow photoId="p1" selectedId="similar-a" onReset={onReset} />);
 
-    expect(screen.getByRole('button', { name: 'View similar photo similar-a.jpg' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'View similar photo similar-b.jpg' })).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.getByRole('button', { name: 'View similar photo similar-a.jpg' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'View similar photo similar-b.jpg' }),
+    ).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to original' }));
     expect(onReset).toHaveBeenCalled();
@@ -91,7 +95,9 @@ describe('SimilarPhotosRow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View similar photo similar-b.jpg' }));
 
-    expect(onSelectPhoto).toHaveBeenCalledWith(expect.objectContaining({ id: 'similar-b', fileName: 'similar-b.jpg' }));
+    expect(onSelectPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'similar-b', fileName: 'similar-b.jpg' }),
+    );
   });
 
   it('mixes in other albums after the closest frames', () => {

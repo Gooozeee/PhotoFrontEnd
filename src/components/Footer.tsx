@@ -1,10 +1,10 @@
-import { FaLinkedin, FaGithub } from "react-icons/fa";
-import { MdEmail } from "react-icons/md";
-import { motion, useReducedMotion } from "framer-motion";
+import { FaLinkedin, FaGithub } from 'react-icons/fa';
+import { MdEmail } from 'react-icons/md';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const socialLinks = [
-  { icon: FaLinkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/michal-guzy/" },
-  { icon: FaGithub, label: "GitHub", href: "https://github.com/Gooozeee" },
+  { icon: FaLinkedin, label: 'LinkedIn', href: 'https://www.linkedin.com/in/michal-guzy/' },
+  { icon: FaGithub, label: 'GitHub', href: 'https://github.com/Gooozeee' },
 ];
 
 const Footer = () => {
@@ -14,7 +14,9 @@ const Footer = () => {
     <footer className="border-t border-white/10 bg-[#0B0B0C]">
       <div className="mx-auto grid max-w-[1500px] gap-10 px-5 py-16 md:grid-cols-[1.2fr_0.8fr] md:px-10 md:py-20">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-white/35">Prints and commissions</p>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-white/35">
+            Prints and commissions
+          </p>
           <motion.h2
             className="mt-4 max-w-2xl font-display text-[clamp(2rem,4.5vw,4rem)] leading-[0.95] tracking-[-0.04em] text-[#E9E2D6]"
             initial={{ opacity: 0, y: 18 }}

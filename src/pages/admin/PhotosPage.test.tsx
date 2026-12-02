@@ -131,7 +131,7 @@ describe('PhotosPage', () => {
         <Routes>
           <Route path="/admin/photos" element={<PhotosPage />} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   }
 
@@ -149,7 +149,9 @@ describe('PhotosPage', () => {
   it('shows album-first navigation and filters the grid by album', async () => {
     renderPhotosPage();
 
-    expect(await screen.findByRole('button', { name: 'Open album Landscapes' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Open album Landscapes' }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open album Cities' }));
 
@@ -209,7 +211,9 @@ describe('PhotosPage', () => {
     expect(screen.getByText('2 selected')).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), { target: { value: '__clear__' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), {
+        target: { value: '__clear__' },
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Bulk move' }));
     });
 
@@ -222,23 +226,39 @@ describe('PhotosPage', () => {
   });
 
   it('updates album counts immediately after a bulk move', async () => {
-    adminFetchMock.mockResolvedValueOnce({ ...createPhotos()[0], albumId: 'album-2', albumName: 'Cities' });
-    adminFetchMock.mockResolvedValueOnce({ ...createPhotos()[1], albumId: 'album-2', albumName: 'Cities' });
+    adminFetchMock.mockResolvedValueOnce({
+      ...createPhotos()[0],
+      albumId: 'album-2',
+      albumName: 'Cities',
+    });
+    adminFetchMock.mockResolvedValueOnce({
+      ...createPhotos()[1],
+      albumId: 'album-2',
+      albumName: 'Cities',
+    });
 
     renderPhotosPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), { ctrlKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), {
+      ctrlKey: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Open waterfall.jpg' }), { ctrlKey: true });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), { target: { value: 'album-2' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), {
+      target: { value: 'album-2' },
+    });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Bulk move' }));
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Open album Landscapes' })).toHaveTextContent('0 photos');
-      expect(screen.getByRole('button', { name: 'Open album Cities' })).toHaveTextContent('3 photos');
+      expect(screen.getByRole('button', { name: 'Open album Landscapes' })).toHaveTextContent(
+        '0 photos',
+      );
+      expect(screen.getByRole('button', { name: 'Open album Cities' })).toHaveTextContent(
+        '3 photos',
+      );
     });
   });
 
@@ -294,10 +314,14 @@ describe('PhotosPage', () => {
 
     renderPhotosPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), { ctrlKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), {
+      ctrlKey: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Open waterfall.jpg' }), { ctrlKey: true });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), { target: { value: '__create__' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Bulk move destination' }), {
+      target: { value: '__create__' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Bulk move' }));
 
     expect(screen.queryByText('Edit photo')).not.toBeInTheDocument();
@@ -331,7 +355,9 @@ describe('PhotosPage', () => {
 
     renderPhotosPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), { ctrlKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), {
+      ctrlKey: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Open waterfall.jpg' }), { ctrlKey: true });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
@@ -348,12 +374,16 @@ describe('PhotosPage', () => {
   it('clears hidden selection when the search scope changes', async () => {
     renderPhotosPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), { ctrlKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), {
+      ctrlKey: true,
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Open waterfall.jpg' }), { ctrlKey: true });
 
     expect(screen.getByText('2 selected')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search photos' }), { target: { value: 'city' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search photos' }), {
+      target: { value: 'city' },
+    });
 
     expect(screen.getByText('0 selected')).toBeInTheDocument();
   });

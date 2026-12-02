@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
-import { setAccessToken, signOutAdmin, supabase, syncAccessToken } from "../../lib/supabase";
-import { getAdminRedirectMessage, verifyAdminSession } from "./api";
+import { useEffect, useState } from 'react';
+import { Navigate, Outlet } from 'react-router-dom';
+import { setAccessToken, signOutAdmin, supabase, syncAccessToken } from '../../lib/supabase';
+import { getAdminRedirectMessage, verifyAdminSession } from './api';
 
 export default function RequireAdminSession() {
   const [ready, setReady] = useState(false);
@@ -58,7 +58,11 @@ export default function RequireAdminSession() {
   }
 
   if (!ready) {
-    return <div className="min-h-screen bg-[#09090B] text-white pt-[140px] px-4 text-center">Checking admin session...</div>;
+    return (
+      <div className="min-h-screen bg-[#09090B] text-white pt-[140px] px-4 text-center">
+        Checking admin session...
+      </div>
+    );
   }
 
   if (!signedIn) {

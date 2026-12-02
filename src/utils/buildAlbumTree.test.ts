@@ -112,11 +112,7 @@ describe('flattenTree', () => {
     const tree = buildAlbumTree([album('a', 'Travel/Thailand'), album('b', 'Home')]);
     const nodes = flattenTree(tree);
 
-    expect(nodes.map((node) => node.path)).toEqual([
-      ['Home'],
-      ['Travel'],
-      ['Travel', 'Thailand'],
-    ]);
+    expect(nodes.map((node) => node.path)).toEqual([['Home'], ['Travel'], ['Travel', 'Thailand']]);
   });
 });
 

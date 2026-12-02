@@ -19,7 +19,9 @@
     @apply m-0 p-0 w-full;
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     @apply m-0;
     font-family: 'Archivo', sans-serif;
   }
@@ -39,7 +41,12 @@
   }
 
   .vignette {
-    background: radial-gradient(ellipse at center, transparent 0%, transparent 40%, rgba(0,0,0,0.4) 100%);
+    background: radial-gradient(
+      ellipse at center,
+      transparent 0%,
+      transparent 40%,
+      rgba(0, 0, 0, 0.4) 100%
+    );
   }
 
   .text-reveal {
@@ -68,17 +75,25 @@
   }
 
   * {
-    scrollbar-color: rgb(63, 63, 70) #09090B;
+    scrollbar-color: rgb(63, 63, 70) #09090b;
     scrollbar-width: thin;
   }
 }
 
 @keyframes kenBurns {
-  0% { transform: scale(1) translate(0, 0); }
-  100% { transform: scale(1.1) translate(-1%, -1%); }
+  0% {
+    transform: scale(1) translate(0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate(-1%, -1%);
+  }
 }
 
 @keyframes textReveal {
-  0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); }
-  100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  0% {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
 }

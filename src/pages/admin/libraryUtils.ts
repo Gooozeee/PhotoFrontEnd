@@ -1,9 +1,8 @@
-import type { AlbumTreeNode } from "../../utils/buildAlbumTree";
-import type { AdminPhoto, UpdatePhotoPayload } from "./types";
+import type { AlbumTreeNode } from '../../utils/buildAlbumTree';
+import type { AdminPhoto, UpdatePhotoPayload } from './types';
 
 export type DragPayload =
-  | { kind: "photos"; ids: string[] }
-  | { kind: "folder"; albumId: string; path: string[] };
+  { kind: 'photos'; ids: string[] } | { kind: 'folder'; albumId: string; path: string[] };
 
 let currentDrag: DragPayload | null = null;
 
@@ -16,10 +15,13 @@ export function getDragPayload(): DragPayload | null {
 }
 
 export function isFileDrag(event: React.DragEvent): boolean {
-  return Array.from(event.dataTransfer.types).includes("Files");
+  return Array.from(event.dataTransfer.types).includes('Files');
 }
 
-export function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.albumId): UpdatePhotoPayload {
+export function buildPhotoPayload(
+  photo: AdminPhoto,
+  albumId: string | null = photo.albumId,
+): UpdatePhotoPayload {
   return {
     fileName: photo.fileName,
     description: photo.description,
@@ -35,14 +37,17 @@ export function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = ph
   };
 }
 
-export function computeReparentNames(source: AlbumTreeNode, targetPrefix: string[]): Array<{ albumId: string; name: string }> {
+export function computeReparentNames(
+  source: AlbumTreeNode,
+  targetPrefix: string[],
+): Array<{ albumId: string; name: string }> {
   const result: Array<{ albumId: string; name: string }> = [];
   const sourceLength = source.path.length;
 
   const walk = (node: AlbumTreeNode) => {
     if (node.album) {
       const suffix = node.path.slice(sourceLength - 1);
-      result.push({ albumId: node.album.id, name: [...targetPrefix, ...suffix].join("/") });
+      result.push({ albumId: node.album.id, name: [...targetPrefix, ...suffix].join('/') });
     }
     node.children.forEach(walk);
   };
