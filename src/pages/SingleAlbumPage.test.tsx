@@ -251,7 +251,7 @@ describe('SingleAlbumPage', () => {
 
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-sizes',
-      '(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw',
+      '(min-width: 1024px) and (max-width: 1471px) 300px, (min-width: 1472px) 24vw, (min-width: 640px) 45vw, 90vw',
     );
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-srcset',

@@ -75,7 +75,7 @@ const SingleAlbumPage = () => {
   // on the 800 px preview so nothing is visibly upscaled.
   const imageSizes =
     imageCount > 10
-      ? '(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw'
+      ? '(min-width: 1024px) and (max-width: 1471px) 300px, (min-width: 1472px) 24vw, (min-width: 640px) 45vw, 90vw'
       : '(min-width: 640px) 50vw, 100vw';
 
   const handleImageClick = useCallback(
