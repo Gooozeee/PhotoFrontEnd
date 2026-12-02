@@ -1,12 +1,15 @@
-import { useMemo } from "react";
-import { motion } from "framer-motion";
-import { useSimilarPhotos } from "../hooks/useDiscovery";
-import type { DiscoveryPhoto } from "../lib/discoveryApi";
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { useSimilarPhotos } from '../hooks/useDiscovery';
+import type { DiscoveryPhoto } from '../lib/discoveryApi';
 
 const SIMILAR_POOL = 24;
 const VISIBLE_SIMILAR = 8;
 
-function pickSimilarSpread<T extends { id: string; albumId: string | null }>(photos: T[], limit: number): T[] {
+function pickSimilarSpread<T extends { id: string; albumId: string | null }>(
+  photos: T[],
+  limit: number,
+): T[] {
   if (photos.length <= limit) return photos;
 
   const leading = Math.ceil(limit / 2);
@@ -85,7 +88,7 @@ const SimilarPhotosRow = ({ photoId, selectedId, onSelect, onSelectPhoto, onRese
           <p className="text-[10px] uppercase tracking-[0.18em] text-white/25">Click to swap</p>
         )}
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-0.5" style={{ scrollbarWidth: "none" }}>
+      <div className="flex gap-2 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
         {visible.map((photo) => {
           const isSelected = photo.id === selectedId;
           return (
@@ -98,7 +101,7 @@ const SimilarPhotosRow = ({ photoId, selectedId, onSelect, onSelectPhoto, onRese
               }}
               aria-pressed={isSelected}
               className={`h-16 w-24 shrink-0 cursor-pointer overflow-hidden border bg-white/5 p-0.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:h-20 sm:w-32 ${
-                isSelected ? "border-white" : "border-white/10 hover:border-white/40"
+                isSelected ? 'border-white' : 'border-white/10 hover:border-white/40'
               }`}
               whileHover={{ y: -2 }}
               transition={{ duration: 0.2 }}

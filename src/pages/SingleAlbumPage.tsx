@@ -1,15 +1,15 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import SingleAlbumImage from "../components/SingleAlbumImage";
-import ImageModal from "../components/ImageModal";
-import Footer from "../components/Footer";
-import { useImageGallery } from "../hooks/useImageGallery";
-import { getAlbumGridLayout } from "../utils/getAlbumGridLayout";
-import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import SingleAlbumImage from '../components/SingleAlbumImage';
+import ImageModal from '../components/ImageModal';
+import Footer from '../components/Footer';
+import { useImageGallery } from '../hooks/useImageGallery';
+import { getAlbumGridLayout } from '../utils/getAlbumGridLayout';
+import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
 
 const SingleAlbumPage = () => {
   const queryParameters = new URLSearchParams(globalThis.location.search);
-  const albumName = queryParameters.get("album")?.trim() ?? "";
+  const albumName = queryParameters.get('album')?.trim() ?? '';
   const missingAlbumName = albumName.length === 0;
 
   const {
@@ -24,26 +24,26 @@ const SingleAlbumPage = () => {
     retry,
   } = useImageGallery({
     albumName: albumName || undefined,
-    cacheKey: `album-${albumName || "unknown"}`,
+    cacheKey: `album-${albumName || 'unknown'}`,
   });
 
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
-  const albumSelectionError = missingAlbumName ? "Album link is missing or invalid." : error;
-  const isAlbumSelectionError = missingAlbumName || Boolean(error?.startsWith("Album"));
+  const albumSelectionError = missingAlbumName ? 'Album link is missing or invalid.' : error;
+  const isAlbumSelectionError = missingAlbumName || Boolean(error?.startsWith('Album'));
   const statusText = loading
-    ? "Loading album photos..."
+    ? 'Loading album photos...'
     : isAlbumSelectionError
-      ? "Invalid album link"
+      ? 'Invalid album link'
       : error
-        ? "Gallery unavailable right now"
+        ? 'Gallery unavailable right now'
         : `${totalCount || images.length} photos`;
 
   const album = albums.find((item) => item.name.toLowerCase() === albumName.toLowerCase()) ?? null;
   const cover = album?.coverUrl ?? images[0]?.url ?? null;
   const { gridClassName, maxWidthClassName } = getAlbumGridLayout(images.length);
-  const selectedImage = selectedImageIndex === null ? null : images[selectedImageIndex] ?? null;
+  const selectedImage = selectedImageIndex === null ? null : (images[selectedImageIndex] ?? null);
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -51,11 +51,14 @@ const SingleAlbumPage = () => {
       return;
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        void loadMore();
-      }
-    }, { rootMargin: "300px 0px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadMore();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
 
     observer.observe(target);
     return () => observer.disconnect();
@@ -63,9 +66,12 @@ const SingleAlbumPage = () => {
 
   const imageCount = images.length;
 
-  const handleImageClick = useCallback((index: number) => {
-    setSelectedImageIndex(index);
-  }, [setSelectedImageIndex]);
+  const handleImageClick = useCallback(
+    (index: number) => {
+      setSelectedImageIndex(index);
+    },
+    [setSelectedImageIndex],
+  );
 
   const handleCloseModal = useCallback(() => {
     setSelectedImageIndex(null);
@@ -88,7 +94,10 @@ const SingleAlbumPage = () => {
   const renderLoadingGrid = () => (
     <div className={`${gridClassName} ${maxWidthClassName} mx-auto w-full`} aria-hidden="true">
       {Array.from({ length: 12 }, (_, index) => (
-        <div key={index} className="mb-6 break-inside-avoid bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.1)]">
+        <div
+          key={index}
+          className="mb-6 break-inside-avoid bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.1)]"
+        >
           <div className="aspect-[4/3] animate-pulse bg-black/5" />
         </div>
       ))}
@@ -102,13 +111,17 @@ const SingleAlbumPage = () => {
           key={img.id}
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-8% 0px" }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.5, delay: Math.min(index * 0.03, 0.2), ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: true, margin: '-8% 0px' }}
+          transition={{
+            duration: shouldReduceMotion ? 0 : 0.5,
+            delay: Math.min(index * 0.03, 0.2),
+            ease: [0.22, 1, 0.36, 1],
+          }}
           className="mb-6 break-inside-avoid"
         >
           <SingleAlbumImage
             imageSource={getPreviewImageUrl(img.blurPlaceholder) ?? img.blurPlaceholder ?? img.url}
-            imageDescription={img.caption ?? "Untitled"}
+            imageDescription={img.caption ?? 'Untitled'}
             imageTags={img.tags}
             imageIndex={index}
             totalImages={images.length}
@@ -138,7 +151,9 @@ const SingleAlbumPage = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C] via-[#0B0B0C]/45 to-transparent" />
         <div className="relative flex min-h-[72vh] flex-col justify-end px-5 pb-10 pt-32 md:px-10 md:pb-14">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4 text-xs text-white/45">
-            <a href="/" className="transition-colors hover:text-white">← All albums</a>
+            <a href="/" className="transition-colors hover:text-white">
+              ← All albums
+            </a>
             <span className="tabular-nums">{statusText}</span>
           </div>
           <motion.h1
@@ -147,14 +162,17 @@ const SingleAlbumPage = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
           >
-            {albumName || "Album"}
+            {albumName || 'Album'}
           </motion.h1>
           {album?.description ? (
             <motion.p
               className="mt-4 max-w-xl text-sm leading-6 text-white/60"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.6, delay: shouldReduceMotion ? 0 : 0.15 }}
+              transition={{
+                duration: shouldReduceMotion ? 0 : 0.6,
+                delay: shouldReduceMotion ? 0 : 0.15,
+              }}
             >
               {album.description}
             </motion.p>
@@ -165,8 +183,12 @@ const SingleAlbumPage = () => {
       <section className="bg-[#E9E2D6] px-5 py-16 text-[#0B0B0C] md:px-10 md:py-24">
         <div className="mx-auto max-w-[1600px]">
           <div className="mb-8 flex items-end justify-between gap-6 border-b border-black/10 pb-4">
-            <h2 className="font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">Photographs</h2>
-            <p className="text-xs tabular-nums text-black/45">{loading ? "Loading" : `${images.length} photographs`}</p>
+            <h2 className="font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
+              Photographs
+            </h2>
+            <p className="text-xs tabular-nums text-black/45">
+              {loading ? 'Loading' : `${images.length} photographs`}
+            </p>
           </div>
 
           {isAlbumSelectionError && images.length === 0 ? (
@@ -178,8 +200,12 @@ const SingleAlbumPage = () => {
             <div className="space-y-6">
               <div role="status" className="max-w-3xl py-10">
                 <p className="text-xs uppercase tracking-[0.3em] text-black/40">Loading</p>
-                <p className="mt-4 font-display text-[clamp(1.5rem,3vw,2.2rem)]">Loading photographs...</p>
-                <p className="mt-3 text-sm text-black/55">The API may need a few seconds to start.</p>
+                <p className="mt-4 font-display text-[clamp(1.5rem,3vw,2.2rem)]">
+                  Loading photographs...
+                </p>
+                <p className="mt-3 text-sm text-black/55">
+                  The API may need a few seconds to start.
+                </p>
               </div>
               {renderLoadingGrid()}
             </div>
@@ -199,8 +225,14 @@ const SingleAlbumPage = () => {
             <>
               {renderGallery()}
               {loadingMore ? renderLoadingGrid() : null}
-              {hasMore ? <p className="mt-6 text-sm text-black/50">Showing {images.length} of {totalCount} photos. More load as you scroll.</p> : null}
-              {loadingMore ? <p className="mt-4 text-sm text-black/50">Loading more photos...</p> : null}
+              {hasMore ? (
+                <p className="mt-6 text-sm text-black/50">
+                  Showing {images.length} of {totalCount} photos. More load as you scroll.
+                </p>
+              ) : null}
+              {loadingMore ? (
+                <p className="mt-4 text-sm text-black/50">Loading more photos...</p>
+              ) : null}
             </>
           )}
         </div>

@@ -14,7 +14,7 @@ describe('NavBar', () => {
     render(
       <MemoryRouter>
         <NavBar />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Home')).toBeInTheDocument();
@@ -25,7 +25,7 @@ describe('NavBar', () => {
     render(
       <MemoryRouter>
         <NavBar />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const toggle = screen.getByLabelText('Toggle menu');

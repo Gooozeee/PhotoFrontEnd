@@ -1,4 +1,4 @@
-const adminRedirectMessageStorageKey = "adminRedirectMessage";
+const adminRedirectMessageStorageKey = 'adminRedirectMessage';
 
 export function storeAdminRedirectMessage(message: string) {
   try {

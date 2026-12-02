@@ -1,45 +1,45 @@
-import Footer from "../components/Footer";
-import { motion, useReducedMotion } from "framer-motion";
+import Footer from '../components/Footer';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const flowSteps = [
   {
-    title: "Upload",
-    body: "Admin sends one file at a time. The API validates it and reads EXIF.",
+    title: 'Upload',
+    body: 'Admin sends one file at a time. The API validates it and reads EXIF.',
   },
   {
-    title: "Store",
-    body: "Thumb, preview and full WebP go to Supabase Storage. The photo row goes to Postgres.",
+    title: 'Store',
+    body: 'Thumb, preview and full WebP go to Supabase Storage. The photo row goes to Postgres.',
   },
   {
-    title: "Caption",
-    body: "A timer queues photos missing metadata. A worker calls Gemini and writes the caption and tags.",
+    title: 'Caption',
+    body: 'A timer queues photos missing metadata. A worker calls Gemini and writes the caption and tags.',
   },
   {
-    title: "Read",
-    body: "Albums page in 24 photos. Search reads captions and tags. Images come from the CDN.",
+    title: 'Read',
+    body: 'Albums page in 24 photos. Search reads captions and tags. Images come from the CDN.',
   },
 ];
 
 const decisions = [
   {
-    decision: "Postgres queue",
-    why: "No broker, and it survives restarts.",
-    cost: "Captions arrive on the next run.",
+    decision: 'Postgres queue',
+    why: 'No broker, and it survives restarts.',
+    cost: 'Captions arrive on the next run.',
   },
   {
-    decision: "Sequential uploads",
-    why: "Real progress, and one failure at a time.",
-    cost: "Large batches take longer.",
+    decision: 'Sequential uploads',
+    why: 'Real progress, and one failure at a time.',
+    cost: 'Large batches take longer.',
   },
   {
-    decision: "Three WebP sizes",
-    why: "Each view downloads only what it shows.",
-    cost: "More storage and encode time.",
+    decision: 'Three WebP sizes',
+    why: 'Each view downloads only what it shows.',
+    cost: 'More storage and encode time.',
   },
   {
-    decision: "One API",
-    why: "One contract for public and admin.",
-    cost: "The API and storage bucket must agree on URL shape.",
+    decision: 'One API',
+    why: 'One contract for public and admin.',
+    cost: 'The API and storage bucket must agree on URL shape.',
   },
 ];
 
@@ -55,10 +55,14 @@ function DiagramNode({
   accent?: boolean;
 }) {
   return (
-    <div className={`min-w-0 border p-3 ${accent ? "border-[#D9482B]/45 bg-[#D9482B]/[0.06]" : "border-white/12 bg-[#121110]"}`}>
+    <div
+      className={`min-w-0 border p-3 ${accent ? 'border-[#D9482B]/45 bg-[#D9482B]/[0.06]' : 'border-white/12 bg-[#121110]'}`}
+    >
       <p className="text-sm text-[#E9E2D6]">{title}</p>
       <p className="mt-1 text-[11px] leading-snug text-white/50">{subtitle}</p>
-      <p className={`mt-3 text-[10px] uppercase tracking-[0.18em] ${accent ? "text-[#D9482B]" : "text-white/35"}`}>
+      <p
+        className={`mt-3 text-[10px] uppercase tracking-[0.18em] ${accent ? 'text-[#D9482B]' : 'text-white/35'}`}
+      >
         {detail}
       </p>
     </div>
@@ -69,7 +73,7 @@ const SoftwareEngineeringPage = () => {
   const shouldReduceMotion = useReducedMotion();
 
   const scrollToSystem = () => {
-    document.getElementById("system")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById('system')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -116,13 +120,28 @@ const SoftwareEngineeringPage = () => {
           <div className="grid gap-6 self-end">
             <div>
               <h3 className="text-[10px] uppercase tracking-[0.3em] text-white/35">Current</h3>
-              <p className="mt-3 text-sm leading-6 text-white/70">Senior software engineer at Simcorp.</p>
+              <p className="mt-3 text-sm leading-6 text-white/70">
+                Senior software engineer at Simcorp.
+              </p>
             </div>
             <div>
               <h3 className="text-[10px] uppercase tracking-[0.3em] text-white/35">Tools</h3>
               <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/60">
-                {["C#", "ASP.NET Core", "SQL", "Git", "Azure Service Bus", "RabbitMQ", "Serverless", "Kubernetes", "JavaScript", "React"].map((skill) => (
-                  <li key={skill} className="border-b border-white/10 pb-1">{skill}</li>
+                {[
+                  'C#',
+                  'ASP.NET Core',
+                  'SQL',
+                  'Git',
+                  'Azure Service Bus',
+                  'RabbitMQ',
+                  'Serverless',
+                  'Kubernetes',
+                  'JavaScript',
+                  'React',
+                ].map((skill) => (
+                  <li key={skill} className="border-b border-white/10 pb-1">
+                    {skill}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -165,7 +184,9 @@ const SoftwareEngineeringPage = () => {
             {flowSteps.map((step, index) => (
               <div key={step.title} className="border border-white/10 bg-[#121110] p-5">
                 <div className="flex items-baseline gap-3">
-                  <span className="font-display text-2xl text-[#D9482B]/60">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-display text-2xl text-[#D9482B]/60">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                   <h3 className="font-display text-xl text-[#E9E2D6]">{step.title}</h3>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-white/55">{step.body}</p>
@@ -188,11 +209,15 @@ const SoftwareEngineeringPage = () => {
                 <h3 className="font-display text-xl text-[#E9E2D6]">{item.decision}</h3>
                 <dl className="mt-2 space-y-1 text-sm leading-6">
                   <div>
-                    <dt className="inline text-[10px] uppercase tracking-[0.18em] text-[#D9482B]/80">Why </dt>
+                    <dt className="inline text-[10px] uppercase tracking-[0.18em] text-[#D9482B]/80">
+                      Why{' '}
+                    </dt>
                     <dd className="inline text-white/60">{item.why}</dd>
                   </div>
                   <div>
-                    <dt className="inline text-[10px] uppercase tracking-[0.18em] text-white/35">Cost </dt>
+                    <dt className="inline text-[10px] uppercase tracking-[0.18em] text-white/35">
+                      Cost{' '}
+                    </dt>
                     <dd className="inline text-white/50">{item.cost}</dd>
                   </div>
                 </dl>

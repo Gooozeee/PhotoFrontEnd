@@ -69,7 +69,7 @@ class ApiCache {
   async fetchWithCache<T>(
     key: string,
     fetchFn: () => Promise<T>,
-    ttl: number = 60 * 60 * 1000
+    ttl: number = 60 * 60 * 1000,
   ): Promise<T> {
     // Check cache first
     const cached = this.get<T>(key);

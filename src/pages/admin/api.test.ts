@@ -23,10 +23,12 @@ describe('admin api', () => {
   });
 
   it('adds the bearer token to admin requests', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([{ id: '1' }]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([{ id: '1' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     await mod.loadPhotos();
@@ -38,10 +40,12 @@ describe('admin api', () => {
   });
 
   it('returns all albums for the admin pages', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     await mod.loadAlbums();
@@ -51,10 +55,12 @@ describe('admin api', () => {
   });
 
   it('loads published albums for public selectors', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     await mod.loadPublishedAlbums();
@@ -72,10 +78,14 @@ describe('admin api', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 401 }));
     const mod = await import('./api');
 
-    await expect(mod.loadPhotos()).rejects.toThrow('Admin session missing or expired. Sign in again.');
+    await expect(mod.loadPhotos()).rejects.toThrow(
+      'Admin session missing or expired. Sign in again.',
+    );
     expect(signOutAdminMock).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('/');
-    expect(window.sessionStorage.getItem('adminRedirectMessage')).toBe('Your admin session expired. You have been signed out.');
+    expect(window.sessionStorage.getItem('adminRedirectMessage')).toBe(
+      'Your admin session expired. You have been signed out.',
+    );
 
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -95,7 +105,9 @@ describe('admin api', () => {
     await expect(mod.loadPhotos()).rejects.toThrow('Admin access denied for this account.');
     expect(signOutAdminMock).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('/');
-    expect(window.sessionStorage.getItem('adminRedirectMessage')).toBe('This GitHub account is not allowed to access the admin area. You have been signed out.');
+    expect(window.sessionStorage.getItem('adminRedirectMessage')).toBe(
+      'This GitHub account is not allowed to access the admin area. You have been signed out.',
+    );
 
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -112,7 +124,9 @@ describe('admin api', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 401 }));
     const mod = await import('./api');
 
-    await expect(mod.verifyAdminSession()).rejects.toThrow('Admin session missing or expired. Sign in again.');
+    await expect(mod.verifyAdminSession()).rejects.toThrow(
+      'Admin session missing or expired. Sign in again.',
+    );
     expect(signOutAdminMock).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe('');
     expect(window.sessionStorage.getItem('adminRedirectMessage')).toBeNull();
@@ -124,7 +138,9 @@ describe('admin api', () => {
   });
 
   it('checks admin session with the dedicated endpoint', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }));
     const mod = await import('./api');
 
     await mod.verifyAdminSession();
@@ -134,10 +150,12 @@ describe('admin api', () => {
   });
 
   it('does not force json content type for form data uploads', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     await mod.adminFetch('/api/photos/upload', {
@@ -152,10 +170,12 @@ describe('admin api', () => {
 
   it('omits the authorization header when no access token is available', async () => {
     getAccessTokenMock.mockReturnValue(null);
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     await mod.loadPhotos();
@@ -165,10 +185,12 @@ describe('admin api', () => {
   });
 
   it('loads the metadata queue', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([{ photoId: 'p1', state: 'Pending', attempts: 0 }]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([{ photoId: 'p1', state: 'Pending', attempts: 0 }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     const queue = await mod.loadMetadataQueue();
@@ -179,20 +201,30 @@ describe('admin api', () => {
   });
 
   it('normalizes numeric metadata queue states from serverless responses', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([
-      { photoId: 'p1', state: 0 },
-      { photoId: 'p2', state: 1 },
-      { photoId: 'p3', state: 2 },
-      { photoId: 'p4', state: 3 },
-    ]), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          { photoId: 'p1', state: 0 },
+          { photoId: 'p2', state: 1 },
+          { photoId: 'p3', state: 2 },
+          { photoId: 'p4', state: 3 },
+        ]),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    );
     const mod = await import('./api');
 
     const queue = await mod.loadMetadataQueue();
 
-    expect(queue.map((item) => item.state)).toEqual(['Pending', 'Processing', 'Completed', 'Failed']);
+    expect(queue.map((item) => item.state)).toEqual([
+      'Pending',
+      'Processing',
+      'Completed',
+      'Failed',
+    ]);
   });
 
   it('normalizes mixed-case, numeric-string, and unknown metadata states', async () => {
@@ -206,7 +238,10 @@ describe('admin api', () => {
     expect(mod.normalizeMetadataQueueState('something-else')).toBe('Pending');
   });
 
-  it('posts to enqueue missing metadata', async () => {    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 202 }));
+  it('posts to enqueue missing metadata', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 202 }));
     const mod = await import('./api');
 
     await mod.enqueueMetadata();
@@ -217,10 +252,12 @@ describe('admin api', () => {
   });
 
   it('posts to reset failed metadata jobs and returns the reset count', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ reset: 4 }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ reset: 4 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const mod = await import('./api');
 
     const result = await mod.resetMetadataQueue();
@@ -241,13 +278,17 @@ describe('admin api', () => {
   it('maps redirect messages for denied, expired, and unknown admin errors', async () => {
     const mod = await import('./api');
 
-    expect(mod.getAdminRedirectMessage(new Error('Admin access denied for this account.')))
-      .toBe('This GitHub account is not allowed to access the admin area. You have been signed out.');
-    expect(mod.getAdminRedirectMessage(new Error('Admin session missing or expired. Sign in again.')))
-      .toBe('Your admin session expired. You have been signed out.');
-    expect(mod.getAdminRedirectMessage(new Error('Unexpected failure')))
-      .toBe('Admin access could not be verified. You have been signed out.');
-    expect(mod.getAdminRedirectMessage('plain string error'))
-      .toBe('Admin access could not be verified. You have been signed out.');
+    expect(mod.getAdminRedirectMessage(new Error('Admin access denied for this account.'))).toBe(
+      'This GitHub account is not allowed to access the admin area. You have been signed out.',
+    );
+    expect(
+      mod.getAdminRedirectMessage(new Error('Admin session missing or expired. Sign in again.')),
+    ).toBe('Your admin session expired. You have been signed out.');
+    expect(mod.getAdminRedirectMessage(new Error('Unexpected failure'))).toBe(
+      'Admin access could not be verified. You have been signed out.',
+    );
+    expect(mod.getAdminRedirectMessage('plain string error')).toBe(
+      'Admin access could not be verified. You have been signed out.',
+    );
   });
 });

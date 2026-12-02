@@ -22,7 +22,7 @@ export function UploadProgressBanner({
   failed = 0,
   currentFileName,
   currentPercent = 0,
-  label = "Upload in progress",
+  label = 'Upload in progress',
 }: UploadProgressBannerProps) {
   if (total <= 0) {
     return null;
@@ -44,8 +44,8 @@ export function UploadProgressBanner({
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-sky-200/70">{label}</p>
           <p className="mt-1 text-sm text-white/80">
-            {formatCount(remaining, "file")} left · {safeCompleted} of {total} done
-            {failed > 0 ? ` · ${formatCount(failed, "failure")}` : ""}
+            {formatCount(remaining, 'file')} left · {safeCompleted} of {total} done
+            {failed > 0 ? ` · ${formatCount(failed, 'failure')}` : ''}
           </p>
         </div>
         <span className="text-2xl font-semibold tabular-nums text-white">{percent}%</span>

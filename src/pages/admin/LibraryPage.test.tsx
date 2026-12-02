@@ -115,11 +115,11 @@ function createPhotos(): AdminPhoto[] {
   ];
 }
 
-function renderLibraryPage(initialEntry = "/") {
+function renderLibraryPage(initialEntry = '/') {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <LibraryPage />
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 }
 
@@ -171,7 +171,7 @@ describe('LibraryPage', () => {
   });
 
   it('opens the editor for the first photo named in a review link', async () => {
-    renderLibraryPage("/?review=photo-2,photo-1");
+    renderLibraryPage('/?review=photo-2,photo-1');
 
     await screen.findByRole('button', { name: /loose\.jpg/ });
 
@@ -203,7 +203,11 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
-      expect(createAlbumMock).toHaveBeenCalledWith({ name: 'Mountains', description: '', isPublished: false });
+      expect(createAlbumMock).toHaveBeenCalledWith({
+        name: 'Mountains',
+        description: '',
+        isPublished: false,
+      });
     });
   });
 
@@ -226,7 +230,10 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Move to Cities' }));
 
     await waitFor(() => {
-      expect(updatePhotoMock).toHaveBeenCalledWith('photo-2', expect.objectContaining({ albumId: 'album-3' }));
+      expect(updatePhotoMock).toHaveBeenCalledWith(
+        'photo-2',
+        expect.objectContaining({ albumId: 'album-3' }),
+      );
     });
   });
 
@@ -265,7 +272,10 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
-      expect(updateAlbumMock).toHaveBeenCalledWith('album-1', expect.objectContaining({ name: 'Adventures' }));
+      expect(updateAlbumMock).toHaveBeenCalledWith(
+        'album-1',
+        expect.objectContaining({ name: 'Adventures' }),
+      );
     });
   });
 

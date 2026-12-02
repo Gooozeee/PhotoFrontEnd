@@ -54,7 +54,9 @@ describe('LightTablePoc', () => {
     archiveState.error = 'Could not reach the archive.';
     renderPoc();
 
-    expect(screen.getByRole('heading', { name: 'Could not reach the archive.' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Could not reach the archive.' }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(archiveState.retry).toHaveBeenCalled();
   });
@@ -64,8 +66,13 @@ describe('LightTablePoc', () => {
 
     expect(await screen.findByRole('heading', { name: /Michal\s*Guzy/i })).toBeInTheDocument();
     expect(screen.getByText('Selected work')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Open .* series/ })).toHaveLength(SERIES.length * 2);
-    expect(screen.getByRole('link', { name: /Landscapes/ })).toHaveAttribute('href', '/singleAlbum?album=Landscapes');
+    expect(screen.getAllByRole('button', { name: /Open .* series/ })).toHaveLength(
+      SERIES.length * 2,
+    );
+    expect(screen.getByRole('link', { name: /Landscapes/ })).toHaveAttribute(
+      'href',
+      '/singleAlbum?album=Landscapes',
+    );
   });
 
   it('does not repeat an image within a series or across covers', () => {
@@ -82,14 +89,18 @@ describe('LightTablePoc', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: `Open ${series.title} series` })[0]);
 
-    expect(await screen.findByRole('dialog', { name: `${series.title} series` })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: `${series.title} series` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(await screen.findByText(`2 / ${series.images.length}`)).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
   });
 
   it('closes a series from the close button', async () => {
@@ -99,7 +110,9 @@ describe('LightTablePoc', () => {
     fireEvent.click(screen.getAllByRole('button', { name: `Open ${series.title} series` })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
   });
 
   it('opens a series from the mobile list and jumps to a frame', async () => {
@@ -109,7 +122,9 @@ describe('LightTablePoc', () => {
     // The mobile list is rendered after the desktop light table.
     fireEvent.click(screen.getAllByRole('button', { name: `Open ${series.title} series` })[1]);
 
-    expect(await screen.findByRole('dialog', { name: `${series.title} series` })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: `${series.title} series` }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Go to frame 3' }));
 
     expect(await screen.findByText(`3 / ${series.images.length}`)).toBeInTheDocument();

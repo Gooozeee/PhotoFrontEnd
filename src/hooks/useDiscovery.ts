@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { getHighlights, getSimilarPhotos, isNetworkError, searchPhotos, type DiscoveryPhoto } from "../lib/discoveryApi";
+import { useEffect, useRef, useState } from 'react';
+import {
+  getHighlights,
+  getSimilarPhotos,
+  isNetworkError,
+  searchPhotos,
+  type DiscoveryPhoto,
+} from '../lib/discoveryApi';
 
 const TTL = 5 * 60 * 1000;
 const MAX_QUERY_LENGTH = 120;
@@ -21,14 +27,14 @@ function useReconnectToken() {
   useEffect(() => {
     const refresh = () => setToken((current) => current + 1);
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === 'visible') refresh();
     };
 
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 
@@ -51,7 +57,8 @@ export function useHighlights(limit = 12): UseDiscoveryState {
 
   useEffect(() => {
     const cacheKey = `highlights:${limit}`;
-    const cached = failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
+    const cached =
+      failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < TTL) {
       setPhotos(cached.data);
       setLoading(false);
@@ -74,9 +81,9 @@ export function useHighlights(limit = 12): UseDiscoveryState {
 
         if (isNetworkError(err)) {
           failedKeysRef.current.add(cacheKey);
-          setError("Could not load the edit. The API may be waking up.");
+          setError('Could not load the edit. The API may be waking up.');
         } else {
-          setError(err instanceof Error ? err.message : "Failed to load highlights");
+          setError(err instanceof Error ? err.message : 'Failed to load highlights');
         }
       })
       .finally(() => {
@@ -103,7 +110,8 @@ export function useSimilarPhotos(photoId: string | null, limit = 8): UseDiscover
     if (!photoId) return;
 
     const cacheKey = `similar:${photoId}:${limit}`;
-    const cached = failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
+    const cached =
+      failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < TTL) {
       setPhotos(cached.data);
       return;
@@ -127,7 +135,7 @@ export function useSimilarPhotos(photoId: string | null, limit = 8): UseDiscover
           failedKeysRef.current.add(cacheKey);
         } else {
           failedKeysRef.current.delete(cacheKey);
-          setError(err instanceof Error ? err.message : "Failed to load similar photos");
+          setError(err instanceof Error ? err.message : 'Failed to load similar photos');
         }
       })
       .finally(() => {
@@ -153,7 +161,10 @@ export interface UseSearchOptions {
   minQueryLength?: number;
 }
 
-export function usePhotoSearch(query: string, { debounceMs = 350, minQueryLength = 2 }: UseSearchOptions = {}) {
+export function usePhotoSearch(
+  query: string,
+  { debounceMs = 350, minQueryLength = 2 }: UseSearchOptions = {},
+) {
   const [results, setResults] = useState<DiscoveryPhoto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -167,7 +178,8 @@ export function usePhotoSearch(query: string, { debounceMs = 350, minQueryLength
     if (normalized.length < minQueryLength) return;
 
     const cacheKey = `search:${normalized.toLowerCase()}`;
-    const cached = failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
+    const cached =
+      failedKeysRef.current.has(cacheKey) && reconnectToken > 0 ? undefined : cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < TTL) {
       setResults(cached.data);
       setError(null);
@@ -193,10 +205,10 @@ export function usePhotoSearch(query: string, { debounceMs = 350, minQueryLength
 
           if (isNetworkError(err)) {
             failedKeysRef.current.add(cacheKey);
-            setError("Search is unavailable. The API may be waking up.");
+            setError('Search is unavailable. The API may be waking up.');
           } else {
             failedKeysRef.current.delete(cacheKey);
-            setError(err instanceof Error ? err.message : "Search failed");
+            setError(err instanceof Error ? err.message : 'Search failed');
           }
         })
         .finally(() => {

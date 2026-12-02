@@ -41,7 +41,7 @@ describe('useDiscovery hooks', () => {
       expect(result.current.photos).toHaveLength(2);
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining('/api/photos/highlights?limit=10'),
-        expect.anything()
+        expect.anything(),
       );
     });
 
@@ -61,7 +61,8 @@ describe('useDiscovery hooks', () => {
     });
 
     it('retries with the live API when the tab regains focus after a failure', async () => {
-      const fetchMock = vi.fn()
+      const fetchMock = vi
+        .fn()
         .mockRejectedValueOnce(new TypeError('Failed to fetch'))
         .mockResolvedValueOnce(jsonResponse([photo('live')]));
       vi.stubGlobal('fetch', fetchMock);
@@ -104,7 +105,7 @@ describe('useDiscovery hooks', () => {
       expect(result.current.photos).toHaveLength(1);
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining('/api/photos/p1/similar?limit=8'),
-        expect.anything()
+        expect.anything(),
       );
     });
   });
@@ -140,7 +141,7 @@ describe('useDiscovery hooks', () => {
       expect(result.current.results).toHaveLength(1);
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining('/api/photos/search?q=snow&limit=24'),
-        expect.anything()
+        expect.anything(),
       );
       vi.useRealTimers();
     });

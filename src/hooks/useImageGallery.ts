@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { resolveApiBaseUrl } from "../lib/apiBaseUrl";
-import { fetchWithRetry } from "../lib/discoveryApi";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { resolveApiBaseUrl } from '../lib/apiBaseUrl';
+import { fetchWithRetry } from '../lib/discoveryApi';
 
 const albumCache = new Map<string, { timestamp: number; data: GalleryAlbum[] }>();
 const photoPageCache = new Map<string, { timestamp: number; data: GalleryPhotoPage }>();
@@ -75,7 +75,7 @@ async function getOrCreateCachedRequest<T>(key: string, factory: () => Promise<T
 
 export const useImageGallery = ({
   albumName,
-  cacheKey = "gallery",
+  cacheKey = 'gallery',
   cacheTTL = 5 * 60 * 1000,
   includePhotos = true,
   pageSize = DEFAULT_PAGE_SIZE,
@@ -108,8 +108,8 @@ export const useImageGallery = ({
   }, []);
 
   const getPublishedAlbums = useCallback(async () => {
-    const albumsCacheKey = createScopedKey(cacheKey, "published");
-    const albumsRequestKey = createScopedKey(cacheKey, "published-albums");
+    const albumsCacheKey = createScopedKey(cacheKey, 'published');
+    const albumsRequestKey = createScopedKey(cacheKey, 'published-albums');
     const cachedAlbums = albumCache.get(albumsCacheKey);
 
     if (cachedAlbums && Date.now() - cachedAlbums.timestamp < cacheTTL) {
@@ -123,42 +123,49 @@ export const useImageGallery = ({
     });
   }, [cacheKey, cacheTTL]);
 
-  const getAlbumPhotoPage = useCallback(async (selectedAlbumId: string, offset: number) => {
-    const pageCacheKey = getAlbumPageCacheKey(cacheKey, selectedAlbumId, offset, pageSize);
-    const cachedPage = photoPageCache.get(pageCacheKey);
+  const getAlbumPhotoPage = useCallback(
+    async (selectedAlbumId: string, offset: number) => {
+      const pageCacheKey = getAlbumPageCacheKey(cacheKey, selectedAlbumId, offset, pageSize);
+      const cachedPage = photoPageCache.get(pageCacheKey);
 
-    if (cachedPage && Date.now() - cachedPage.timestamp < cacheTTL) {
-      return cachedPage.data;
-    }
-
-    return getOrCreateCachedRequest(pageCacheKey, async () => {
-      try {
-        const page = await fetchWithRetry<GalleryPhotoPage>(`${API_BASE}/api/albums/${selectedAlbumId}/photos?offset=${offset}&limit=${pageSize}`);
-        photoPageCache.set(pageCacheKey, { timestamp: Date.now(), data: page });
-        return page;
-      } catch (err) {
-        // The deployed API's paged route can return 500 while the unpaged
-        // route still works. Fall back to the full album so browsing survives.
-        if (offset > 0) throw err;
-
-        const items = await fetchWithRetry<GalleryPhoto[]>(`${API_BASE}/api/albums/${selectedAlbumId}/photos`);
-        const page: GalleryPhotoPage = {
-          items,
-          offset: 0,
-          limit: items.length,
-          totalCount: items.length,
-          hasMore: false,
-        };
-        photoPageCache.set(pageCacheKey, { timestamp: Date.now(), data: page });
-        return page;
+      if (cachedPage && Date.now() - cachedPage.timestamp < cacheTTL) {
+        return cachedPage.data;
       }
-    });
-  }, [cacheKey, cacheTTL, pageSize]);
+
+      return getOrCreateCachedRequest(pageCacheKey, async () => {
+        try {
+          const page = await fetchWithRetry<GalleryPhotoPage>(
+            `${API_BASE}/api/albums/${selectedAlbumId}/photos?offset=${offset}&limit=${pageSize}`,
+          );
+          photoPageCache.set(pageCacheKey, { timestamp: Date.now(), data: page });
+          return page;
+        } catch (err) {
+          // The deployed API's paged route can return 500 while the unpaged
+          // route still works. Fall back to the full album so browsing survives.
+          if (offset > 0) throw err;
+
+          const items = await fetchWithRetry<GalleryPhoto[]>(
+            `${API_BASE}/api/albums/${selectedAlbumId}/photos`,
+          );
+          const page: GalleryPhotoPage = {
+            items,
+            offset: 0,
+            limit: items.length,
+            totalCount: items.length,
+            hasMore: false,
+          };
+          photoPageCache.set(pageCacheKey, { timestamp: Date.now(), data: page });
+          return page;
+        }
+      });
+    },
+    [cacheKey, cacheTTL, pageSize],
+  );
 
   const load = useCallback(async () => {
     requestIdRef.current += 1;
     const requestId = requestIdRef.current;
-    const normalizedAlbumName = albumName?.trim() ?? "";
+    const normalizedAlbumName = albumName?.trim() ?? '';
 
     setLoading(true);
     setLoadingMore(false);
@@ -178,7 +185,9 @@ export const useImageGallery = ({
         return;
       }
 
-      const album = albumsData.find((item) => item.name.toLowerCase() === normalizedAlbumName.toLowerCase());
+      const album = albumsData.find(
+        (item) => item.name.toLowerCase() === normalizedAlbumName.toLowerCase(),
+      );
       if (!album) {
         setError(`Album "${normalizedAlbumName}" was not found.`);
         return;
@@ -194,7 +203,7 @@ export const useImageGallery = ({
     } catch (err) {
       if (requestIdRef.current !== requestId) return;
       failedRef.current = true;
-      setError(err instanceof Error ? err.message : "Failed to load gallery");
+      setError(err instanceof Error ? err.message : 'Failed to load gallery');
     } finally {
       if (requestIdRef.current === requestId) {
         setLoading(false);
@@ -209,14 +218,14 @@ export const useImageGallery = ({
   useEffect(() => {
     const refresh = () => setReconnectToken((current) => current + 1);
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === 'visible') refresh();
     };
 
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, []);
 
@@ -228,7 +237,7 @@ export const useImageGallery = ({
 
   const clearCache = useCallback(() => {
     const scopedPrefix = `${cacheKey}:album:`;
-    albumCache.delete(createScopedKey(cacheKey, "published"));
+    albumCache.delete(createScopedKey(cacheKey, 'published'));
 
     for (const key of photoPageCache.keys()) {
       if (key.startsWith(scopedPrefix)) {
@@ -256,7 +265,7 @@ export const useImageGallery = ({
     } catch (err) {
       if (requestIdRef.current !== requestId) return;
       failedRef.current = true;
-      setError(err instanceof Error ? err.message : "Failed to load gallery");
+      setError(err instanceof Error ? err.message : 'Failed to load gallery');
     } finally {
       if (requestIdRef.current === requestId) {
         setLoadingMore(false);
@@ -273,12 +282,12 @@ export const useImageGallery = ({
         tags: photo.tags,
         width: photo.width,
         height: photo.height,
-        orientation: photo.width < photo.height ? ("portrait" as const) : ("landscape" as const),
+        orientation: photo.width < photo.height ? ('portrait' as const) : ('landscape' as const),
         unitWidth: photo.width < photo.height ? 1 : 2,
         unitHeight: photo.width < photo.height ? 2 : 1,
         blurPlaceholder: photo.thumbnailUrl ?? undefined,
       })),
-    [photos]
+    [photos],
   );
 
   return {

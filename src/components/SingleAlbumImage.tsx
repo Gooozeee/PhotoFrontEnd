@@ -1,7 +1,7 @@
-import { useState, useCallback } from "react";
-import { Link } from "react-router-dom";
-import ImageModal from "./ImageModal";
-import { motion, useReducedMotion } from "framer-motion";
+import { useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import ImageModal from './ImageModal';
+import { motion, useReducedMotion } from 'framer-motion';
 
 interface Props {
   imageSource: string;
@@ -12,7 +12,7 @@ interface Props {
   totalImages?: number;
   onImageClick?: (index: number) => void;
   blurPlaceholder?: string;
-  variant?: "default" | "print";
+  variant?: 'default' | 'print';
 }
 
 const SingleAlbumImage = ({
@@ -24,24 +24,27 @@ const SingleAlbumImage = ({
   totalImages,
   onImageClick,
   blurPlaceholder,
-  variant = "default",
+  variant = 'default',
 }: Props) => {
   const shouldReduceMotion = useReducedMotion();
   const [showModal, setShowModal] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
-  const visibleDescription = imageDescription?.trim() ?? "";
-  const fallbackDescription = imageIndex !== undefined ? `image ${imageIndex + 1}` : "image";
+  const visibleDescription = imageDescription?.trim() ?? '';
+  const fallbackDescription = imageIndex !== undefined ? `image ${imageIndex + 1}` : 'image';
   const accessibleDescription = visibleDescription || fallbackDescription;
 
   const handleImageLoad = () => {
     setImageLoaded(true);
   };
 
-  const containerStyle = !imageLoaded && blurPlaceholder ? {
-    background: blurPlaceholder,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-  } : {};
+  const containerStyle =
+    !imageLoaded && blurPlaceholder
+      ? {
+          background: blurPlaceholder,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }
+      : {};
 
   const handleInteraction = useCallback(
     (e: React.MouseEvent | React.KeyboardEvent) => {
@@ -56,24 +59,24 @@ const SingleAlbumImage = ({
         setShowModal(true);
       }
     },
-    [albumName, showModal, onImageClick, imageIndex]
+    [albumName, showModal, onImageClick, imageIndex],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
+    if (e.key === 'Enter' || e.key === ' ') {
       handleInteraction(e);
     }
   };
 
-  const imageClasses = albumName 
-    ? "album-cover-img"
-    : `w-full h-auto object-cover block transition-all duration-500 ${imageLoaded ? "opacity-100" : "opacity-0"}`;
+  const imageClasses = albumName
+    ? 'album-cover-img'
+    : `w-full h-auto object-cover block transition-all duration-500 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`;
 
-  const overlayClasses = albumName 
-    ? "absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4"
-    : `absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4 transition-all duration-300 ${imageLoaded ? "opacity-100" : "opacity-0"}`;
+  const overlayClasses = albumName
+    ? 'absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4'
+    : `absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4 transition-all duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`;
 
-  if (variant === "print") {
+  if (variant === 'print') {
     return (
       <button
         type="button"
@@ -98,7 +101,7 @@ const SingleAlbumImage = ({
           </span>
           {imageIndex !== undefined && totalImages ? (
             <span className="shrink-0 text-[10px] tabular-nums text-black/35">
-              {String(imageIndex + 1).padStart(2, "0")} / {String(totalImages).padStart(2, "0")}
+              {String(imageIndex + 1).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
             </span>
           ) : null}
         </div>
@@ -123,10 +126,7 @@ const SingleAlbumImage = ({
         whileHover={{ scale: 1.02 }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.3 }}
       >
-        <Link
-          to={`/singleAlbum?album=${albumName}`}
-          className="block w-full h-full"
-        >
+        <Link to={`/singleAlbum?album=${albumName}`} className="block w-full h-full">
           <img
             src={imageSource}
             alt={visibleDescription}

@@ -25,13 +25,39 @@ const photo: AdminPhoto = {
 };
 
 const albums: AdminAlbum[] = [
-  { id: 'a1', name: 'Landscapes', description: null, coverPhotoId: null, coverPhotoUrl: null, coverThumbnailUrl: null, isPublished: true, photosCount: 1 },
-  { id: 'a2', name: 'Cities', description: null, coverPhotoId: null, coverPhotoUrl: null, coverThumbnailUrl: null, isPublished: false, photosCount: 0 },
+  {
+    id: 'a1',
+    name: 'Landscapes',
+    description: null,
+    coverPhotoId: null,
+    coverPhotoUrl: null,
+    coverThumbnailUrl: null,
+    isPublished: true,
+    photosCount: 1,
+  },
+  {
+    id: 'a2',
+    name: 'Cities',
+    description: null,
+    coverPhotoId: null,
+    coverPhotoUrl: null,
+    coverThumbnailUrl: null,
+    isPublished: false,
+    photosCount: 0,
+  },
 ];
 
 describe('PhotoEditorModal', () => {
   it('pre-fills the form from the photo', () => {
-    render(<PhotoEditorModal photo={photo} albums={albums} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <PhotoEditorModal
+        photo={photo}
+        albums={albums}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
     expect(screen.getByLabelText('File name')).toHaveValue('sunset.jpg');
@@ -44,10 +70,20 @@ describe('PhotoEditorModal', () => {
 
   it('submits the edited payload on save', () => {
     const onSave = vi.fn();
-    render(<PhotoEditorModal photo={photo} albums={albums} saving={false} onSave={onSave} onClose={() => undefined} />);
+    render(
+      <PhotoEditorModal
+        photo={photo}
+        albums={albums}
+        saving={false}
+        onSave={onSave}
+        onClose={() => undefined}
+      />,
+    );
 
     fireEvent.change(screen.getByLabelText('File name'), { target: { value: 'beach.jpg' } });
-    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'New description' } });
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'New description' },
+    });
     fireEvent.change(screen.getByLabelText('Location'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'sunset, sea, waves' } });
     fireEvent.change(screen.getByLabelText('Album'), { target: { value: 'a2' } });
@@ -64,13 +100,29 @@ describe('PhotoEditorModal', () => {
   });
 
   it('disables save while saving', () => {
-    render(<PhotoEditorModal photo={photo} albums={albums} saving onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <PhotoEditorModal
+        photo={photo}
+        albums={albums}
+        saving
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled();
   });
 
   it('renders the detected metadata panel', () => {
-    render(<PhotoEditorModal photo={photo} albums={albums} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <PhotoEditorModal
+        photo={photo}
+        albums={albums}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByText('Detected metadata')).toBeInTheDocument();
     expect(screen.getByText('Mournes')).toBeInTheDocument();
@@ -79,7 +131,15 @@ describe('PhotoEditorModal', () => {
 
   it('calls onClose', () => {
     const onClose = vi.fn();
-    render(<PhotoEditorModal photo={photo} albums={albums} saving={false} onSave={() => undefined} onClose={onClose} />);
+    render(
+      <PhotoEditorModal
+        photo={photo}
+        albums={albums}
+        saving={false}
+        onSave={() => undefined}
+        onClose={onClose}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
