@@ -30,3 +30,6 @@ coverage
 
 # OpenCode skill files (auto-generated, not part of project)
 .opencode/skills/
+
+# TypeScript incremental build cache
+*.tsbuildinfo
