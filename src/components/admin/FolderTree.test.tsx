@@ -20,18 +20,45 @@ function album(id: string, name: string, photosCount = 0): AdminAlbum {
 describe('FolderTree', () => {
   it('renders top-level folders', () => {
     const tree = buildAlbumTree([album('a', 'Travel')]);
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onToggle={() => undefined} onSelect={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Open folder Travel' })).toBeInTheDocument();
   });
 
   it('shows nested folders only when expanded', () => {
     const tree = buildAlbumTree([album('a', 'Travel/Thailand')]);
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onToggle={() => undefined} onSelect={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     expect(screen.queryByRole('button', { name: 'Open folder Thailand' })).not.toBeInTheDocument();
 
-    render(<FolderTree nodes={tree} expanded={new Set(['Travel'])} selectedPath={[]} onToggle={() => undefined} onSelect={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set(['Travel'])}
+        selectedPath={[]}
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Open folder Thailand' })).toBeInTheDocument();
   });
@@ -39,7 +66,16 @@ describe('FolderTree', () => {
   it('toggles expansion', () => {
     const tree = buildAlbumTree([album('a', 'Travel/Thailand')]);
     const onToggle = vi.fn();
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onToggle={onToggle} onSelect={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onToggle={onToggle}
+        onSelect={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand Travel' }));
 
@@ -49,7 +85,16 @@ describe('FolderTree', () => {
   it('selects a folder on click', () => {
     const tree = buildAlbumTree([album('a', 'Travel')]);
     const onSelect = vi.fn();
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onSelect={onSelect} onToggle={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onSelect={onSelect}
+        onToggle={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Open folder Travel' }));
 
@@ -59,23 +104,53 @@ describe('FolderTree', () => {
   it('opens a context menu on right-click', () => {
     const tree = buildAlbumTree([album('a', 'Travel')]);
     const onFolderContextMenu = vi.fn();
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onSelect={() => undefined} onToggle={() => undefined} onFolderContextMenu={onFolderContextMenu} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onSelect={() => undefined}
+        onToggle={() => undefined}
+        onFolderContextMenu={onFolderContextMenu}
+      />,
+    );
 
-    fireEvent.contextMenu(screen.getByRole('button', { name: 'Open folder Travel' }), { clientX: 50, clientY: 60 });
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Open folder Travel' }), {
+      clientX: 50,
+      clientY: 60,
+    });
 
     expect(onFolderContextMenu).toHaveBeenCalledWith(['Travel'], 50, 60);
   });
 
   it('highlights the selected folder', () => {
     const tree = buildAlbumTree([album('a', 'Travel')]);
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={['Travel']} onSelect={() => undefined} onToggle={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={['Travel']}
+        onSelect={() => undefined}
+        onToggle={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Open folder Travel' })).toHaveClass('bg-white/15');
   });
 
   it('shows photo counts on folders', () => {
     const tree = buildAlbumTree([album('a', 'Travel', 7)]);
-    render(<FolderTree nodes={tree} expanded={new Set()} selectedPath={[]} onSelect={() => undefined} onToggle={() => undefined} onFolderContextMenu={() => undefined} />);
+    render(
+      <FolderTree
+        nodes={tree}
+        expanded={new Set()}
+        selectedPath={[]}
+        onSelect={() => undefined}
+        onToggle={() => undefined}
+        onFolderContextMenu={() => undefined}
+      />,
+    );
 
     expect(screen.getByText('7')).toBeInTheDocument();
   });

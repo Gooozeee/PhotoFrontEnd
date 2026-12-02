@@ -13,7 +13,7 @@ export type MetadataQueueItem = {
   photoId: string;
   fileName: string;
   albumName: string | null;
-  state: "Pending" | "Processing" | "Completed" | "Failed";
+  state: 'Pending' | 'Processing' | 'Completed' | 'Failed';
   attempts: number;
   lastAttemptAt: string | null;
   completedAt: string | null;

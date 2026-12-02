@@ -5,7 +5,19 @@ import PhotoSearch from './PhotoSearch';
 
 const searchState = vi.hoisted(() => ({
   results: [
-    { id: 'r1', fileName: 'snow.jpg', url: 'snow.webp', thumbnailUrl: null, caption: 'Fresh snow', description: null, rating: null, width: 800, height: 600, tags: [], albumId: null },
+    {
+      id: 'r1',
+      fileName: 'snow.jpg',
+      url: 'snow.webp',
+      thumbnailUrl: null,
+      caption: 'Fresh snow',
+      description: null,
+      rating: null,
+      width: 800,
+      height: 600,
+      tags: [],
+      albumId: null,
+    },
   ],
   loading: false,
   error: null as string | null,
@@ -26,7 +38,9 @@ vi.mock('./ImageModal', () => ({
     <div>
       <span>modal</span>
       <span>{caption}</span>
-      <button type="button" onClick={onClose}>close</button>
+      <button type="button" onClick={onClose}>
+        close
+      </button>
     </div>
   ),
   clampCaption: (value: string | null | undefined) => value ?? null,
@@ -34,7 +48,11 @@ vi.mock('./ImageModal', () => ({
 
 describe('PhotoSearch', () => {
   function renderSearch() {
-    return render(<MemoryRouter><PhotoSearch /></MemoryRouter>);
+    return render(
+      <MemoryRouter>
+        <PhotoSearch />
+      </MemoryRouter>,
+    );
   }
 
   it('renders a search input', () => {
@@ -45,7 +63,19 @@ describe('PhotoSearch', () => {
   it('shows results when a search has been performed', () => {
     searchState.searched = true;
     searchState.results = [
-      { id: 'r1', fileName: 'snow.jpg', url: 'snow.webp', thumbnailUrl: null, caption: 'Fresh snow', description: null, rating: null, width: 800, height: 600, tags: [], albumId: null },
+      {
+        id: 'r1',
+        fileName: 'snow.jpg',
+        url: 'snow.webp',
+        thumbnailUrl: null,
+        caption: 'Fresh snow',
+        description: null,
+        rating: null,
+        width: 800,
+        height: 600,
+        tags: [],
+        albumId: null,
+      },
     ];
     renderSearch();
 
@@ -62,7 +92,19 @@ describe('PhotoSearch', () => {
 
   it('opens the modal when a result is selected', () => {
     searchState.results = [
-      { id: 'r1', fileName: 'snow.jpg', url: 'snow.webp', thumbnailUrl: null, caption: 'Fresh snow', description: null, rating: null, width: 800, height: 600, tags: [], albumId: null },
+      {
+        id: 'r1',
+        fileName: 'snow.jpg',
+        url: 'snow.webp',
+        thumbnailUrl: null,
+        caption: 'Fresh snow',
+        description: null,
+        rating: null,
+        width: 800,
+        height: 600,
+        tags: [],
+        albumId: null,
+      },
     ];
     renderSearch();
 

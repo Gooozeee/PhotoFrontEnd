@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect } from 'react';
 
 interface ImageSwitcherProps {
   images: string[];
@@ -27,7 +27,7 @@ const ImageSwitcher = ({ images }: ImageSwitcherProps) => {
           src={image}
           alt={`Highlight ${index + 1}`}
           className={`w-full h-full object-contain absolute left-0 top-0 transition-opacity duration-1000 ease-in-out rounded-lg ${
-            index === currentImageIndex ? "opacity-100" : "opacity-0"
+            index === currentImageIndex ? 'opacity-100' : 'opacity-0'
           }`}
         />
       ))}

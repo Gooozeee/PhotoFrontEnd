@@ -20,14 +20,14 @@ describe('ApiCache', () => {
 
     it('should return null when cache is expired', () => {
       apiCache.set('test-key', { value: 'test-data' }, 1);
-      
+
       // Wait for cache to expire
       vi.useFakeTimers();
       vi.advanceTimersByTime(2);
-      
+
       const result = apiCache.get('test-key');
       expect(result).toBeNull();
-      
+
       vi.useRealTimers();
     });
 
@@ -64,7 +64,7 @@ describe('ApiCache', () => {
       apiCache.set('key1', 'value1');
       apiCache.set('key2', 'value2');
       apiCache.clear('key1');
-      
+
       expect(apiCache.get('key1')).toBeNull();
       expect(apiCache.get('key2')).toBe('value2');
     });
@@ -75,7 +75,7 @@ describe('ApiCache', () => {
       apiCache.set('key1', 'value1');
       apiCache.set('key2', 'value2');
       apiCache.clearAll();
-      
+
       expect(apiCache.get('key1')).toBeNull();
       expect(apiCache.get('key2')).toBeNull();
     });
@@ -84,7 +84,7 @@ describe('ApiCache', () => {
   describe('fetchWithCache', () => {
     it('should return cached data if available', async () => {
       apiCache.set('key', 'cached');
-      
+
       const result = await apiCache.fetchWithCache('key', async () => 'fetched');
       expect(result).toBe('cached');
     });
@@ -99,7 +99,7 @@ describe('ApiCache', () => {
       await expect(
         apiCache.fetchWithCache('key', async () => {
           throw new Error('Fetch failed');
-        })
+        }),
       ).rejects.toThrow('Fetch failed');
     });
   });

@@ -1,7 +1,7 @@
-import paiPanorama from "../assets/paiMountains.webp";
-import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState } from "react";
-import { IoChevronDown } from "react-icons/io5";
+import paiPanorama from '../assets/paiMountains.webp';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { IoChevronDown } from 'react-icons/io5';
 
 interface Props {
   heading: string;
@@ -65,14 +65,14 @@ function WelcomeImage({
     <div className="relative w-full min-h-screen bg-[#09090B] overflow-hidden">
       <div
         className={`absolute inset-0 transition-opacity duration-1000 ${
-          imageLoaded ? "opacity-100" : "opacity-0"
+          imageLoaded ? 'opacity-100' : 'opacity-0'
         }`}
       >
         <img
           src={paiPanorama}
           alt="Panorama of Pai, Thailand"
           className={`w-full min-h-screen h-auto object-cover ${
-            shouldReduceMotion ? "" : "ken-burns"
+            shouldReduceMotion ? '' : 'ken-burns'
           }`}
         />
       </div>
@@ -84,7 +84,7 @@ function WelcomeImage({
         className="absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center w-full list-none p-0 z-10"
         variants={containerVariants}
         initial="hidden"
-        animate={showContent ? "visible" : "hidden"}
+        animate={showContent ? 'visible' : 'hidden'}
       >
         <motion.li
           className="text-[clamp(2.5rem,8vw,6rem)] font-semibold text-white tracking-tight text-reveal"
@@ -124,7 +124,7 @@ function WelcomeImage({
           <span className="text-xs tracking-[0.2em] uppercase mb-1">Explore</span>
           <motion.div
             animate={shouldReduceMotion ? {} : { y: [0, 4, 0] }}
-            transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
+            transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
           >
             <IoChevronDown size={18} />
           </motion.div>

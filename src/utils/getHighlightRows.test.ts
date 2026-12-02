@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { aspectRatioOf, cappedAspectRatio, getHighlightRows, MAX_HIGHLIGHT_ASPECT } from './getHighlightRows';
+import {
+  aspectRatioOf,
+  cappedAspectRatio,
+  getHighlightRows,
+  MAX_HIGHLIGHT_ASPECT,
+} from './getHighlightRows';
 
 function photo(id: string, width: number, height: number) {
   return { id, width, height };

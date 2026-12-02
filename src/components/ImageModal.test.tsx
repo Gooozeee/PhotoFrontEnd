@@ -5,7 +5,20 @@ import { clampCaption } from '../utils/clampCaption';
 
 const similarState = vi.hoisted(() => ({
   photos: [
-    { id: 'sim-1', fileName: 'sim.webp', albumId: null, albumName: null, url: 'sim.webp', thumbnailUrl: null, caption: 'Similar frame', description: null, rating: 8, width: 1200, height: 800, tags: ['x'] },
+    {
+      id: 'sim-1',
+      fileName: 'sim.webp',
+      albumId: null,
+      albumName: null,
+      url: 'sim.webp',
+      thumbnailUrl: null,
+      caption: 'Similar frame',
+      description: null,
+      rating: 8,
+      width: 1200,
+      height: 800,
+      tags: ['x'],
+    },
   ],
 }));
 
@@ -33,9 +46,7 @@ describe('ImageModal', () => {
   it('renders the image and close control', () => {
     const onClose = vi.fn();
 
-    render(
-      <ImageModal imageUrl="test.jpg" onClose={onClose} />
-    );
+    render(<ImageModal imageUrl="test.jpg" onClose={onClose} />);
 
     expect(screen.getByAltText('Full size view')).toBeInTheDocument();
     expect(screen.getByLabelText('Close image')).toBeInTheDocument();
@@ -44,9 +55,7 @@ describe('ImageModal', () => {
   it('calls close when escape is pressed', () => {
     const onClose = vi.fn();
 
-    render(
-      <ImageModal imageUrl="test.jpg" onClose={onClose} />
-    );
+    render(<ImageModal imageUrl="test.jpg" onClose={onClose} />);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     vi.runAllTimers();
@@ -59,7 +68,13 @@ describe('ImageModal', () => {
     const onPrev = vi.fn();
 
     render(
-      <ImageModal imageUrl="test.jpg" totalImages={3} onClose={onClose} onNext={onNext} onPrev={onPrev} />
+      <ImageModal
+        imageUrl="test.jpg"
+        totalImages={3}
+        onClose={onClose}
+        onNext={onNext}
+        onPrev={onPrev}
+      />,
     );
 
     fireEvent.keyDown(document, { key: 'ArrowRight' });
@@ -77,7 +92,10 @@ describe('ImageModal', () => {
 
     fireEvent.click(zoom);
 
-    expect(screen.getByRole('button', { name: 'Zoom out of the photo' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Zoom out of the photo' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('switches to a similar photo and hides the album controls', () => {
@@ -95,7 +113,7 @@ describe('ImageModal', () => {
         onClose={onClose}
         onNext={onNext}
         onPrev={onPrev}
-      />
+      />,
     );
 
     expect(screen.getByText('02 / 03')).toBeInTheDocument();
@@ -108,7 +126,10 @@ describe('ImageModal', () => {
     expect(screen.queryByText('02 / 03')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Next image')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Previous image')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View similar photo sim.webp' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'View similar photo sim.webp' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(onNext).not.toHaveBeenCalled();
@@ -124,7 +145,12 @@ describe('ImageModal', () => {
     const onClose = vi.fn();
 
     render(
-      <ImageModal imageUrl="test.jpg" caption="Storm over the Mournes" tags={["nature", "landscape"]} onClose={onClose} />
+      <ImageModal
+        imageUrl="test.jpg"
+        caption="Storm over the Mournes"
+        tags={['nature', 'landscape']}
+        onClose={onClose}
+      />,
     );
 
     expect(screen.getByText('Storm over the Mournes')).toBeInTheDocument();

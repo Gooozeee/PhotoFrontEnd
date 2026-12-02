@@ -19,12 +19,20 @@ describe('UploadProgressBanner', () => {
     expect(screen.getByText('25%')).toBeInTheDocument();
     expect(screen.getByText('sunset.jpg')).toBeInTheDocument();
     expect(screen.getByText('42% sent')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Batch upload progress' })).toHaveAttribute('aria-valuenow', '25');
+    expect(screen.getByRole('progressbar', { name: 'Batch upload progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '25',
+    );
   });
 
   it('explains that a fully sent file is still processing on the server', () => {
     render(
-      <UploadProgressBanner total={2} completed={1} currentFileName="large.jpg" currentPercent={100} />,
+      <UploadProgressBanner
+        total={2}
+        completed={1}
+        currentFileName="large.jpg"
+        currentPercent={100}
+      />,
     );
 
     expect(screen.getByText('Upload sent. Processing on the server…')).toBeInTheDocument();

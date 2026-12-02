@@ -42,7 +42,11 @@ vi.mock('../hooks/useImageGallery', () => ({
 }));
 
 vi.mock('../components/SingleAlbumImage', () => ({
-  default: ({ imageDescription, onImageClick, imageIndex }: {
+  default: ({
+    imageDescription,
+    onImageClick,
+    imageIndex,
+  }: {
     imageDescription?: string | null;
     onImageClick?: (index: number) => void;
     imageIndex?: number;
@@ -54,7 +58,12 @@ vi.mock('../components/SingleAlbumImage', () => ({
 }));
 
 vi.mock('../components/ImageModal', () => ({
-  default: ({ imageUrl, onClose, onNext, onPrev }: {
+  default: ({
+    imageUrl,
+    onClose,
+    onNext,
+    onPrev,
+  }: {
     imageUrl: string;
     onClose: () => void;
     onNext?: () => void;
@@ -151,7 +160,9 @@ describe('SingleAlbumPage', () => {
 
     expect(screen.getByRole('button', { name: /photo 24/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /photo 25/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Showing 24 of 30 photos. More load as you scroll.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Showing 24 of 30 photos. More load as you scroll.'),
+    ).toBeInTheDocument();
   });
 
   it('shows the loading more state while a later page is loading', () => {
