@@ -285,6 +285,7 @@ export const useImageGallery = ({
         orientation: photo.width < photo.height ? ('portrait' as const) : ('landscape' as const),
         unitWidth: photo.width < photo.height ? 1 : 2,
         unitHeight: photo.width < photo.height ? 2 : 1,
+        thumbnailUrl: photo.thumbnailUrl,
         blurPlaceholder: photo.thumbnailUrl ?? undefined,
       })),
     [photos],

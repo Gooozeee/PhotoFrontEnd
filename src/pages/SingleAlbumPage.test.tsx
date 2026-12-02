@@ -7,6 +7,7 @@ const useImageGalleryMock = vi.hoisted(() => ({
     {
       id: '1',
       url: '/images/alpha.webp',
+      thumbnailUrl: null as string | null,
       caption: 'Alpha',
       blurPlaceholder: 'blur-1',
       unitWidth: 1,
@@ -15,6 +16,7 @@ const useImageGalleryMock = vi.hoisted(() => ({
     {
       id: '2',
       url: '/images/bravo.webp',
+      thumbnailUrl: null as string | null,
       caption: 'Bravo',
       blurPlaceholder: 'blur-2',
       unitWidth: 1,
@@ -43,16 +45,31 @@ vi.mock('../hooks/useImageGallery', () => ({
 
 vi.mock('../components/SingleAlbumImage', () => ({
   default: ({
+    imageSource,
+    imageSrcSet,
+    imageSizes,
+    originalImageUrl,
     imageDescription,
     onImageClick,
     imageIndex,
   }: {
+    imageSource?: string;
+    imageSrcSet?: string;
+    imageSizes?: string;
+    originalImageUrl?: string;
     imageDescription?: string | null;
     onImageClick?: (index: number) => void;
     imageIndex?: number;
   }) => (
     <button type="button" onClick={() => onImageClick?.(imageIndex ?? 0)}>
       {imageDescription}
+      <span
+        data-testid={`source-${imageIndex}`}
+        data-src={imageSource}
+        data-srcset={imageSrcSet}
+        data-sizes={imageSizes}
+        data-original={originalImageUrl}
+      />
     </button>
   ),
 }));
@@ -93,6 +110,7 @@ describe('SingleAlbumPage', () => {
       {
         id: '1',
         url: '/images/alpha.webp',
+        thumbnailUrl: null,
         caption: 'Alpha',
         blurPlaceholder: 'blur-1',
         unitWidth: 1,
@@ -101,6 +119,7 @@ describe('SingleAlbumPage', () => {
       {
         id: '2',
         url: '/images/bravo.webp',
+        thumbnailUrl: null,
         caption: 'Bravo',
         blurPlaceholder: 'blur-2',
         unitWidth: 1,
@@ -150,6 +169,7 @@ describe('SingleAlbumPage', () => {
     useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => ({
       id: String(index + 1),
       url: `/images/photo-${index + 1}.webp`,
+      thumbnailUrl: null,
       caption: `Photo ${index + 1}`,
       blurPlaceholder: `blur-${index + 1}`,
       unitWidth: 1,
@@ -172,6 +192,7 @@ describe('SingleAlbumPage', () => {
     useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => ({
       id: String(index + 1),
       url: `/images/photo-${index + 1}.webp`,
+      thumbnailUrl: null,
       caption: `Photo ${index + 1}`,
       blurPlaceholder: `blur-${index + 1}`,
       unitWidth: 1,
@@ -181,6 +202,61 @@ describe('SingleAlbumPage', () => {
     render(<SingleAlbumPage />);
 
     expect(screen.getByText('Loading more photos...')).toBeInTheDocument();
+  });
+
+  it('serves grid tiles from the thumbnail variant and the hero from the preview', () => {
+    const base = 'https://cdn.example.com/photos/abc123';
+    useImageGalleryMock.images = [
+      {
+        id: '1',
+        url: `${base}/full.webp`,
+        thumbnailUrl: `${base}/thumb.webp`,
+        caption: 'Alpha',
+        blurPlaceholder: `${base}/thumb.webp`,
+        unitWidth: 1,
+        unitHeight: 1,
+      },
+    ];
+    useImageGalleryMock.totalCount = 1;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-src', `${base}/thumb.webp`);
+    expect(screen.getByTestId('source-0')).toHaveAttribute(
+      'data-srcset',
+      `${base}/thumb.webp 300w, ${base}/preview.webp 800w`,
+    );
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-original', `${base}/full.webp`);
+    expect(screen.getByTestId('source-0')).toHaveAttribute(
+      'data-sizes',
+      '(min-width: 640px) 50vw, 100vw',
+    );
+    expect(screen.getByTestId('album-cover')).toHaveAttribute('src', `${base}/preview.webp`);
+  });
+
+  it('sizes large-album tiles to the native 300 px thumbnail on desktop', () => {
+    const first = 'https://cdn.example.com/photos/photo-1';
+    useImageGalleryMock.images = Array.from({ length: 12 }, (_, index) => ({
+      id: String(index + 1),
+      url: `https://cdn.example.com/photos/photo-${index + 1}/full.webp`,
+      thumbnailUrl: `https://cdn.example.com/photos/photo-${index + 1}/thumb.webp`,
+      caption: `Photo ${index + 1}`,
+      blurPlaceholder: `https://cdn.example.com/photos/photo-${index + 1}/thumb.webp`,
+      unitWidth: 1,
+      unitHeight: 1,
+    }));
+    useImageGalleryMock.totalCount = 12;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByTestId('source-0')).toHaveAttribute(
+      'data-sizes',
+      '(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw',
+    );
+    expect(screen.getByTestId('source-0')).toHaveAttribute(
+      'data-srcset',
+      `${first}/thumb.webp 300w, ${first}/preview.webp 800w`,
+    );
   });
 
   it('shows a clear invalid album message for broken album links', () => {

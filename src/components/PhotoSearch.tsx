@@ -2,7 +2,7 @@ import { FormEvent, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { usePhotoSearch } from '../hooks/useDiscovery';
-import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
+import { getThumbImageUrl, getVariantSrcSet } from '../utils/getPreviewImageUrl';
 import ImageModal from './ImageModal';
 import { clampCaption } from '../utils/clampCaption';
 
@@ -96,7 +96,9 @@ const PhotoSearch = () => {
                 aria-label={`View ${clampCaption(photo.caption) ?? photo.fileName}`}
               >
                 <img
-                  src={getPreviewImageUrl(photo.thumbnailUrl) ?? photo.thumbnailUrl ?? photo.url}
+                  src={getThumbImageUrl(photo.url) ?? photo.thumbnailUrl ?? photo.url}
+                  srcSet={getVariantSrcSet(photo.url, ['thumb', 'preview'])}
+                  sizes="(min-width: 640px) 25vw, 33vw"
                   alt={clampCaption(photo.caption) ?? photo.fileName}
                   className="w-full h-full object-cover"
                   loading="lazy"

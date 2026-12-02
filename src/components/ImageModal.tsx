@@ -3,10 +3,13 @@ import { IoChevronBack, IoChevronForward, IoExpand, IoContract } from 'react-ico
 import { motion, useReducedMotion } from 'framer-motion';
 import SimilarPhotosRow from './SimilarPhotosRow';
 import { clampCaption } from '../utils/clampCaption';
+import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
 import type { DiscoveryPhoto } from '../lib/discoveryApi';
 
 interface Props {
   imageUrl: string;
+  /** Full-resolution URL when `imageUrl` is already a grid variant. */
+  originalImageUrl?: string;
   imageIndex?: number;
   totalImages?: number;
   caption?: string | null;
@@ -20,6 +23,7 @@ interface Props {
 
 const ImageModal = ({
   imageUrl,
+  originalImageUrl: providedOriginalUrl,
   imageIndex = 1,
   totalImages = 1,
   caption,
@@ -36,6 +40,7 @@ const ImageModal = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(
@@ -49,7 +54,12 @@ const ImageModal = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
-  const currentImageUrl = similarPhoto?.url ?? imageUrl;
+  // The viewer opens on the 800 px preview. The 1920 px original is fetched only
+  // when the visitor asks for it, which keeps ordinary browsing off originals.
+  const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
+  const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
+  const hasLargerOriginal = previewUrl !== originalUrl;
+  const currentImageUrl = showOriginal ? originalUrl : previewUrl;
   const currentCaption = similarPhoto ? similarPhoto.caption : caption;
   const currentTags = showTags ? (similarPhoto ? similarPhoto.tags : tags) : [];
   const currentAlt = similarPhoto
@@ -115,10 +125,11 @@ const ImageModal = ({
     setSimilarPhoto(null);
   }
 
-  const [prevImageUrl, setPrevImageUrl] = useState(currentImageUrl);
-  if (prevImageUrl !== currentImageUrl) {
-    setPrevImageUrl(currentImageUrl);
+  const [prevOriginalUrl, setPrevOriginalUrl] = useState(originalUrl);
+  if (prevOriginalUrl !== originalUrl) {
+    setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
+    setShowOriginal(false);
   }
 
   const handleImageLoad = () => {
@@ -127,6 +138,12 @@ const ImageModal = ({
 
   const toggleZoom = () => {
     setIsZoomed(!isZoomed);
+    setShowControls(true);
+  };
+
+  const toggleOriginal = () => {
+    setShowOriginal((current) => !current);
+    setImageLoaded(false);
     setShowControls(true);
   };
 
@@ -277,6 +294,18 @@ const ImageModal = ({
             <div
               className={`flex shrink-0 items-center gap-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-white/35 ${showControls ? 'pointer-events-auto' : 'pointer-events-none'}`}
             >
+              {hasLargerOriginal ? (
+                <button
+                  type="button"
+                  className="cursor-pointer transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  onClick={toggleOriginal}
+                  aria-label={showOriginal ? 'Show the preview' : 'Open the original photo'}
+                  aria-pressed={showOriginal}
+                  tabIndex={showControls ? 0 : -1}
+                >
+                  {showOriginal ? 'Preview' : 'Original'}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="cursor-pointer transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"

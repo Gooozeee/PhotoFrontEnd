@@ -5,6 +5,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 
 interface Props {
   imageSource: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
+  originalImageUrl?: string;
   imageDescription?: string | null;
   imageTags?: string[];
   albumName?: string;
@@ -17,6 +20,9 @@ interface Props {
 
 const SingleAlbumImage = ({
   imageSource,
+  imageSrcSet,
+  imageSizes,
+  originalImageUrl,
   imageDescription,
   imageTags,
   albumName,
@@ -88,6 +94,8 @@ const SingleAlbumImage = ({
         <div className="overflow-hidden bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.14)] transition-transform duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
           <img
             src={imageSource}
+            srcSet={imageSrcSet}
+            sizes={imageSizes}
             alt={visibleDescription || fallbackDescription}
             onLoad={handleImageLoad}
             className="h-auto w-full object-cover [backface-visibility:hidden]"
@@ -108,6 +116,7 @@ const SingleAlbumImage = ({
         {showModal && (
           <ImageModal
             imageUrl={imageSource}
+            originalImageUrl={originalImageUrl}
             imageIndex={(imageIndex ?? 0) + 1}
             totalImages={totalImages ?? 1}
             caption={visibleDescription}
@@ -129,6 +138,8 @@ const SingleAlbumImage = ({
         <Link to={`/singleAlbum?album=${albumName}`} className="block w-full h-full">
           <img
             src={imageSource}
+            srcSet={imageSrcSet}
+            sizes={imageSizes}
             alt={visibleDescription}
             onLoad={handleImageLoad}
             className={imageClasses}
@@ -162,6 +173,8 @@ const SingleAlbumImage = ({
       >
         <img
           src={imageSource}
+          srcSet={imageSrcSet}
+          sizes={imageSizes}
           alt={visibleDescription}
           onLoad={handleImageLoad}
           className={imageClasses}
@@ -181,6 +194,7 @@ const SingleAlbumImage = ({
       {showModal && (
         <ImageModal
           imageUrl={imageSource}
+          originalImageUrl={originalImageUrl}
           imageIndex={1}
           totalImages={1}
           caption={visibleDescription}

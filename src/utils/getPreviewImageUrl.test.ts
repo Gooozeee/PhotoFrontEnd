@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { getPreviewImageUrl } from './getPreviewImageUrl';
+import {
+  getImageVariantUrl,
+  getPreviewImageUrl,
+  getThumbImageUrl,
+  getVariantSrcSet,
+} from './getPreviewImageUrl';
+
+const FULL =
+  'https://wppdrgxdetyuiolvhrex.supabase.co/storage/v1/object/public/photo-backend/photos/abc123/full.webp';
+const BASE = FULL.replace('/full.webp', '');
 
 describe('getPreviewImageUrl', () => {
   it('rewrites a thumbnail URL to the preview variant', () => {
-    expect(
-      getPreviewImageUrl(
-        'https://wppdrgxdetyuiolvhrex.supabase.co/storage/v1/object/public/photo-backend/photos/abc123/thumb.webp',
-      ),
-    ).toBe(
-      'https://wppdrgxdetyuiolvhrex.supabase.co/storage/v1/object/public/photo-backend/photos/abc123/preview.webp',
-    );
+    expect(getPreviewImageUrl(`${BASE}/thumb.webp`)).toBe(`${BASE}/preview.webp`);
   });
 
   it('rewrites a full URL to the preview variant', () => {
@@ -32,5 +35,38 @@ describe('getPreviewImageUrl', () => {
   it('returns null for nullish input', () => {
     expect(getPreviewImageUrl(null)).toBeNull();
     expect(getPreviewImageUrl(undefined)).toBeNull();
+  });
+});
+
+describe('getImageVariantUrl', () => {
+  it('selects each generated variant', () => {
+    expect(getImageVariantUrl(FULL, 'thumb')).toBe(`${BASE}/thumb.webp`);
+    expect(getImageVariantUrl(FULL, 'preview')).toBe(`${BASE}/preview.webp`);
+    expect(getImageVariantUrl(FULL, 'full')).toBe(FULL);
+  });
+
+  it('does not rewrite a URL that is not a stored variant', () => {
+    expect(getImageVariantUrl('blur-1', 'preview')).toBe('blur-1');
+  });
+});
+
+describe('getThumbImageUrl', () => {
+  it('selects the thumbnail variant', () => {
+    expect(getThumbImageUrl(FULL)).toBe(`${BASE}/thumb.webp`);
+  });
+});
+
+describe('getVariantSrcSet', () => {
+  it('lists the thumbnail and preview with their intrinsic widths', () => {
+    expect(getVariantSrcSet(FULL)).toBe(`${BASE}/thumb.webp 300w, ${BASE}/preview.webp 800w`);
+  });
+
+  it('can list a single variant', () => {
+    expect(getVariantSrcSet(`${BASE}/thumb.webp`, ['preview'])).toBe(`${BASE}/preview.webp 800w`);
+  });
+
+  it('returns undefined for non-variant URLs', () => {
+    expect(getVariantSrcSet('/images/alpha.webp')).toBeUndefined();
+    expect(getVariantSrcSet(null)).toBeUndefined();
   });
 });

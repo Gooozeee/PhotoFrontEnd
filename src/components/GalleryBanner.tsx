@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SingleAlbumImage from './SingleAlbumImage';
 import { useImageGallery } from '../hooks/useImageGallery';
-import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
+import { getPreviewImageUrl, getVariantSrcSet } from '../utils/getPreviewImageUrl';
 
 interface Props {
   title?: string;
@@ -106,6 +106,8 @@ const GalleryBanner = ({ title }: Props) => {
               >
                 <SingleAlbumImage
                   imageSource={getPreviewImageUrl(album.coverThumbnailUrl) ?? album.coverUrl ?? ''}
+                  imageSrcSet={getVariantSrcSet(album.coverUrl, ['thumb', 'preview'])}
+                  imageSizes="(min-width: 1024px) 25vw, 50vw"
                   imageDescription={album.name}
                   albumName={album.name}
                 />

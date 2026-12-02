@@ -158,6 +158,7 @@ describe('useImageGallery', () => {
       orientation: 'landscape',
       unitWidth: 2,
       unitHeight: 1,
+      thumbnailUrl: '/photos/city-thumb.jpg',
       blurPlaceholder: '/photos/city-thumb.jpg',
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
