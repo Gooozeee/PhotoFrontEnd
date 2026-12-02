@@ -97,7 +97,12 @@ const PhotoSearch = () => {
               >
                 <img
                   src={photo.thumbnailUrl ?? getThumbImageUrl(photo.url) ?? photo.url}
-                  srcSet={getVariantSrcSet(photo.url, ['thumb', 'preview'])}
+                  srcSet={getVariantSrcSet(
+                    photo.url,
+                    ['thumb', 'preview'],
+                    photo.width,
+                    photo.height,
+                  )}
                   sizes="(min-width: 640px) 25vw, 33vw"
                   alt={clampCaption(photo.caption) ?? photo.fileName}
                   className="w-full h-full object-cover"

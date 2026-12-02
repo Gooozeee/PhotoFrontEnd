@@ -2,6 +2,18 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import SingleAlbumPage from './SingleAlbumPage';
 
+type MockGalleryImage = {
+  id: string;
+  url: string;
+  thumbnailUrl?: string | null;
+  caption: string;
+  blurPlaceholder: string;
+  unitWidth: number;
+  unitHeight: number;
+  width?: number;
+  height?: number;
+};
+
 const useImageGalleryMock = vi.hoisted(() => ({
   images: [
     {
@@ -22,7 +34,7 @@ const useImageGalleryMock = vi.hoisted(() => ({
       unitWidth: 1,
       unitHeight: 1,
     },
-  ],
+  ] as MockGalleryImage[],
   loading: false,
   loadingMore: false,
   error: null as string | null,
@@ -232,6 +244,10 @@ describe('SingleAlbumPage', () => {
       '(min-width: 640px) 50vw, 100vw',
     );
     expect(screen.getByTestId('album-cover')).toHaveAttribute('src', `${base}/preview.webp`);
+    expect(screen.getByTestId('album-cover')).toHaveAttribute(
+      'srcSet',
+      `${base}/preview.webp 800w, ${base}/full.webp 1920w`,
+    );
   });
 
   it('sizes large-album tiles to the native 300 px thumbnail on desktop', () => {
@@ -256,6 +272,31 @@ describe('SingleAlbumPage', () => {
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-srcset',
       `${first}/thumb.webp 300w, ${first}/preview.webp 800w`,
+    );
+  });
+
+  it('uses the real portrait widths in the srcset descriptors', () => {
+    const base = 'https://cdn.example.com/photos/portrait';
+    useImageGalleryMock.images = [
+      {
+        id: '1',
+        url: `${base}/full.webp`,
+        thumbnailUrl: `${base}/thumb.webp`,
+        caption: 'Portrait',
+        blurPlaceholder: `${base}/thumb.webp`,
+        unitWidth: 1,
+        unitHeight: 1,
+        width: 900,
+        height: 1200,
+      },
+    ];
+    useImageGalleryMock.totalCount = 1;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByTestId('source-0')).toHaveAttribute(
+      'data-srcset',
+      `${base}/thumb.webp 225w, ${base}/preview.webp 600w`,
     );
   });
 

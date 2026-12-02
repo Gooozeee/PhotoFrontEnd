@@ -51,17 +51,22 @@ Proof: `npx vitest run src/utils/getPreviewImageUrl.test.ts`.
 ### Slice 2 — lightbox opens the original on demand
 
 `ImageModal` derives the preview from the original URL, shows it first, and adds an
-`Original` / `Preview` control. Similar-photo swaps reset to the preview. `SeriesViewer`
-does the same and preloads previews instead of full frames. Both render the preview at its
-natural size (capped by the viewport) rather than stretching 800 px into a 1440 px frame,
-which would be an upscale; `Original` restores the full-bleed frame.
+`Original` / `Preview` control in the top bar. Similar-photo swaps reset to the preview;
+the preview stays painted while the original decodes and a failed original falls back to
+it. The image fills the same frame as before, so the toggle does not resize the photo.
+
+The home `SeriesViewer` is deliberately left on `full.webp`: its 1430 px frame at 1440
+would upscale an 800 px preview 1.7×. The ticket's lightbox is the `ImageModal`; a future
+1280–1600 px display variant is the follow-up for the series frame.
 
 Proof: `npx vitest run src/components/ImageModal.test.tsx src/pages/poc/LightTablePoc.test.tsx`.
 
 ### Slice 3 — grids request a variant, hero stops fetching the original
 
-`SingleAlbumPage` passes `src`/`srcSet`/`sizes` for the grid (`thumb 300w`, `preview 800w`)
-and renders the hero from `preview.webp`. `useImageGallery` exposes `thumbnailUrl` so the
+`SingleAlbumPage` passes `src`/`srcSet`/`sizes` for the grid (`thumb`, `preview`, with
+honest `w` descriptors from the photo's aspect ratio) and gives the hero a
+`preview`/`full` `srcSet` so small screens take the preview and desktop keeps the original.
+The `src` fallback is the thumbnail. `useImageGallery` exposes `thumbnailUrl` so the
 component does not have to parse a URL twice. `SingleAlbumImage` accepts `srcSet`, `sizes`
 and `originalImageUrl`.
 

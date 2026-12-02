@@ -89,13 +89,18 @@ const ImageModal = ({
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      const isInteractiveTarget =
+        target instanceof Element &&
+        Boolean(target.closest('button, a, input, textarea, select, [role="button"]'));
+
       if (e.key === 'Escape') {
         handleClose();
       } else if (!similarPhotoRef.current && e.key === 'ArrowRight' && onNext) {
         onNext();
       } else if (!similarPhotoRef.current && e.key === 'ArrowLeft' && onPrev) {
         onPrev();
-      } else if (!similarPhotoRef.current && e.key === ' ' && onNext) {
+      } else if (!similarPhotoRef.current && e.key === ' ' && onNext && !isInteractiveTarget) {
         e.preventDefault();
         onNext();
       }
@@ -142,8 +147,9 @@ const ImageModal = ({
   };
 
   const toggleOriginal = () => {
+    // Keep the current frame painted while the larger one decodes; the browser
+    // swaps it atomically on load.
     setShowOriginal((current) => !current);
-    setImageLoaded(false);
     setShowControls(true);
   };
 
@@ -171,7 +177,7 @@ const ImageModal = ({
 
         <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 pb-2 pt-20 sm:px-8">
           <motion.div
-            key={currentImageUrl}
+            key={originalUrl}
             initial={{ opacity: 0, scale: 1.02 }}
             animate={{ opacity: imageLoaded ? 1 : 0, scale: isZoomed ? 1.15 : 1 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -189,10 +195,13 @@ const ImageModal = ({
               <img
                 src={currentImageUrl}
                 alt={currentAlt}
-                className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
+                className={`h-full w-full object-contain select-none transition-transform duration-300 ${
                   isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}
+                onError={() => {
+                  if (showOriginal) setShowOriginal(false);
+                }}
                 style={{
                   touchAction: 'pinch-zoom',
                   opacity: imageLoaded ? 1 : 0,
@@ -217,14 +226,27 @@ const ImageModal = ({
               <span>Photograph</span>
             )}
           </div>
-          <motion.button
-            className="pointer-events-auto min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            onClick={handleClose}
-            aria-label="Close image"
-            tabIndex={showControls ? 0 : -1}
-          >
-            Close
-          </motion.button>
+          <div className="pointer-events-auto flex items-center gap-5">
+            {hasLargerOriginal ? (
+              <button
+                type="button"
+                className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                onClick={toggleOriginal}
+                aria-label={showOriginal ? 'Show the preview' : 'Open the original photo'}
+                tabIndex={showControls ? 0 : -1}
+              >
+                {showOriginal ? 'Preview' : 'Original'}
+              </button>
+            ) : null}
+            <motion.button
+              className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              onClick={handleClose}
+              aria-label="Close image"
+              tabIndex={showControls ? 0 : -1}
+            >
+              Close
+            </motion.button>
+          </div>
         </motion.div>
 
         {!similarPhoto && onNext && onPrev && totalImages > 1 ? (
@@ -294,18 +316,6 @@ const ImageModal = ({
             <div
               className={`flex shrink-0 items-center gap-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-white/35 ${showControls ? 'pointer-events-auto' : 'pointer-events-none'}`}
             >
-              {hasLargerOriginal ? (
-                <button
-                  type="button"
-                  className="cursor-pointer transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                  onClick={toggleOriginal}
-                  aria-label={showOriginal ? 'Show the preview' : 'Open the original photo'}
-                  aria-pressed={showOriginal}
-                  tabIndex={showControls ? 0 : -1}
-                >
-                  {showOriginal ? 'Preview' : 'Original'}
-                </button>
-              ) : null}
               <button
                 type="button"
                 className="cursor-pointer transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"

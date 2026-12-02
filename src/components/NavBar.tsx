@@ -254,7 +254,12 @@ function NavBar() {
                                   src={
                                     photo.thumbnailUrl ?? getThumbImageUrl(photo.url) ?? photo.url
                                   }
-                                  srcSet={getVariantSrcSet(photo.url, ['thumb', 'preview'])}
+                                  srcSet={getVariantSrcSet(
+                                    photo.url,
+                                    ['thumb', 'preview'],
+                                    photo.width,
+                                    photo.height,
+                                  )}
                                   sizes="(min-width: 640px) 25vw, 50vw"
                                   alt={clampCaption(photo.caption) ?? photo.fileName}
                                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

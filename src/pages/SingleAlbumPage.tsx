@@ -133,7 +133,7 @@ const SingleAlbumPage = () => {
         >
           <SingleAlbumImage
             imageSource={img.thumbnailUrl ?? getThumbImageUrl(img.url) ?? img.url}
-            imageSrcSet={getVariantSrcSet(img.url, ['thumb', 'preview'])}
+            imageSrcSet={getVariantSrcSet(img.url, ['thumb', 'preview'], img.width, img.height)}
             imageSizes={imageSizes}
             originalImageUrl={img.url}
             imageDescription={img.caption ?? 'Untitled'}
@@ -157,6 +157,8 @@ const SingleAlbumPage = () => {
           <img
             data-testid="album-cover"
             src={coverPreview}
+            srcSet={getVariantSrcSet(cover, ['preview', 'full'])}
+            sizes="100vw"
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-60"
             decoding="async"

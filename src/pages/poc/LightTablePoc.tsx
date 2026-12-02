@@ -137,18 +137,7 @@ function MobilePrint({
 
 function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void }) {
   const [index, setIndex] = useState(0);
-  const [showOriginal, setShowOriginal] = useState(false);
   const images = series.images;
-
-  const fullImage = images[index] ?? '';
-  const previewImage = getPreviewImageUrl(fullImage) ?? fullImage;
-  const hasLargerOriginal = previewImage !== fullImage;
-
-  const [prevIndex, setPrevIndex] = useState(index);
-  if (prevIndex !== index) {
-    setPrevIndex(index);
-    setShowOriginal(false);
-  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -177,11 +166,9 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
   }, []);
 
   useEffect(() => {
-    // Decode only the current and next preview so opening a series stays on the
-    // 800 px variant; the original is fetched only when the visitor asks for it.
-    const sources = [images[index], images[(index + 1) % images.length]]
-      .filter(Boolean)
-      .map((source) => getPreviewImageUrl(source) ?? source);
+    // Decode only the current and next frame so opening a series does not
+    // download every full-size image at once.
+    const sources = [images[index], images[(index + 1) % images.length]].filter(Boolean);
     for (const source of sources) {
       const image = new Image();
       image.decoding = 'async';
@@ -201,18 +188,16 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
       transition={{ duration: 0.75, ease: HOUSE_EASE }}
     >
       <div className="relative h-full w-full overflow-hidden">
-        <div className="absolute inset-0 flex items-center justify-center px-3 pb-36 pt-20 md:p-8">
-          <motion.img
-            key={showOriginal ? fullImage : previewImage}
-            src={showOriginal ? fullImage : previewImage}
-            alt={`${series.title}, frame ${index + 1}`}
-            className="max-h-full max-w-full object-contain"
-            initial={{ opacity: 0.6 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2, ease: HOUSE_EASE }}
-            decoding="async"
-          />
-        </div>
+        <motion.img
+          key={images[index]}
+          src={images[index]}
+          alt={`${series.title}, frame ${index + 1}`}
+          className="absolute inset-0 h-full w-full object-contain px-3 pb-36 pt-20 md:p-8"
+          initial={{ opacity: 0.6 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2, ease: HOUSE_EASE }}
+          decoding="async"
+        />
 
         <div
           className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-gradient-to-b from-black/70 to-transparent px-5 pb-6 md:p-8"
@@ -222,27 +207,14 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
             <p className="font-display text-2xl leading-none tracking-[-0.02em]">{series.title}</p>
             <p className="mt-2 text-xs text-white/45">{series.year}</p>
           </div>
-          <div className="flex items-center gap-3">
-            {hasLargerOriginal ? (
-              <button
-                type="button"
-                onClick={() => setShowOriginal((current) => !current)}
-                aria-pressed={showOriginal}
-                aria-label={showOriginal ? 'Show the preview' : 'Open the original photo'}
-                className="min-h-11 cursor-pointer rounded-full border border-white/20 px-4 py-3 text-xs text-white/70 transition hover:border-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                {showOriginal ? 'Preview' : 'Original'}
-              </button>
-            ) : null}
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              className="min-h-11 cursor-pointer rounded-full border border-white/20 px-4 py-3 text-xs text-white/70 transition hover:border-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              Close
-            </button>
-          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            className="min-h-11 cursor-pointer rounded-full border border-white/20 px-4 py-3 text-xs text-white/70 transition hover:border-white/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            Close
+          </button>
         </div>
 
         <div

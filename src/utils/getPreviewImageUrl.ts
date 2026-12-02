@@ -36,10 +36,20 @@ export function getPreviewImageUrl(url: string | null | undefined): string | nul
 export function getVariantSrcSet(
   url: string | null | undefined,
   variants: ImageVariant[] = ['thumb', 'preview'],
+  width?: number | null,
+  height?: number | null,
 ): string | undefined {
   if (!url || !VARIANT_PATTERN.test(url)) return undefined;
 
+  // The processor fits each variant into an N×N box, so a portrait image's
+  // variant is narrower than its box. The `w` descriptor must be the real pixel
+  // width, or a browser picks a 225 px portrait thumb for a 300 px tile.
+  const ratio = width && height && height > width ? width / height : 1;
+
   return variants
-    .map((variant) => `${getImageVariantUrl(url, variant)} ${VARIANT_WIDTHS[variant]}w`)
+    .map((variant) => {
+      const variantWidth = Math.round(VARIANT_WIDTHS[variant] * ratio);
+      return `${getImageVariantUrl(url, variant)} ${variantWidth}w`;
+    })
     .join(', ');
 }

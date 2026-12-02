@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightTablePoc from './LightTablePoc';
@@ -128,42 +128,6 @@ describe('LightTablePoc', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to frame 3' }));
 
     expect(await screen.findByText(`3 / ${series.images.length}`)).toBeInTheDocument();
-  });
-
-  it('opens a series on the preview and fetches the original on demand', async () => {
-    const base = 'https://cdn.example.com/photos/abc123';
-    archiveState.series = [
-      {
-        id: 'variant-series',
-        title: 'Variant series',
-        place: 'Somewhere',
-        year: '2024',
-        cover: '/cover.webp',
-        caption: 'A frame',
-        images: [`${base}/full.webp`],
-        photosCount: 1,
-      },
-    ];
-    renderPoc();
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open Variant series series' })[0]);
-
-    const dialog = await screen.findByRole('dialog', { name: 'Variant series series' });
-    expect(within(dialog).getByAltText('Variant series, frame 1')).toHaveAttribute(
-      'src',
-      `${base}/preview.webp`,
-    );
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Open the original photo' }));
-
-    expect(within(dialog).getByAltText('Variant series, frame 1')).toHaveAttribute(
-      'src',
-      `${base}/full.webp`,
-    );
-    expect(within(dialog).getByRole('button', { name: 'Show the preview' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
   });
 
   it('renders the static hero and light table', () => {

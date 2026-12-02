@@ -14,6 +14,22 @@ describe('SingleAlbumImage', () => {
     expect(screen.getByText('modal')).toBeInTheDocument();
   });
 
+  it('puts the responsive sources on the image element', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/thumb.webp"
+        imageSrcSet="/thumb.webp 300w, /preview.webp 800w"
+        imageSizes="300px"
+        imageDescription="Test image"
+      />,
+    );
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    expect(image).toHaveAttribute('src', '/thumb.webp');
+    expect(image).toHaveAttribute('srcSet', '/thumb.webp 300w, /preview.webp 800w');
+    expect(image).toHaveAttribute('sizes', '300px');
+  });
+
   it('hides the visible caption when no description is provided', () => {
     render(
       <SingleAlbumImage

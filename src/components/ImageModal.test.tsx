@@ -78,11 +78,6 @@ describe('ImageModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
 
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
-    expect(screen.getByRole('button', { name: 'Show the preview' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-
     fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
   });
@@ -112,10 +107,7 @@ describe('ImageModal', () => {
       'src',
       'https://cdn.example.com/photos/sim2/preview.webp',
     );
-    expect(screen.getByRole('button', { name: 'Open the original photo' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
   });
 
   it('calls close when escape is pressed', () => {
@@ -126,6 +118,27 @@ describe('ImageModal', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     vi.runAllTimers();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not advance when Space activates a control', () => {
+    const onNext = vi.fn();
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+
+    render(
+      <ImageModal
+        imageUrl={full}
+        totalImages={3}
+        onClose={() => undefined}
+        onNext={onNext}
+        onPrev={() => undefined}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Open the original photo' }), {
+      key: ' ',
+    });
+
+    expect(onNext).not.toHaveBeenCalled();
   });
 
   it('calls next and prev navigation handlers', () => {

@@ -74,6 +74,12 @@ describe('getVariantSrcSet', () => {
     expect(getVariantSrcSet(`${BASE}/thumb.webp`, ['preview'])).toBe(`${BASE}/preview.webp 800w`);
   });
 
+  it('reports the real width of a portrait variant', () => {
+    expect(getVariantSrcSet(FULL, ['thumb', 'preview'], 900, 1200)).toBe(
+      `${BASE}/thumb.webp 225w, ${BASE}/preview.webp 600w`,
+    );
+  });
+
   it('returns undefined for non-variant URLs', () => {
     expect(getVariantSrcSet('/images/alpha.webp')).toBeUndefined();
     expect(getVariantSrcSet(null)).toBeUndefined();
