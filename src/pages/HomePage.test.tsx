@@ -27,20 +27,30 @@ describe('HomePage', () => {
   it('shows the admin redirect message from navigation state', () => {
     render(
       <MemoryRouter
-        initialEntries={[{
-          pathname: '/',
-          state: { adminMessage: 'This GitHub account is not allowed to access the admin area. You have been signed out.' },
-        }]}
+        initialEntries={[
+          {
+            pathname: '/',
+            state: {
+              adminMessage:
+                'This GitHub account is not allowed to access the admin area. You have been signed out.',
+            },
+          },
+        ]}
       >
         <HomePage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('This GitHub account is not allowed to access the admin area. You have been signed out.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This GitHub account is not allowed to access the admin area. You have been signed out.',
+    );
   });
 
   it('shows and clears the persisted admin redirect message after a hard redirect', () => {
-    window.sessionStorage.setItem('adminRedirectMessage', 'Your admin session expired. You have been signed out.');
+    window.sessionStorage.setItem(
+      'adminRedirectMessage',
+      'Your admin session expired. You have been signed out.',
+    );
 
     render(
       <MemoryRouter>
@@ -48,7 +58,9 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Your admin session expired. You have been signed out.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your admin session expired. You have been signed out.',
+    );
     expect(window.sessionStorage.getItem('adminRedirectMessage')).toBeNull();
   });
 });

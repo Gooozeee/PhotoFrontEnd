@@ -22,7 +22,7 @@ describe('AdminShell', () => {
         <AdminShell title="Albums" active="albums" stats={{ albums: 2, photos: 10, published: 1 }}>
           <div>content</div>
         </AdminShell>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByRole('heading', { name: 'Albums' })).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('AdminShell', () => {
         <AdminShell title="Albums" active="albums" stats={{ albums: 2, photos: 10, published: 1 }}>
           <div>content</div>
         </AdminShell>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));

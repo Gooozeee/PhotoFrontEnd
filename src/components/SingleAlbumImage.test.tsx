@@ -8,12 +8,7 @@ vi.mock('./ImageModal', () => ({
 
 describe('SingleAlbumImage', () => {
   it('opens the standalone modal when clicked', () => {
-    render(
-      <SingleAlbumImage
-        imageSource="/images/test.webp"
-        imageDescription="Test image"
-      />
-    );
+    render(<SingleAlbumImage imageSource="/images/test.webp" imageDescription="Test image" />);
 
     fireEvent.click(screen.getByRole('button', { name: /test image/i }));
     expect(screen.getByText('modal')).toBeInTheDocument();
@@ -25,7 +20,7 @@ describe('SingleAlbumImage', () => {
         imageSource="/images/IMG_7886.jpg"
         imageDescription={null}
         imageIndex={0}
-      />
+      />,
     );
 
     expect(screen.getByRole('button', { name: 'View image 1' })).toBeInTheDocument();

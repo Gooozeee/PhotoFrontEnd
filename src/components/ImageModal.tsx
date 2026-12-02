@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { IoChevronBack, IoChevronForward, IoExpand, IoContract } from "react-icons/io5";
-import { motion, useReducedMotion } from "framer-motion";
-import SimilarPhotosRow from "./SimilarPhotosRow";
-import { clampCaption } from "../utils/clampCaption";
-import type { DiscoveryPhoto } from "../lib/discoveryApi";
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { IoChevronBack, IoChevronForward, IoExpand, IoContract } from 'react-icons/io5';
+import { motion, useReducedMotion } from 'framer-motion';
+import SimilarPhotosRow from './SimilarPhotosRow';
+import { clampCaption } from '../utils/clampCaption';
+import type { DiscoveryPhoto } from '../lib/discoveryApi';
 
 interface Props {
   imageUrl: string;
@@ -38,9 +38,12 @@ const ImageModal = ({
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
   const handleClose = useCallback(() => {
     setIsClosing(true);
-    setTimeout(() => {
-      onClose();
-    }, shouldReduceMotion ? 0 : 550);
+    setTimeout(
+      () => {
+        onClose();
+      },
+      shouldReduceMotion ? 0 : 550,
+    );
   }, [onClose, shouldReduceMotion]);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -49,7 +52,9 @@ const ImageModal = ({
   const currentImageUrl = similarPhoto?.url ?? imageUrl;
   const currentCaption = similarPhoto ? similarPhoto.caption : caption;
   const currentTags = showTags ? (similarPhoto ? similarPhoto.tags : tags) : [];
-  const currentAlt = similarPhoto ? (similarPhoto.caption ?? similarPhoto.fileName) : (caption ?? "Full size view");
+  const currentAlt = similarPhoto
+    ? (similarPhoto.caption ?? similarPhoto.fileName)
+    : (caption ?? 'Full size view');
 
   useEffect(() => {
     similarPhotoRef.current = similarPhoto;
@@ -69,31 +74,31 @@ const ImageModal = ({
     const dialog = dialogRef.current;
     if (dialog) {
       dialog.showModal();
-      document.documentElement.style.overflow = "hidden";
-      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         handleClose();
-      } else if (!similarPhotoRef.current && e.key === "ArrowRight" && onNext) {
+      } else if (!similarPhotoRef.current && e.key === 'ArrowRight' && onNext) {
         onNext();
-      } else if (!similarPhotoRef.current && e.key === "ArrowLeft" && onPrev) {
+      } else if (!similarPhotoRef.current && e.key === 'ArrowLeft' && onPrev) {
         onPrev();
-      } else if (!similarPhotoRef.current && e.key === " " && onNext) {
+      } else if (!similarPhotoRef.current && e.key === ' ' && onNext) {
         e.preventDefault();
         onNext();
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       if (dialog?.open) {
         dialog.close();
       }
-      document.documentElement.style.overflow = "unset";
-      document.body.style.overflow = "unset";
-      document.removeEventListener("keydown", handleKeyDown);
+      document.documentElement.style.overflow = 'unset';
+      document.body.style.overflow = 'unset';
+      document.removeEventListener('keydown', handleKeyDown);
       if (hideControlsTimer.current) {
         clearTimeout(hideControlsTimer.current);
       }
@@ -103,7 +108,7 @@ const ImageModal = ({
   // Reset the "similar photo" overlay and the loaded flag when the parent hands
   // us a different photo. Adjusting state during render is the documented React
   // pattern for this; an effect would render the stale photo for one frame first.
-  const photoKey = `${imageUrl}|${photoId ?? ""}`;
+  const photoKey = `${imageUrl}|${photoId ?? ''}`;
   const [prevPhotoKey, setPrevPhotoKey] = useState(photoKey);
   if (prevPhotoKey !== photoKey) {
     setPrevPhotoKey(photoKey);
@@ -131,16 +136,16 @@ const ImageModal = ({
       aria-label="Image viewer"
       className="fixed inset-0 z-50 m-0 max-h-none max-w-none overflow-hidden border-none bg-transparent p-0 [&::backdrop]:bg-black/70"
       style={{
-        width: "100vw",
-        height: "100vh",
+        width: '100vw',
+        height: '100vh',
       }}
       onMouseMove={handleMouseMove}
     >
       <motion.div
         className="relative flex h-full w-full flex-col overflow-hidden bg-[#0B0B0C]"
-        initial={{ clipPath: "circle(0% at 50% 50%)" }}
+        initial={{ clipPath: 'circle(0% at 50% 50%)' }}
         animate={{
-          clipPath: isClosing ? "circle(0% at 50% 50%)" : "circle(150% at 50% 50%)",
+          clipPath: isClosing ? 'circle(0% at 50% 50%)' : 'circle(150% at 50% 50%)',
           opacity: isClosing ? 0 : 1,
         }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
@@ -160,7 +165,7 @@ const ImageModal = ({
             <button
               type="button"
               onClick={toggleZoom}
-              aria-label={isZoomed ? "Zoom out of the photo" : "Zoom into the photo"}
+              aria-label={isZoomed ? 'Zoom out of the photo' : 'Zoom into the photo'}
               aria-pressed={isZoomed}
               className="flex h-full w-full cursor-zoom-in items-center justify-center bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
@@ -168,11 +173,11 @@ const ImageModal = ({
                 src={currentImageUrl}
                 alt={currentAlt}
                 className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
-                  isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                  isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}
                 style={{
-                  touchAction: "pinch-zoom",
+                  touchAction: 'pinch-zoom',
                   opacity: imageLoaded ? 1 : 0,
                 }}
               />
@@ -184,11 +189,13 @@ const ImageModal = ({
           className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-gradient-to-b from-black/70 to-transparent px-5 pb-8 pt-5 md:px-10 md:pt-8"
           animate={{ opacity: showControls ? 1 : 0 }}
           transition={{ duration: 0.2 }}
-          style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
+          style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}
         >
           <div className="text-[10px] uppercase tracking-[0.25em] text-white/45">
             {!similarPhoto && totalImages > 1 ? (
-              <span className="tabular-nums">{String(imageIndex).padStart(2, "0")} / {String(totalImages).padStart(2, "0")}</span>
+              <span className="tabular-nums">
+                {String(imageIndex).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
+              </span>
             ) : (
               <span>Photograph</span>
             )}
@@ -237,7 +244,7 @@ const ImageModal = ({
 
         <div
           className="pointer-events-none relative z-10 shrink-0 bg-gradient-to-t from-[#0B0B0C] via-[#0B0B0C]/95 to-transparent px-5 pb-6 pt-4 md:px-10 md:pb-8"
-          style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+          style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
         >
           {photoId ? (
             <div className="pointer-events-auto mx-auto max-w-[1500px]">
@@ -263,16 +270,18 @@ const ImageModal = ({
               ) : null}
               {currentTags.length > 0 ? (
                 <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-white/40">
-                  {currentTags.join(" · ")}
+                  {currentTags.join(' · ')}
                 </p>
               ) : null}
             </div>
-            <div className={`flex shrink-0 items-center gap-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-white/35 ${showControls ? "pointer-events-auto" : "pointer-events-none"}`}>
+            <div
+              className={`flex shrink-0 items-center gap-4 pb-1 text-[10px] uppercase tracking-[0.2em] text-white/35 ${showControls ? 'pointer-events-auto' : 'pointer-events-none'}`}
+            >
               <button
                 type="button"
                 className="cursor-pointer transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 onClick={toggleZoom}
-                aria-label={isZoomed ? "Zoom out" : "Zoom in"}
+                aria-label={isZoomed ? 'Zoom out' : 'Zoom in'}
                 tabIndex={showControls ? 0 : -1}
               >
                 {isZoomed ? <IoContract size={18} /> : <IoExpand size={18} />}

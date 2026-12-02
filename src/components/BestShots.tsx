@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
-import { useHighlights } from "../hooks/useDiscovery";
-import ImageModal from "./ImageModal";
-import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
+import { useMemo, useState } from 'react';
+import { useHighlights } from '../hooks/useDiscovery';
+import ImageModal from './ImageModal';
+import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
 
 type Shot = {
   id: string;
@@ -43,7 +43,11 @@ function pickShotSpread<T extends Shot>(photos: T[], limit: number): T[] {
   return picked;
 }
 
-function captionFor(photo: { caption: string | null; description: string | null; fileName: string }) {
+function captionFor(photo: {
+  caption: string | null;
+  description: string | null;
+  fileName: string;
+}) {
   return photo.caption?.trim() || photo.description?.trim() || photo.fileName;
 }
 
@@ -51,7 +55,7 @@ function BestShots({ limit = 6 }: { limit?: number }) {
   const { photos, loading, error } = useHighlights(Math.max(limit * 2, 12));
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const shots = useMemo(() => pickShotSpread(photos, limit), [photos, limit]);
-  const selected = selectedIndex === null ? null : shots[selectedIndex] ?? null;
+  const selected = selectedIndex === null ? null : (shots[selectedIndex] ?? null);
 
   if (loading && photos.length === 0) {
     return (
@@ -91,8 +95,12 @@ function BestShots({ limit = 6 }: { limit?: number }) {
     return null;
   }
 
-  const showNext = () => setSelectedIndex((current) => (current === null ? null : (current + 1) % shots.length));
-  const showPrev = () => setSelectedIndex((current) => (current === null ? null : (current - 1 + shots.length) % shots.length));
+  const showNext = () =>
+    setSelectedIndex((current) => (current === null ? null : (current + 1) % shots.length));
+  const showPrev = () =>
+    setSelectedIndex((current) =>
+      current === null ? null : (current - 1 + shots.length) % shots.length,
+    );
 
   return (
     <section id="best-shots" className="mt-16 scroll-mt-24 border-t border-black/10 pt-8">
@@ -132,7 +140,9 @@ function BestShots({ limit = 6 }: { limit?: number }) {
               </button>
               <figcaption className="mt-2 truncate text-[11px] leading-5 text-black/55">
                 {caption}
-                {photo.albumName ? <span className="text-black/35"> · {photo.albumName}</span> : null}
+                {photo.albumName ? (
+                  <span className="text-black/35"> · {photo.albumName}</span>
+                ) : null}
               </figcaption>
             </figure>
           );

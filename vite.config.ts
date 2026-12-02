@@ -1,12 +1,13 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import { resolve } from 'node:path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
 
-const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'https://gooozeee-personal-backend.azurewebsites.net'
+const apiProxyTarget =
+  process.env.VITE_API_PROXY_TARGET || 'https://gooozeee-personal-backend.azurewebsites.net';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: "/",
+  base: '/',
   plugins: [react()],
   publicDir: resolve(__dirname, 'public'),
   server: {
@@ -20,4 +21,4 @@ export default defineConfig({
       },
     },
   },
-})
+});

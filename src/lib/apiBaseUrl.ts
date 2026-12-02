@@ -1,8 +1,10 @@
 function normalizeBaseUrl(value: string) {
-  return value.replace(/\/$/, "");
+  return value.replace(/\/$/, '');
 }
 
-export function resolveApiBaseUrl(envValue = import.meta.env.VITE_API_BASE_URL as string | undefined) {
+export function resolveApiBaseUrl(
+  envValue = import.meta.env.VITE_API_BASE_URL as string | undefined,
+) {
   const configuredValue = envValue?.trim();
 
   if (configuredValue) {
@@ -10,10 +12,10 @@ export function resolveApiBaseUrl(envValue = import.meta.env.VITE_API_BASE_URL a
   }
 
   if (import.meta.env.PROD) {
-    throw new Error("VITE_API_BASE_URL is required for production builds.");
+    throw new Error('VITE_API_BASE_URL is required for production builds.');
   }
 
   // In development the Vite proxy forwards relative /api requests to the
   // deployed backend, so localhost CORS is never involved.
-  return "";
+  return '';
 }

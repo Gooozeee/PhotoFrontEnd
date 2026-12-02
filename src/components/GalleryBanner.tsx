@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import SingleAlbumImage from "./SingleAlbumImage";
-import { useImageGallery } from "../hooks/useImageGallery";
-import { getPreviewImageUrl } from "../utils/getPreviewImageUrl";
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import SingleAlbumImage from './SingleAlbumImage';
+import { useImageGallery } from '../hooks/useImageGallery';
+import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
 
 interface Props {
   title?: string;
@@ -10,7 +10,7 @@ interface Props {
 
 const GalleryBanner = ({ title }: Props) => {
   const shouldReduceMotion = useReducedMotion();
-  const [activeAlbumId, setActiveAlbumId] = useState<string>("");
+  const [activeAlbumId, setActiveAlbumId] = useState<string>('');
   const { albums, loading, error } = useImageGallery({ includePhotos: false });
 
   const filteredAlbums = activeAlbumId
@@ -31,14 +31,20 @@ const GalleryBanner = ({ title }: Props) => {
       </motion.h1>
 
       {(loading && albums.length === 0) || (error && albums.length === 0) ? (
-        <div role="status" className="mx-auto max-w-3xl rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-center text-white shadow-2xl shadow-black/20">
+        <div
+          role="status"
+          className="mx-auto max-w-3xl rounded-3xl border border-white/10 bg-white/5 px-6 py-10 text-center text-white shadow-2xl shadow-black/20"
+        >
           <p className="text-xs uppercase tracking-[0.3em] text-white/40">Waking up</p>
-          <p className="mt-4 text-[clamp(1.25rem,3vw,1.75rem)] font-medium">Waiting for the images to wake up...</p>
-          <p className="mt-3 text-sm text-white/60">The gallery runs on a free plan and can take a moment after inactivity.</p>
+          <p className="mt-4 text-[clamp(1.25rem,3vw,1.75rem)] font-medium">
+            Waiting for the images to wake up...
+          </p>
+          <p className="mt-3 text-sm text-white/60">
+            The gallery runs on a free plan and can take a moment after inactivity.
+          </p>
         </div>
       ) : (
         <>
-
           <motion.p
             className="text-[clamp(1rem,2vw,1.25rem)] text-center mb-6 sm:mb-10 text-white/60 font-light"
             initial={{ opacity: 0 }}
@@ -57,11 +63,11 @@ const GalleryBanner = ({ title }: Props) => {
             transition={{ duration: 0.4, delay: 0.2 }}
           >
             <button
-              onClick={() => setActiveAlbumId("")}
+              onClick={() => setActiveAlbumId('')}
               className={`px-5 py-2 rounded-full text-sm tracking-wide transition-all duration-300 cursor-pointer ${
-                activeAlbumId === ""
-                  ? "bg-white text-black"
-                  : "bg-[#18181B] text-white/70 hover:bg-[#27272A] hover:text-white"
+                activeAlbumId === ''
+                  ? 'bg-white text-black'
+                  : 'bg-[#18181B] text-white/70 hover:bg-[#27272A] hover:text-white'
               }`}
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
@@ -73,8 +79,8 @@ const GalleryBanner = ({ title }: Props) => {
                 onClick={() => setActiveAlbumId(album.id)}
                 className={`px-5 py-2 rounded-full text-sm tracking-wide transition-all duration-300 cursor-pointer ${
                   activeAlbumId === album.id
-                    ? "bg-white text-black"
-                    : "bg-[#18181B] text-white/70 hover:bg-[#27272A] hover:text-white"
+                    ? 'bg-white text-black'
+                    : 'bg-[#18181B] text-white/70 hover:bg-[#27272A] hover:text-white'
                 }`}
                 style={{ fontFamily: "'Space Grotesk', sans-serif" }}
               >
@@ -83,10 +89,7 @@ const GalleryBanner = ({ title }: Props) => {
             ))}
           </motion.div>
 
-          <motion.div
-            className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2"
-            layout
-          >
+          <motion.div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2" layout>
             {filteredAlbums.map((album, index) => (
               <motion.div
                 key={album.id}
@@ -102,7 +105,7 @@ const GalleryBanner = ({ title }: Props) => {
                 className="aspect-[3/2] w-full"
               >
                 <SingleAlbumImage
-                  imageSource={getPreviewImageUrl(album.coverThumbnailUrl) ?? album.coverUrl ?? ""}
+                  imageSource={getPreviewImageUrl(album.coverThumbnailUrl) ?? album.coverUrl ?? ''}
                   imageDescription={album.name}
                   albumName={album.name}
                 />

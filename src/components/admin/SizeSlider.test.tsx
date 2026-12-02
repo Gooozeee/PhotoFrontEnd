@@ -22,7 +22,9 @@ describe('SizeSlider', () => {
     const onChange = vi.fn();
     render(<SizeSlider value={50} onChange={onChange} />);
 
-    fireEvent.change(screen.getByRole('slider', { name: 'Thumbnail size' }), { target: { value: '80' } });
+    fireEvent.change(screen.getByRole('slider', { name: 'Thumbnail size' }), {
+      target: { value: '80' },
+    });
 
     expect(onChange).toHaveBeenCalledWith(80);
   });

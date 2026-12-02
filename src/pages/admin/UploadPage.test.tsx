@@ -129,7 +129,7 @@ describe('UploadPage', () => {
             <Route path="/admin/upload" element={<UploadPage />} />
             <Route path="/admin/photos" element={<LocationProbe />} />
           </Routes>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
 
@@ -261,7 +261,9 @@ describe('UploadPage', () => {
     await user.type(screen.getByLabelText('New batch album description'), 'Birding');
     await user.click(screen.getByRole('button', { name: 'Create' }));
 
-    expect(await screen.findByText('Album created. The next batch will upload into Birds.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Album created. The next batch will upload into Birds.'),
+    ).toBeInTheDocument();
 
     await act(async () => {
       await user.upload(screen.getByLabelText('Queue photos'), [
@@ -372,7 +374,7 @@ describe('UploadPage', () => {
             <Route path="/admin/upload" element={<UploadPage />} />
             <Route path="/admin/photos" element={<div>photo manager</div>} />
           </Routes>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
 

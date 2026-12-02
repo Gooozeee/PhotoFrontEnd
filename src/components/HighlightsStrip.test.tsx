@@ -4,8 +4,32 @@ import HighlightsStrip from './HighlightsStrip';
 
 const highlightsState = vi.hoisted(() => ({
   photos: [
-    { id: 'h1', fileName: 'sunset.jpg', url: 'sunset.webp', thumbnailUrl: null, caption: 'Sunset over the bay', description: null, rating: 9, width: 1200, height: 800, tags: ['landscape'], albumId: null },
-    { id: 'h2', fileName: 'portrait.jpg', url: 'portrait.webp', thumbnailUrl: null, caption: 'Portrait', description: null, rating: 8, width: 800, height: 1200, tags: ['portrait'], albumId: null },
+    {
+      id: 'h1',
+      fileName: 'sunset.jpg',
+      url: 'sunset.webp',
+      thumbnailUrl: null,
+      caption: 'Sunset over the bay',
+      description: null,
+      rating: 9,
+      width: 1200,
+      height: 800,
+      tags: ['landscape'],
+      albumId: null,
+    },
+    {
+      id: 'h2',
+      fileName: 'portrait.jpg',
+      url: 'portrait.webp',
+      thumbnailUrl: null,
+      caption: 'Portrait',
+      description: null,
+      rating: 8,
+      width: 800,
+      height: 1200,
+      tags: ['portrait'],
+      albumId: null,
+    },
   ],
   loading: false,
   error: null as string | null,
@@ -24,7 +48,9 @@ vi.mock('./ImageModal', () => ({
     <div>
       <span>modal</span>
       <span>{caption}</span>
-      <button type="button" onClick={onClose}>close</button>
+      <button type="button" onClick={onClose}>
+        close
+      </button>
     </div>
   ),
   clampCaption: (value: string | null | undefined) => value ?? null,
@@ -33,8 +59,32 @@ vi.mock('./ImageModal', () => ({
 describe('HighlightsStrip', () => {
   beforeEach(() => {
     highlightsState.photos = [
-      { id: 'h1', fileName: 'sunset.jpg', url: 'sunset.webp', thumbnailUrl: null, caption: 'Sunset over the bay', description: null, rating: 9, width: 1200, height: 800, tags: ['landscape'], albumId: null },
-      { id: 'h2', fileName: 'portrait.jpg', url: 'portrait.webp', thumbnailUrl: null, caption: 'Portrait', description: null, rating: 8, width: 800, height: 1200, tags: ['portrait'], albumId: null },
+      {
+        id: 'h1',
+        fileName: 'sunset.jpg',
+        url: 'sunset.webp',
+        thumbnailUrl: null,
+        caption: 'Sunset over the bay',
+        description: null,
+        rating: 9,
+        width: 1200,
+        height: 800,
+        tags: ['landscape'],
+        albumId: null,
+      },
+      {
+        id: 'h2',
+        fileName: 'portrait.jpg',
+        url: 'portrait.webp',
+        thumbnailUrl: null,
+        caption: 'Portrait',
+        description: null,
+        rating: 8,
+        width: 800,
+        height: 1200,
+        tags: ['portrait'],
+        albumId: null,
+      },
     ];
     highlightsState.loading = false;
     highlightsState.error = null;
@@ -43,7 +93,9 @@ describe('HighlightsStrip', () => {
   it('renders one large featured image', () => {
     render(<HighlightsStrip />);
 
-    expect(screen.getAllByRole('button', { name: /View larger highlight/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /View larger highlight/ }).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.queryByText(/highlights|auto-rotating|Images roll/)).not.toBeInTheDocument();
   });
 

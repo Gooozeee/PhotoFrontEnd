@@ -16,7 +16,15 @@ const album: AdminAlbum = {
 
 describe('AlbumDialog', () => {
   it('renders an empty form for a new album', () => {
-    render(<AlbumDialog title="New album" album={null} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <AlbumDialog
+        title="New album"
+        album={null}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('heading', { name: 'New album' })).toBeInTheDocument();
     expect(screen.getByLabelText('Album name')).toHaveValue('');
@@ -25,7 +33,15 @@ describe('AlbumDialog', () => {
   });
 
   it('pre-fills values when editing an existing album', () => {
-    render(<AlbumDialog title="Rename" album={album} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <AlbumDialog
+        title="Rename"
+        album={album}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByLabelText('Album name')).toHaveValue('Landscapes');
     expect(screen.getByLabelText('Album description')).toHaveValue('Nature shots');
@@ -34,34 +50,82 @@ describe('AlbumDialog', () => {
 
   it('emits name, description and publish state on save', () => {
     const onSave = vi.fn();
-    render(<AlbumDialog title="New album" album={null} saving={false} onSave={onSave} onClose={() => undefined} />);
+    render(
+      <AlbumDialog
+        title="New album"
+        album={null}
+        saving={false}
+        onSave={onSave}
+        onClose={() => undefined}
+      />,
+    );
 
     fireEvent.change(screen.getByLabelText('Album name'), { target: { value: 'Cities' } });
-    fireEvent.change(screen.getByLabelText('Album description'), { target: { value: 'Urban shots' } });
+    fireEvent.change(screen.getByLabelText('Album description'), {
+      target: { value: 'Urban shots' },
+    });
     fireEvent.click(screen.getByRole('checkbox', { name: /Published/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(onSave).toHaveBeenCalledWith({ name: 'Cities', description: 'Urban shots', isPublished: true });
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Cities',
+      description: 'Urban shots',
+      isPublished: true,
+    });
   });
 
   it('disables save for a blank name', () => {
-    render(<AlbumDialog title="New album" album={null} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <AlbumDialog
+        title="New album"
+        album={null}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('shows the delete button only when onDelete is provided', () => {
-    const { rerender } = render(<AlbumDialog title="Rename" album={album} saving={false} onSave={() => undefined} onClose={() => undefined} />);
+    const { rerender } = render(
+      <AlbumDialog
+        title="Rename"
+        album={album}
+        saving={false}
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
-    rerender(<AlbumDialog title="Rename" album={album} saving={false} onSave={() => undefined} onDelete={() => undefined} onClose={() => undefined} />);
+    rerender(
+      <AlbumDialog
+        title="Rename"
+        album={album}
+        saving={false}
+        onSave={() => undefined}
+        onDelete={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('invokes onDelete and onClose', () => {
     const onDelete = vi.fn();
     const onClose = vi.fn();
-    render(<AlbumDialog title="Rename" album={album} saving={false} onSave={() => undefined} onDelete={onDelete} onClose={onClose} />);
+    render(
+      <AlbumDialog
+        title="Rename"
+        album={album}
+        saving={false}
+        onSave={() => undefined}
+        onDelete={onDelete}
+        onClose={onClose}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -69,7 +133,15 @@ describe('AlbumDialog', () => {
   });
 
   it('disables buttons while saving', () => {
-    render(<AlbumDialog title="Rename" album={album} saving onSave={() => undefined} onClose={() => undefined} />);
+    render(
+      <AlbumDialog
+        title="Rename"
+        album={album}
+        saving
+        onSave={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Working...' })).toBeDisabled();
   });

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from '@supabase/supabase-js';
 
 function resolveRequiredClientEnv(name: string, value: string | undefined) {
   const configuredValue = value?.trim();
@@ -11,17 +11,20 @@ function resolveRequiredClientEnv(name: string, value: string | undefined) {
     throw new Error(`${name} is required for production builds.`);
   }
 
-  return "";
+  return '';
 }
 
-const supabaseUrl = resolveRequiredClientEnv("VITE_SUPABASE_URL", import.meta.env.VITE_SUPABASE_URL as string | undefined);
-const supabaseAnonKey = resolveRequiredClientEnv("VITE_SUPABASE_ANON_KEY", import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
+const supabaseUrl = resolveRequiredClientEnv(
+  'VITE_SUPABASE_URL',
+  import.meta.env.VITE_SUPABASE_URL as string | undefined,
+);
+const supabaseAnonKey = resolveRequiredClientEnv(
+  'VITE_SUPABASE_ANON_KEY',
+  import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined,
+);
 let accessToken: string | null = null;
 
-export const supabase = createClient(
-  supabaseUrl ?? "",
-  supabaseAnonKey ?? ""
-);
+export const supabase = createClient(supabaseUrl ?? '', supabaseAnonKey ?? '');
 
 export function getAccessToken() {
   return accessToken;
@@ -40,7 +43,7 @@ export async function syncAccessToken() {
 export async function signInWithGitHub() {
   const redirectTo = `${window.location.origin}/admin`;
   const { error } = await supabase.auth.signInWithOAuth({
-    provider: "github",
+    provider: 'github',
     options: { redirectTo },
   });
 

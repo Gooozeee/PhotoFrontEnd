@@ -1,6 +1,6 @@
 // Kept out of SizeSlider.tsx so that file exports a component only: a module that
 // mixes a component with plain functions defeats React fast refresh.
-const STORAGE_KEY = "admin.library.thumbSize";
+const STORAGE_KEY = 'admin.library.thumbSize';
 export const MIN_SIZE = 20;
 export const MAX_SIZE = 100;
 
