@@ -6,13 +6,16 @@ name: Quality gates
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.ref }}
+  # PRs cancel their own superseded runs; each main commit gets its own run.
+  group: quality-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
