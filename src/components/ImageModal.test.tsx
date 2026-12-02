@@ -19,6 +19,20 @@ const similarState = vi.hoisted(() => ({
       height: 800,
       tags: ['x'],
     },
+    {
+      id: 'sim-2',
+      fileName: 'sim2.webp',
+      albumId: null,
+      albumName: null,
+      url: 'https://cdn.example.com/photos/sim2/full.webp',
+      thumbnailUrl: 'https://cdn.example.com/photos/sim2/thumb.webp',
+      caption: 'Second similar frame',
+      description: null,
+      rating: 7,
+      width: 1200,
+      height: 800,
+      tags: ['y'],
+    },
   ],
 }));
 
@@ -82,6 +96,27 @@ describe('ImageModal', () => {
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
     fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+  });
+
+  it('returns to the preview when switching to another photo', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View similar photo sim2.webp' }));
+
+    expect(screen.getByAltText('Second similar frame')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/photos/sim2/preview.webp',
+    );
+    expect(screen.getByRole('button', { name: 'Open the original photo' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('calls close when escape is pressed', () => {
