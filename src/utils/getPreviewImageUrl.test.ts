@@ -32,6 +32,15 @@ describe('getPreviewImageUrl', () => {
     expect(getPreviewImageUrl(original)).toBe(original);
   });
 
+  it('does not rewrite a variant-looking suffix inside a query string', () => {
+    const original = 'https://cdn.example.com/a.webp?next=/full.webp';
+    expect(getPreviewImageUrl(original)).toBe(original);
+  });
+
+  it('leaves relative paths unchanged', () => {
+    expect(getPreviewImageUrl('/photos/abc123/full.webp')).toBe('/photos/abc123/full.webp');
+  });
+
   it('returns null for nullish input', () => {
     expect(getPreviewImageUrl(null)).toBeNull();
     expect(getPreviewImageUrl(undefined)).toBeNull();

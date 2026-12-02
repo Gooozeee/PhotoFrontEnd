@@ -96,7 +96,7 @@ const PhotoSearch = () => {
                 aria-label={`View ${clampCaption(photo.caption) ?? photo.fileName}`}
               >
                 <img
-                  src={getThumbImageUrl(photo.url) ?? photo.thumbnailUrl ?? photo.url}
+                  src={photo.thumbnailUrl ?? getThumbImageUrl(photo.url) ?? photo.url}
                   srcSet={getVariantSrcSet(photo.url, ['thumb', 'preview'])}
                   sizes="(min-width: 640px) 25vw, 33vw"
                   alt={clampCaption(photo.caption) ?? photo.fileName}

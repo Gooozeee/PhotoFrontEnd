@@ -252,7 +252,7 @@ function NavBar() {
                               >
                                 <img
                                   src={
-                                    getThumbImageUrl(photo.url) ?? photo.thumbnailUrl ?? photo.url
+                                    photo.thumbnailUrl ?? getThumbImageUrl(photo.url) ?? photo.url
                                   }
                                   srcSet={getVariantSrcSet(photo.url, ['thumb', 'preview'])}
                                   sizes="(min-width: 640px) 25vw, 50vw"

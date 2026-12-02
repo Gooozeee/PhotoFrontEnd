@@ -100,7 +100,6 @@ describe('ImageModal', () => {
 
   it('returns to the preview when switching to another photo', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
-    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
 
     render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
 

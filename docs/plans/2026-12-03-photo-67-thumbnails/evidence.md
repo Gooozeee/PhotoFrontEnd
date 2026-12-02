@@ -12,11 +12,12 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 274 tests; 85.67 lines / 78.00 branches |
+| `npm run test:cov` | 0 | 45 files, 277 tests; 85.67 lines / 78.06 branches |
 | `npm run build` | 0 | 1.87 s; one existing chunk-size warning |
 
 The three lint warnings are the baselined TD-40 findings in `UploadPage.tsx`; no new
-warning was added.
+warning was added. The security review's URL-parsing and fallback-order findings were
+fixed before the final run.
 
 ## Before and after — transfer per cold visit
 
@@ -89,4 +90,4 @@ What the comparison shows:
 ## Coverage
 
 Before: 85.56 lines / 77.80 branches (263 tests).
-After: 85.67 lines / 78.00 branches (274 tests). No threshold changed.
+After: 85.67 lines / 78.06 branches (277 tests). No threshold changed.

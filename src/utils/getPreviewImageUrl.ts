@@ -1,5 +1,7 @@
 const VARIANT_WIDTHS = { thumb: 300, preview: 800, full: 1920 } as const;
-const VARIANT_PATTERN = /^(.+)\/(thumb|preview|full)\.webp$/i;
+// Absolute http(s)-style URLs only, with no query or hash in the variant path. The
+// prefix is preserved byte-for-byte, so the host can never change.
+const VARIANT_PATTERN = /^([a-z][a-z0-9+.-]*:\/\/[^?#]+)\/(thumb|preview|full)\.webp$/i;
 
 export type ImageVariant = keyof typeof VARIANT_WIDTHS;
 
