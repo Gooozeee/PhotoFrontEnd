@@ -318,12 +318,48 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /loose-two\.jpg/ }), { ctrlKey: true });
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Move selected photos to album' }), {
-      target: { value: 'Cities' },
+      target: { value: 'album:Cities' },
     });
 
     await waitFor(() => {
       expect(updatePhotoMock).toHaveBeenCalledTimes(2);
       expect(within(getFolderTile('Cities')).getByText(/2 photos/)).toBeInTheDocument();
+    });
+  });
+
+  it('treats an album named like the no-album sentinel as an album', async () => {
+    const albums = [
+      ...createAlbums(),
+      {
+        ...createAlbums()[2],
+        id: 'album-4',
+        name: 'no-album',
+        photosCount: 0,
+        coverPhotoId: null,
+        coverPhotoUrl: null,
+        coverThumbnailUrl: null,
+      },
+    ];
+    loadAlbumsMock.mockResolvedValue(albums);
+    updatePhotoMock.mockResolvedValue({
+      ...createPhotos()[1],
+      albumId: 'album-4',
+      albumName: 'no-album',
+    });
+
+    renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Move selected photos to album' }), {
+      target: { value: 'album:no-album' },
+    });
+
+    await waitFor(() => {
+      expect(updatePhotoMock).toHaveBeenCalledWith(
+        'photo-2',
+        expect.objectContaining({ albumId: 'album-4' }),
+      );
     });
   });
 
@@ -359,6 +395,10 @@ describe('LibraryPage', () => {
       { ...createPhotos()[1], id: 'photo-3', fileName: 'loose-two.jpg' },
     ];
     loadPhotosMock.mockResolvedValue(rootPhotos);
+    loadAlbumsMock.mockReset();
+    loadAlbumsMock
+      .mockResolvedValueOnce(withCitiesCover(0, null))
+      .mockResolvedValueOnce(withCitiesCover(1, 'photo-2'));
     updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => {
       if (id === 'photo-3') {
         throw new Error('move failed for loose-two.jpg');

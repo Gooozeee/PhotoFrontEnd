@@ -58,7 +58,8 @@ function pathKey(path: string[]) {
   return path.join('/');
 }
 
-const moveToNoAlbumValue = '__no-album__';
+const moveToNoAlbumValue = 'no-album';
+const albumOptionPrefix = 'album:';
 
 export default function LibraryPage() {
   const location = useLocation();
@@ -260,20 +261,37 @@ export default function LibraryPage() {
         );
       }
 
-      // The server owns the album covers and the authoritative counts. The optimistic
-      // update above keeps the tiles immediate; this reconciliation fills in the
-      // destination cover and any source cover the server reassigned after the move.
-      try {
-        setAlbums(await loadAlbums());
-      } catch {
-        // The optimistic counts stay; a later refresh repairs the covers.
-      }
-
       setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
       commitSelection([], '', null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
     } finally {
+      // The server owns the album covers and the authoritative counts. Reconcile even
+      // after a partial failure, so a retry or rename cannot persist a guessed cover.
+      // Only the fields the move can affect are replaced, so a concurrent rename or
+      // publish is not reverted by this snapshot.
+      try {
+        const serverAlbums = await loadAlbums();
+        const serverById = new Map(serverAlbums.map((album) => [album.id, album]));
+        setAlbums((current) => {
+          const merged = current.map((album) => {
+            const server = serverById.get(album.id);
+            return server
+              ? {
+                  ...album,
+                  photosCount: server.photosCount,
+                  coverPhotoId: server.coverPhotoId,
+                  coverPhotoUrl: server.coverPhotoUrl,
+                  coverThumbnailUrl: server.coverThumbnailUrl,
+                }
+              : album;
+          });
+          const knownIds = new Set(current.map((album) => album.id));
+          return [...merged, ...serverAlbums.filter((album) => !knownIds.has(album.id))];
+        });
+      } catch {
+        // The optimistic counts stay; a later refresh repairs the covers.
+      }
       setSaving(false);
     }
   }
@@ -806,7 +824,9 @@ export default function LibraryPage() {
                 const value = event.target.value;
                 if (!value) return;
                 void movePhotosToPath(
-                  value === moveToNoAlbumValue ? [] : value.split('/'),
+                  value === moveToNoAlbumValue
+                    ? []
+                    : value.slice(albumOptionPrefix.length).split('/'),
                   selectedPhotos.map((photo) => photo.id),
                 );
               }}
@@ -817,7 +837,10 @@ export default function LibraryPage() {
               </option>
               <option value={moveToNoAlbumValue}>No album</option>
               {flattenTree(tree).map((node) => (
-                <option key={pathKey(node.path)} value={pathKey(node.path)}>
+                <option
+                  key={pathKey(node.path)}
+                  value={`${albumOptionPrefix}${pathKey(node.path)}`}
+                >
                   {node.path.join(' / ')}
                 </option>
               ))}

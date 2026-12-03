@@ -12,7 +12,7 @@
 | `npm run format:check` | 0 | all matched files use Prettier style |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 290 tests; 85.99 lines / 78.36 branches |
+| `npm run test:cov` | 0 | 45 files, 291 tests; 86.01 lines / 78.37 branches |
 | `npm run build` | 0 | 2.08 s; one existing chunk-size warning |
 
 The three lint warnings are the baselined TD-40 findings; none is in the changed admin
@@ -21,7 +21,7 @@ files.
 ## Targeted tests
 
 `npx vitest run src/pages/admin/LibraryPage.test.tsx src/pages/admin/libraryUtils.test.ts src/pages/admin/PhotosPage.test.tsx`
-→ 3 files, 40 tests passed.
+→ 3 files, 41 tests passed.
 
 - `LibraryPage › updates the folder count and target album immediately after a bulk move`
   selects two root photos, drags them onto *Cities*, and asserts without a page reload that
@@ -32,9 +32,11 @@ files.
   same move through the toolbar `Move selected...` select.
 - `LibraryPage › moves the whole selection from the photo context menu` asserts the
   count-labelled context menu sends both selected photos and updates the folder count.
+- `LibraryPage › treats an album named like the no-album sentinel as an album` proves the
+  toolbar value namespace cannot collide with a real album name.
 - `LibraryPage › keeps the moves that succeeded when a later bulk move fails` asserts the
-  first photo is in the target album, the second stays in the source, and the error is in
-  the `alert` region.
+  first photo is in the target album, the second stays in the source, the reconciled
+  album count is 1, and the error is in the `alert` region.
 - `libraryUtils › applyAlbumPhotoMove` covers a normal move, a cover photo moving out, a
   photo already in the album with and without a cover, and unrelated albums.
 - The existing `PhotosPage › updates album counts immediately after a bulk move` still
@@ -47,10 +49,11 @@ files.
    updates immediately: moved photos leave the source folder and are present in the target.
 3. The same response is applied through `applyAlbumPhotoMove`, so the album tile's
    `photosCount` changes in the same render.
-4. After the batch, one `loadAlbums()` reconciles the server-owned covers and counts; the
-   tile renders the moved photo's cover thumbnail, and a source cover the server reassigned
-   is corrected. No manual Refresh is needed. A failed reconciliation keeps the optimistic
-   counts.
+4. After the batch (including after a partial failure) one `loadAlbums()` reconciles the
+   server-owned covers and counts, replacing only those fields so a concurrent rename or
+   publish is not reverted. The tile renders the moved photo's cover thumbnail, and a
+   source cover the server reassigned is corrected. No manual Refresh is needed. A failed
+   reconciliation keeps the optimistic counts.
 
 Before this change step 2 happened but steps 3 and 4 did not, which is why the folder counts
 and covers (the visible album state) stayed stale until the owner pressed Refresh.
@@ -63,8 +66,9 @@ and covers (the visible album state) stayed stale until the owner pressed Refres
   `role="status"` / `role="alert"` and `aria-atomic`.
 - UI P1: bulk move was unreachable by keyboard/touch; the toolbar `Move selected...` select
   uses the same `movePhotosToPath` path and is tested.
-- UI P2 / security P3: the context-menu labels carry the selection count, and the album
-  fetch replaces the locally guessed cover state as the source of truth.
+- UI P2 / security P3: the context-menu labels carry the selection count, the album fetch
+  replaces the locally guessed cover state as the source of truth, and the toolbar move
+  values are namespaced so an album cannot collide with the "No album" sentinel.
 
 Deferred for the owner (to become `TECH_DEBT` rows at merge): the pre-existing stale counts
 after editing a photo's album in the editor (`savePhoto`) and after deleting selected photos,
