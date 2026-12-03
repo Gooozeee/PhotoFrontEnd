@@ -15,7 +15,7 @@ npm run verify
 | `format:check` | pass, exit 0 |
 | `typecheck` | pass, exit 0 |
 | `lint` | 0 errors, 3 warnings (the three baselined TD-40 warnings; ceiling unchanged) |
-| `test:cov` | 48 files, 315 tests passed; **86.85 % lines / 78.65 % branches** (thresholds 80/70) |
+| `test:cov` | 48 files, 321 tests passed; **87.07 % lines / 78.95 % branches** (thresholds 80/70) |
 | `build` | exit 0 |
 
 Baseline before the change: 45 files, 281 tests, 85.48 % lines / 78.1 % branches.
@@ -40,11 +40,30 @@ Network calls made by the feature (confirmed in the browser): `/api/albums/publi
 
 - A `/similar` neighbour with `albumId = null` is never surfaced. Album membership is the
   publication gate, so an unalbumed photo cannot reach the section.
-- The advisory loader uses one bounded request per album/seed (no retry storm), falls back to the
-  unpaged album route only for 5xx/network failures, and never retries a 429.
+- Missing album names on `/similar` neighbours are filled from the published album list, so a
+  cross-album similarity card does not under-report its albums.
+- The advisory loader uses one bounded request per album/seed (no retry storm), gives only the shared
+  album-list call one retry, falls back to the unpaged album route only for 5xx/network failures, and
+  never retries a 429.
 - Album and photo ids are percent-encoded in request paths.
 - Hidden ids are capped at 100 × 200 characters; malformed localStorage values are ignored and
   covered by tests.
+
+## Code and UI review fixes
+
+- Card markup no longer nests flow content in a `<button>`; the title is the card trigger and the
+  footer "View →" is a label, removing a duplicate tab stop.
+- Opening a collection focuses the panel; closing it returns focus to the card, hiding moves focus to
+  "Restore hidden", and restoring returns to the section heading. Verified in Chromium at 390 px:
+  `region → Close → card`, `Hide → Restore hidden`, `Restore → heading`.
+- Controls are 44 px on mobile and 36 px from `sm` up; muted text is `black/60` (5.3:1 on the cream)
+  instead of the sub-AA tones.
+- `aria-controls` is only emitted when the panel exists; the hidden count is announced with
+  `role="status"`; filter labels match the card badges; the intro and similarity copy are
+  visitor-facing.
+- Time collection ids are stable when a later photo joins the run; impossible camera dates (before
+  1900 or over a year ahead) no longer form a trip; related albums require a shared tag.
+- `impeccable detect` on `SmartCollections.tsx` returns `[]` after the fixes.
 
 ## Rendered review
 

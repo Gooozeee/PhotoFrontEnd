@@ -161,6 +161,23 @@ describe('useSmartCollections', () => {
     expect(renderedIds).not.toContain('orphan');
   });
 
+  it('fills a missing album name on similarity neighbours from the album list', async () => {
+    installSuccessfulFetch([
+      photo('n1', { albumId: 'album-2', albumName: null, tags: ['harbour'] }),
+      photo('n2', { albumId: 'album-2', albumName: null, tags: ['harbour'] }),
+      photo('n3', { albumId: 'album-2', albumName: null, tags: ['harbour'] }),
+      photo('n4', { albumId: 'album-2', albumName: null, tags: ['harbour'] }),
+    ]);
+    const { useSmartCollections } = await import('./useSmartCollections');
+
+    const { result } = renderHook(() => useSmartCollections());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const similar = result.current.collections.find((collection) => collection.kind === 'similar');
+    expect(similar?.albumNames).toContain('Inland');
+  });
+
   it('keeps the collections that could be built when one album fails', async () => {
     const { useSmartCollections } = await import('./useSmartCollections');
 
@@ -257,10 +274,12 @@ describe('useSmartCollections', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(
-      fetchMock.mock.calls.some(([url]) => String(url).includes('/api/albums/album-1/photos')),
-    ).toBe(true);
-    expect(result.current.collections.length).toBeGreaterThan(0);
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls.some((url) => /\/api\/albums\/album-1\/photos$/.test(url))).toBe(true);
+    const renderedIds = result.current.collections.flatMap((collection) =>
+      collection.photos.map((item) => item.id),
+    );
+    expect(renderedIds).toContain('coast-0');
   });
 
   it('does not retry a rate-limited album through the unpaged route', async () => {
@@ -294,6 +313,28 @@ describe('useSmartCollections', () => {
     );
     expect(albumOneCalls).toHaveLength(1);
     expect(result.current.collections.length).toBeGreaterThan(0);
+  });
+
+  it('picks one seed per album before filling the cap', async () => {
+    const { pickSimilaritySeeds } = await import('./useSmartCollections');
+    const photos = [
+      photo('a-low', { albumId: 'album-a', albumName: 'A', rating: 2 }),
+      photo('a-high', { albumId: 'album-a', albumName: 'A', rating: 9 }),
+      photo('b-high', { albumId: 'album-b', albumName: 'B', rating: 8 }),
+      photo('c-high', { albumId: 'album-c', albumName: 'C', rating: 7 }),
+      photo('d-high', { albumId: 'album-d', albumName: 'D', rating: 6 }),
+      photo('e-high', { albumId: 'album-e', albumName: 'E', rating: 5 }),
+      photo('a-next', { albumId: 'album-a', albumName: 'A', rating: 4 }),
+    ];
+
+    const seeds = pickSimilaritySeeds(photos);
+
+    expect(seeds).toHaveLength(6);
+    expect(new Set(seeds.slice(0, 5).map((item) => item.albumId))).toEqual(
+      new Set(['album-a', 'album-b', 'album-c', 'album-d', 'album-e']),
+    );
+    expect(seeds[0].id).toBe('a-high');
+    expect(seeds.map((item) => item.id)).toContain('a-next');
   });
 
   it('reuses the in-memory result for a later mount', async () => {

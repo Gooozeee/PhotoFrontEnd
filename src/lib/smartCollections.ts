@@ -59,10 +59,14 @@ const STOP_WORDS = new Set([
   'after',
   'again',
   'against',
+  'all',
   'along',
   'also',
   'among',
+  'and',
   'another',
+  'any',
+  'are',
   'around',
   'because',
   'been',
@@ -71,26 +75,42 @@ const STOP_WORDS = new Set([
   'being',
   'between',
   'both',
+  'but',
+  'can',
   'could',
+  'did',
+  'does',
   'during',
   'each',
+  'for',
   'from',
+  'had',
+  'has',
   'have',
+  'her',
+  'his',
+  'how',
   'into',
+  'its',
   'itself',
   'more',
   'most',
   'much',
   'near',
+  'not',
+  'off',
   'only',
   'onto',
   'other',
+  'our',
+  'out',
   'over',
   'same',
   'some',
   'such',
   'than',
   'that',
+  'the',
   'their',
   'them',
   'then',
@@ -103,15 +123,21 @@ const STOP_WORDS = new Set([
   'under',
   'until',
   'very',
+  'was',
+  'were',
   'what',
   'when',
   'where',
   'which',
   'while',
+  'who',
+  'why',
+  'will',
   'with',
   'within',
   'without',
   'would',
+  'you',
   'your',
 ]);
 
@@ -209,7 +235,15 @@ function stableHash(value: string): string {
 function parseDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  if (Number.isNaN(date.getTime())) return null;
+
+  // A wrong camera clock should not create a 1970 or 2035 trip. Keep a year of
+  // headroom for a camera that is slightly ahead.
+  const time = date.getTime();
+  if (date.getUTCFullYear() < 1900) return null;
+  if (time > Date.now() + 365 * 24 * 60 * 60 * 1000) return null;
+
+  return date;
 }
 
 function monthYear(date: Date): string {
@@ -305,7 +339,7 @@ function dedupePhotos(photos: GalleryPhoto[]): GalleryPhoto[] {
   });
 }
 
-function timeCollections(photos: GalleryPhoto[], now: Date): SmartCollection[] {
+function timeCollections(photos: GalleryPhoto[]): SmartCollection[] {
   const dated = photos
     .map((photo) => ({ photo, date: parseDate(photo.takenAt) }))
     .filter((item): item is { photo: GalleryPhoto; date: Date } => item.date !== null)
@@ -328,7 +362,7 @@ function timeCollections(photos: GalleryPhoto[], now: Date): SmartCollection[] {
   }
   flush();
 
-  const newest = dated.length > 0 ? dated[dated.length - 1].date.getTime() : now.getTime();
+  const newest = dated.length > 0 ? dated[dated.length - 1].date.getTime() : 0;
 
   return runs
     .filter((run) => run.length >= MIN_TIME_PHOTOS)
@@ -346,7 +380,9 @@ function timeCollections(photos: GalleryPhoto[], now: Date): SmartCollection[] {
       const recency = Math.max(0, 1 - (newest - end.getTime()) / (10 * 365 * 24 * 60 * 60 * 1000));
 
       return {
-        id: `time:${stableHash(runPhotos.map((photo) => photo.id).join('|'))}`,
+        id: `time:${start.toISOString().slice(0, 10)}:${stableHash(
+          `${location ?? albumContext ?? 'archive'}`.toLowerCase(),
+        )}`,
         kind: 'time' as const,
         title: location
           ? `${titleCase(location)}, ${monthYear(start)}`
@@ -391,18 +427,21 @@ function themeCollections(photos: GalleryPhoto[]): SmartCollection[] {
       ([, entry]) =>
         entry.photos.length >= MIN_COLLECTION_PHOTOS && entry.photos.length < libraryThreshold,
     )
-    .map(([key, entry]) => ({
-      id: `theme:${key}`,
-      kind: 'theme' as const,
-      title: titleCase(entry.label),
-      reason: `Saved tag on ${entry.photos.length} photographs across ${albumNamesOf(entry.photos).length} ${albumNamesOf(entry.photos).length === 1 ? 'album' : 'albums'}.`,
-      score: 2 + Math.min(6, entry.photos.length) * 0.6 + averageRating(entry.photos) / 10,
-      photos: entry.photos,
-      cover: entry.photos[0],
-      albumNames: albumNamesOf(entry.photos),
-      tags: [entry.label],
-      relatedAlbums: [],
-    }))
+    .map(([key, entry]) => {
+      const albums = albumNamesOf(entry.photos);
+      return {
+        id: `theme:${key}`,
+        kind: 'theme' as const,
+        title: titleCase(entry.label),
+        reason: `Saved tag on ${entry.photos.length} photographs across ${albums.length} ${albums.length === 1 ? 'album' : 'albums'}.`,
+        score: 2 + Math.min(6, entry.photos.length) * 0.6 + averageRating(entry.photos) / 10,
+        photos: entry.photos,
+        cover: entry.photos[0],
+        albumNames: albums,
+        tags: [entry.label],
+        relatedAlbums: [],
+      };
+    })
     .sort((a, b) => b.score - a.score || b.title.localeCompare(a.title))
     .slice(0, MAX_THEMES);
 }
@@ -442,7 +481,7 @@ function similarityCollections(
       id: `similar:${group.seedId}`,
       kind: 'similar',
       title: label ? titleCase(label) : 'Similar frames',
-      reason: `Nearest neighbours in the saved similarity index${albums.length > 1 ? `, spanning ${albums.length} albums` : ''}.`,
+      reason: `Frames that sit closest in the visual index${albums.length > 1 ? `, spanning ${albums.length} albums` : ''}.`,
       score: 2.4 + Math.min(7, photos.length) * 0.75 + cohesion + averageRating(photos) / 12,
       photos,
       cover: seed,
@@ -474,10 +513,11 @@ export function rankRelatedAlbums(
     .filter((date): date is Date => date !== null)
     .map((date) => date.getTime());
 
-  if (collectionDates.length === 0 && collectionTags.size === 0) return [];
+  if (collectionTags.size === 0) return [];
 
-  const from = Math.min(...collectionDates) - RELATED_ALBUM_WINDOW_MS;
-  const to = Math.max(...collectionDates) + RELATED_ALBUM_WINDOW_MS;
+  const hasDates = collectionDates.length > 0;
+  const from = hasDates ? Math.min(...collectionDates) - RELATED_ALBUM_WINDOW_MS : 0;
+  const to = hasDates ? Math.max(...collectionDates) + RELATED_ALBUM_WINDOW_MS : 0;
 
   return albums
     .filter((album) => !collectionAlbumIds.has(album.id))
@@ -488,14 +528,16 @@ export function rankRelatedAlbums(
           .flatMap((photo) => photo.tags.map(normalizeTag))
           .filter((tag) => collectionTags.has(tag)),
       );
-      const nearby = albumPhotos.filter((photo) => {
-        const date = parseDate(photo.takenAt);
-        return date !== null && date.getTime() >= from && date.getTime() <= to;
-      }).length;
+      const nearby = hasDates
+        ? albumPhotos.filter((photo) => {
+            const date = parseDate(photo.takenAt);
+            return date !== null && date.getTime() >= from && date.getTime() <= to;
+          }).length
+        : 0;
 
-      return { album, score: shared.size * 2 + nearby * 0.5 };
+      return { album, shared: shared.size, score: shared.size * 2 + nearby * 0.5 };
     })
-    .filter((entry) => entry.score > 0)
+    .filter((entry) => entry.shared > 0)
     .sort((a, b) => b.score - a.score || a.album.name.localeCompare(b.album.name))
     .slice(0, limit)
     .map((entry) => entry.album);
@@ -545,11 +587,9 @@ export function buildSmartCollections({
 
   const poolById = new Map(uniquePhotos.map((photo) => [photo.id, photo]));
   const vectors = new Map(uniquePhotos.map((photo) => [photo.id, buildPhotoVector(photo)]));
-  const now = new Date();
-
   const candidates = [
     ...similarityCollections(similarityGroups, poolById, vectors),
-    ...timeCollections(uniquePhotos, now),
+    ...timeCollections(uniquePhotos),
     ...themeCollections(uniquePhotos),
   ].sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
 

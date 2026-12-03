@@ -50,18 +50,19 @@ published albums ──► first page of each album (persisted metadata)
 
 - `buildPhotoVector(photo)` — sparse bag of saved tags (weight 3), location words (2) and
   caption/description words (1); stop words and one/two-letter noise removed.
-- `cosineSimilarity(a, b)` — local text similarity; used for cohesion scores and as the offline
-  fallback when the similarity index is unavailable.
+- `cosineSimilarity(a, b)` — local text similarity, used for the cohesion score of a similarity
+  group. When the embedding reads fail, the theme and time collections still surface; there is no
+  separate client-side clustering pass.
 - Time collections: photos sorted by `takenAt`; a run breaks on a gap over 36 hours or an invalid
   date; runs need 4 photos. Title uses the dominant location plus month/year, otherwise month/year.
-- Theme collections: tags attached to at least 4 photos, excluding library-wide tags (80 % of the
-  archive). Top three by count.
+- Theme collections: tags attached to at least 4 photos, excluding tags shared by 80 % of the
+  loaded sample. Top three by count.
 - Similarity collections: one group per embedding seed (`seed + neighbours`), at least 4 resolved
   photos, labelled by shared tags, then album, then "Similar frames".
 - Ranking: size, cohesion, rating and recency; dedupe groups with Jaccard ≥ 0.6; take up to two per
   kind first so similarity and time both surface, then fill to the limit (6).
-- `rankRelatedAlbums` — albums not already in the collection ranked by shared tags and photos taken
-  within ±14 days.
+- `rankRelatedAlbums` — albums not already in the collection, requiring at least one shared tag;
+  photos taken within ±14 days break ties.
 
 All functions are deterministic, take data as arguments, and never fetch.
 

@@ -13,16 +13,23 @@ const MAX_VISIBLE_COLLECTION_PHOTOS = 60;
 
 const FILTERS: { id: CollectionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'similar', label: 'Similar' },
+  { id: 'similar', label: 'Similarity' },
   { id: 'time', label: 'By date' },
-  { id: 'theme', label: 'Tags' },
+  { id: 'theme', label: 'Saved tags' },
 ];
 
 const KIND_LABELS: Record<SmartCollectionKind, string> = {
   similar: 'Similarity',
   time: 'By date',
-  theme: 'Saved tag',
+  theme: 'Saved tags',
 };
+
+const FOCUS_RESTORE_ID = 'smart-collections-restore';
+const HEADING_ID = 'smart-collections-heading';
+
+function toggleId(collectionId: string) {
+  return `smart-collection-toggle-${collectionId}`;
+}
 
 function coverUrl(collection: SmartCollection): string {
   const photo = collection.cover;
@@ -42,6 +49,7 @@ export default function SmartCollections() {
   const reduceMotion = Boolean(useReducedMotion());
   const sectionRef = useRef<HTMLElement | null>(null);
   const detailRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocusRef = useRef<string | null>(null);
   const [nearViewport, setNearViewport] = useState(
     () => typeof IntersectionObserver === 'undefined',
   );
@@ -74,11 +82,18 @@ export default function SmartCollections() {
 
   useEffect(() => {
     if (!selectedId) return;
-    detailRef.current?.scrollIntoView?.({
-      behavior: reduceMotion ? 'auto' : 'smooth',
-      block: 'nearest',
-    });
+    const node = detailRef.current;
+    node?.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    node?.focus?.({ preventScroll: true });
   }, [reduceMotion, selectedId]);
+
+  useEffect(() => {
+    const targetId = pendingFocusRef.current;
+    if (!targetId) return;
+    pendingFocusRef.current = null;
+    const target = document.getElementById(targetId) ?? document.getElementById(HEADING_ID);
+    target?.focus?.({ preventScroll: true });
+  }, [collections.length, hiddenCount, selectedId]);
 
   const filtered = useMemo(
     () =>
@@ -98,16 +113,30 @@ export default function SmartCollections() {
   }
 
   function openCollection(collection: SmartCollection) {
-    setSelectedId((current) => (current === collection.id ? null : collection.id));
+    const opening = selectedId !== collection.id;
+    if (!opening) pendingFocusRef.current = toggleId(collection.id);
+    setSelectedId(opening ? collection.id : null);
+    setOpenPhotoIndex(null);
+  }
+
+  function closeSelected() {
+    if (selectedId) pendingFocusRef.current = toggleId(selectedId);
+    setSelectedId(null);
     setOpenPhotoIndex(null);
   }
 
   function hideCollection(collection: SmartCollection) {
     hide(collection.id);
+    pendingFocusRef.current = FOCUS_RESTORE_ID;
     if (selectedId === collection.id) {
       setSelectedId(null);
       setOpenPhotoIndex(null);
     }
+  }
+
+  function handleRestoreHidden() {
+    pendingFocusRef.current = HEADING_ID;
+    restoreHidden();
   }
 
   function showNextPhoto() {
@@ -138,49 +167,66 @@ export default function SmartCollections() {
     >
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-black/40">Smart collections</p>
-          <h3 className="mt-3 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
+          <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">Smart collections</p>
+          <h3
+            id={HEADING_ID}
+            tabIndex={-1}
+            className="mt-3 text-balance font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em] focus:outline-none"
+          >
             What the archive already knows.
           </h3>
         </div>
-        <p className="max-w-sm text-sm leading-6 text-black/55">
-          Suggestions from saved captions and tags, dates and the similarity index. Advisory only —
-          no new AI calls.
+        <p className="max-w-sm text-balance text-sm leading-6 text-black/60">
+          Grouped from the archive&apos;s own tags, captions and dates — suggestions, not albums.
         </p>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter smart collections" className="flex flex-wrap gap-2">
-          {FILTERS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => changeFilter(item.id)}
-              aria-pressed={filter === item.id}
-              className={`inline-flex min-h-11 cursor-pointer items-center border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0 ${
-                filter === item.id
-                  ? 'border-black bg-black text-[#E9E2D6]'
-                  : 'border-black/15 text-black/60 hover:border-black/40 hover:text-black'
-              }`}
+      {hiddenCount > 0 ? (
+        <p className="sr-only" role="status">
+          {hiddenCount} suggestion{hiddenCount === 1 ? '' : 's'} hidden. Restore hidden to bring
+          them back.
+        </p>
+      ) : null}
+
+      {collections.length > 0 || hiddenCount > 0 ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          {collections.length > 0 ? (
+            <div
+              role="group"
+              aria-label="Filter smart collections"
+              className="flex flex-wrap gap-2"
             >
-              {item.label}
+              {FILTERS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => changeFilter(item.id)}
+                  aria-pressed={filter === item.id}
+                  className={`inline-flex min-h-11 cursor-pointer items-center border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9 ${
+                    filter === item.id
+                      ? 'border-black bg-black text-[#E9E2D6]'
+                      : 'border-black/15 text-black/60 hover:border-black/40 hover:text-black'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
+          {hiddenCount > 0 ? (
+            <button
+              id={FOCUS_RESTORE_ID}
+              type="button"
+              onClick={handleRestoreHidden}
+              className="inline-flex min-h-11 cursor-pointer items-center text-[10px] uppercase tracking-[0.18em] text-black/60 transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
+            >
+              Restore hidden ({hiddenCount})
             </button>
-          ))}
+          ) : null}
         </div>
-        {hiddenCount > 0 ? (
-          <button
-            type="button"
-            onClick={restoreHidden}
-            className="inline-flex min-h-11 cursor-pointer items-center text-[10px] uppercase tracking-[0.18em] text-black/50 transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
-          >
-            Restore hidden ({hiddenCount})
-          </button>
-        ) : (
-          <p className="text-[10px] uppercase tracking-[0.18em] text-black/40">
-            Suggestions, not albums
-          </p>
-        )}
-      </div>
+      ) : null}
 
       {showSkeleton ? (
         <>
@@ -200,7 +246,7 @@ export default function SmartCollections() {
           </div>
         </>
       ) : filtered.length === 0 ? (
-        <p className="mt-6 max-w-xl text-sm leading-6 text-black/55">
+        <p className="mt-6 max-w-xl text-sm leading-6 text-black/60">
           {collections.length === 0
             ? 'Every suggestion is hidden.'
             : 'No suggestions match this filter right now.'}{' '}
@@ -213,67 +259,66 @@ export default function SmartCollections() {
             return (
               <article
                 key={collection.id}
-                className={`border bg-white/40 transition-colors ${
+                className={`group relative border bg-white/40 transition-colors ${
                   isSelected ? 'border-black/50' : 'border-black/10 hover:border-black/30'
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => openCollection(collection)}
-                  aria-expanded={isSelected}
-                  aria-controls="smart-collection-detail"
-                  className="group block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D9482B]"
-                >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
-                    <img
-                      src={coverUrl(collection)}
-                      srcSet={getVariantSrcSet(
-                        collection.cover.url,
-                        ['thumb', 'preview'],
-                        collection.cover.width,
-                        collection.cover.height,
-                      )}
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      alt=""
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <span className="absolute left-3 top-3 bg-[#0B0B0C]/75 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-[#E9E2D6]">
-                      {KIND_LABELS[collection.kind]}
-                    </span>
-                  </div>
-                  <div className="p-4">
-                    <h4 className="break-words font-display text-xl leading-tight tracking-[-0.02em]">
+                <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
+                  <img
+                    src={coverUrl(collection)}
+                    srcSet={getVariantSrcSet(
+                      collection.cover.url,
+                      ['thumb', 'preview'],
+                      collection.cover.width,
+                      collection.cover.height,
+                    )}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    alt=""
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="absolute left-3 top-3 bg-[#0B0B0C]/75 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-[#E9E2D6]">
+                    {KIND_LABELS[collection.kind]}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <h4 className="break-words font-display text-xl leading-tight tracking-[-0.02em]">
+                    <button
+                      id={toggleId(collection.id)}
+                      type="button"
+                      onClick={() => openCollection(collection)}
+                      aria-expanded={isSelected}
+                      aria-controls={
+                        isSelected ? `smart-collection-detail-${collection.id}` : undefined
+                      }
+                      className="cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2"
+                    >
                       {collection.title}
-                    </h4>
-                    <p className="mt-2 line-clamp-2 break-words text-xs leading-5 text-black/60">
-                      {collection.reason}
-                    </p>
-                    <p className="mt-3 break-words text-[10px] uppercase tracking-[0.18em] text-black/45">
-                      {collection.photos.length} photographs
-                      {collection.albumNames.length > 0
-                        ? ` · ${collection.albumNames.slice(0, 2).join(' · ')}`
-                        : ''}
-                    </p>
-                  </div>
-                </button>
-                <div className="flex items-center justify-between border-t border-black/10 px-4 py-1 text-[10px] uppercase tracking-[0.18em] text-black/55">
+                    </button>
+                  </h4>
+                  <p className="mt-2 line-clamp-2 break-words text-xs leading-5 text-black/60">
+                    {collection.reason}
+                  </p>
+                  <p className="mt-3 line-clamp-1 text-pretty break-words text-[10px] uppercase tracking-[0.18em] text-black/60">
+                    {collection.photos.length} photographs
+                    {collection.albumNames[0] ? ` · ${collection.albumNames[0]}` : ''}
+                    {collection.albumNames[1] ? (
+                      <span className="hidden sm:inline">{` · ${collection.albumNames[1]}`}</span>
+                    ) : null}
+                  </p>
+                </div>
+                <div className="relative z-10 flex items-center justify-between border-t border-black/10 px-4 py-1 text-[10px] uppercase tracking-[0.18em] text-black/60">
                   <button
                     type="button"
                     onClick={() => hideCollection(collection)}
-                    className="inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
+                    className="inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
                   >
                     Hide
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => openCollection(collection)}
-                    className="inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
-                    aria-label={`${isSelected ? 'Close' : 'View'} ${collection.title}`}
-                  >
-                    {isSelected ? 'Close' : 'View →'}
-                  </button>
+                  <span aria-hidden className="select-none">
+                    {isSelected ? 'Selected' : 'View →'}
+                  </span>
                 </div>
               </article>
             );
@@ -286,9 +331,10 @@ export default function SmartCollections() {
           <motion.div
             key={selected.id}
             ref={detailRef}
-            id="smart-collection-detail"
+            id={`smart-collection-detail-${selected.id}`}
             role="region"
             aria-label={`${selected.title} photographs`}
+            tabIndex={-1}
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
@@ -297,23 +343,20 @@ export default function SmartCollections() {
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-xl">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-black/40">
+                <p className="text-[10px] uppercase tracking-[0.22em] text-black/60">
                   {KIND_LABELS[selected.kind]}
                 </p>
-                <h4 className="mt-2 break-words font-display text-2xl leading-tight tracking-[-0.02em]">
+                <p className="mt-2 break-words text-balance font-display text-2xl leading-tight tracking-[-0.02em]">
                   {selected.title}
-                </h4>
+                </p>
                 <p className="mt-2 break-words text-sm leading-6 text-black/60">
                   {selected.reason}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedId(null);
-                  setOpenPhotoIndex(null);
-                }}
-                className="inline-flex min-h-11 cursor-pointer items-center border-b border-black/25 pb-1 text-[10px] uppercase tracking-[0.18em] text-black/60 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
+                onClick={closeSelected}
+                className="inline-flex min-h-11 cursor-pointer items-center border-b border-black/25 pb-1 text-[10px] uppercase tracking-[0.18em] text-black/60 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
               >
                 Close
               </button>
@@ -321,14 +364,14 @@ export default function SmartCollections() {
 
             {selected.albumNames.length > 0 ? (
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-black/60">
-                <span className="text-[10px] uppercase tracking-[0.18em] text-black/40">
+                <span className="text-[10px] uppercase tracking-[0.18em] text-black/60">
                   Albums
                 </span>
                 {selected.albumNames.map((name) => (
                   <Link
                     key={name}
                     to={`/singleAlbum?album=${encodeURIComponent(name)}`}
-                    className="inline-flex min-h-11 items-center border-b border-black/20 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
+                    className="inline-flex min-h-11 items-center border-b border-black/20 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
                   >
                     {name}
                   </Link>
@@ -369,7 +412,7 @@ export default function SmartCollections() {
             </div>
 
             {selected.photos.length > selectedPhotos.length ? (
-              <p className="mt-3 text-xs leading-5 text-black/55">
+              <p className="mt-3 text-xs leading-5 text-black/60">
                 Showing the first {selectedPhotos.length} of {selected.photos.length}. Open an album
                 to see the rest.
               </p>
@@ -377,14 +420,14 @@ export default function SmartCollections() {
 
             {selected.relatedAlbums.length > 0 ? (
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-black/10 pt-3 text-xs text-black/60">
-                <span className="text-[10px] uppercase tracking-[0.18em] text-black/40">
+                <span className="text-[10px] uppercase tracking-[0.18em] text-black/60">
                   Also nearby
                 </span>
                 {selected.relatedAlbums.map((album) => (
                   <Link
                     key={album.id}
                     to={`/singleAlbum?album=${encodeURIComponent(album.name)}`}
-                    className="inline-flex min-h-11 items-center border-b border-black/20 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-0"
+                    className="inline-flex min-h-11 items-center border-b border-black/20 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
                   >
                     {album.name}
                   </Link>

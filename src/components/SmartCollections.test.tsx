@@ -71,7 +71,7 @@ function collection(overrides: Partial<SmartCollection> = {}): SmartCollection {
     id: 'similar:seed',
     kind: 'similar',
     title: 'Harbour Lights',
-    reason: 'Nearest neighbours in the saved similarity index.',
+    reason: 'Frames that sit closest in the visual index.',
     score: 5,
     photos,
     cover: photos[0],
@@ -150,10 +150,10 @@ describe('SmartCollections', () => {
     renderSection();
 
     expect(screen.getByRole('heading', { name: /What the archive already knows/i })).toBeVisible();
-    expect(screen.getByText(/Advisory only/i)).toBeVisible();
+    expect(screen.getByText(/Grouped from the archive's own tags/i)).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Harbour Lights' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Donegal, June 2023' })).toBeVisible();
-    expect(screen.getByText('Suggestions, not albums')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Saved tags' })).toBeVisible();
   });
 
   it('filters by collection kind', () => {
@@ -169,7 +169,7 @@ describe('SmartCollections', () => {
   it('opens a collection inline with its photos, albums and related albums', () => {
     renderSection();
 
-    fireEvent.click(screen.getByRole('button', { name: 'View Harbour Lights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Harbour Lights' }));
 
     const region = screen.getByRole('region', { name: 'Harbour Lights photographs' });
     expect(within(region).getByText('Coast')).toBeInTheDocument();
@@ -182,9 +182,22 @@ describe('SmartCollections', () => {
     expect(within(region).getAllByRole('button', { name: /Open .* caption/ })).toHaveLength(4);
   });
 
+  it('moves focus into the panel and back to the card on close', () => {
+    renderSection();
+    const toggle = screen.getByRole('button', { name: 'Harbour Lights' });
+    toggle.focus();
+
+    fireEvent.click(toggle);
+    const region = screen.getByRole('region', { name: 'Harbour Lights photographs' });
+    expect(document.activeElement).toBe(region);
+
+    fireEvent.click(within(region).getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it('opens a photo in the lightbox and advances inside the collection', () => {
     renderSection();
-    fireEvent.click(screen.getByRole('button', { name: 'View Harbour Lights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Harbour Lights' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Open a caption' }));
 
@@ -207,6 +220,7 @@ describe('SmartCollections', () => {
     hookState.hiddenCount = 2;
     renderSection();
 
+    expect(screen.getByRole('status')).toHaveTextContent('2 suggestions hidden');
     fireEvent.click(screen.getByRole('button', { name: 'Restore hidden (2)' }));
 
     expect(hookState.restoreHidden).toHaveBeenCalled();

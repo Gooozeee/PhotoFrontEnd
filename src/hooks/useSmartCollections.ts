@@ -67,19 +67,28 @@ function writeHiddenCollectionIds(ids: string[]) {
  * degraded API multiplies load across 16 albums and 6 seeds. One bounded
  * attempt per request, and a failure simply leaves that album or seed out.
  */
-async function fetchPublicJson<T>(url: string): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`Request failed with ${response.status}`);
-    return response.json() as Promise<T>;
-  } finally {
-    clearTimeout(timer);
+async function fetchPublicJson<T>(url: string, attempts = 1): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+      return response.json() as Promise<T>;
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 >= attempts || !isServerOrNetworkError(error)) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  throw lastError;
 }
 
 function isServerOrNetworkError(error: unknown): boolean {
@@ -158,7 +167,10 @@ export function pickSimilaritySeeds(photos: GalleryPhoto[]): GalleryPhoto[] {
 }
 
 async function loadSmartCollections(): Promise<SmartCollection[]> {
-  const albums = await fetchPublicJson<GalleryAlbum[]>(`${API_BASE}/api/albums/published`);
+  // The one shared call gets a single retry for a cold API; the per-album and
+  // per-seed reads stay single-shot so a degraded backend cannot cause a storm.
+  const albums = await fetchPublicJson<GalleryAlbum[]>(`${API_BASE}/api/albums/published`, 2);
+  const albumNameById = new Map(albums.map((album) => [album.id, album.name]));
   const selectedAlbums = [...albums]
     .sort((a, b) => b.photosCount - a.photosCount || a.name.localeCompare(b.name))
     .slice(0, MAX_ALBUMS);
@@ -181,7 +193,18 @@ async function loadSmartCollections(): Promise<SmartCollection[]> {
     if (result.status !== 'fulfilled') return;
     // Album membership is the publication gate. `/similar` can return a photo
     // with `AlbumId = NULL`, which is not published anywhere; never surface it.
-    const neighbours = result.value.filter((photo) => photo.albumId != null);
+    // The neighbour query also skips the Album navigation, so fill the display
+    // name from the published album list when the DTO carries null.
+    const neighbours = result.value
+      .filter((photo) => photo.albumId != null)
+      .map((photo) =>
+        photo.albumName
+          ? photo
+          : {
+              ...photo,
+              albumName: albumNameById.get(photo.albumId as string) ?? null,
+            },
+      );
     if (neighbours.length === 0) return;
     neighbourPhotos.push(...neighbours);
     similarityGroups.push({
@@ -248,23 +271,28 @@ export function useSmartCollections({
     };
   }, [enabled, loaded]);
 
+  useEffect(() => {
+    writeHiddenCollectionIds(hiddenIds);
+  }, [hiddenIds]);
+
   const hide = useCallback((id: string) => {
     setHiddenIds((current) => {
       if (current.includes(id)) return current;
-      const next = [...current, id];
-      writeHiddenCollectionIds(next);
-      return next;
+      return [...current, id].slice(0, MAX_HIDDEN_IDS);
     });
   }, []);
 
   const restoreHidden = useCallback(() => {
-    writeHiddenCollectionIds([]);
     setHiddenIds([]);
   }, []);
 
   const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
   const collections = useMemo(
     () => allCollections.filter((collection) => !hiddenSet.has(collection.id)),
+    [allCollections, hiddenSet],
+  );
+  const hiddenCount = useMemo(
+    () => allCollections.filter((collection) => hiddenSet.has(collection.id)).length,
     [allCollections, hiddenSet],
   );
   // A cache hit seeds the state on mount, so "loading" is derived from what is
@@ -275,7 +303,7 @@ export function useSmartCollections({
     collections,
     loading,
     error,
-    hiddenCount: hiddenIds.length,
+    hiddenCount,
     hide,
     restoreHidden,
   };

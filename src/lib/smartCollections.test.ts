@@ -61,6 +61,15 @@ describe('smartCollections vectors', () => {
   it('normalizes tag whitespace and case', () => {
     expect(normalizeTag('  Golden   Hour ')).toBe('golden hour');
   });
+
+  it('drops stop words from captions', () => {
+    const vector = buildPhotoVector(photo('a', { caption: 'The lighthouse and the sea' }));
+
+    expect(vector.has('the')).toBe(false);
+    expect(vector.has('and')).toBe(false);
+    expect(vector.has('lighthouse')).toBe(true);
+    expect(vector.has('sea')).toBe(true);
+  });
 });
 
 describe('buildSmartCollections', () => {
@@ -189,7 +198,7 @@ describe('buildSmartCollections', () => {
     expect(similar?.id).toBe('similar:s0');
     expect(similar?.photos).toHaveLength(5);
     expect(similar?.title).toBe('Harbour');
-    expect(similar?.reason).toContain('saved similarity index');
+    expect(similar?.reason).toContain('visual index');
     expect(similar?.cover.id).toBe('s0');
   });
 
@@ -287,7 +296,7 @@ describe('buildSmartCollections', () => {
       photo('f', {
         albumId: 'a3',
         albumName: 'Desert',
-        takenAt: '2024-01-01T10:00:00.000Z',
+        takenAt: '2023-06-15T10:00:00.000Z',
         tags: ['sand'],
       }),
     ];
@@ -299,6 +308,37 @@ describe('buildSmartCollections', () => {
     const time = collections.find((collection) => collection.kind === 'time');
 
     expect(time?.relatedAlbums.map((item) => item.name)).toEqual(['Inland']);
+  });
+
+  it('keeps a time collection id when a photo is added later', () => {
+    const photos = Array.from({ length: 4 }, (_, index) =>
+      photo(`p${index}`, { takenAt: `2023-06-0${index + 1}T10:00:00.000Z` }),
+    );
+
+    const first = buildSmartCollections({
+      albums: [album('album-1', 'Coast')],
+      photos,
+    }).find((collection) => collection.kind === 'time');
+    const second = buildSmartCollections({
+      albums: [album('album-1', 'Coast')],
+      photos: [...photos, photo('p4', { takenAt: '2023-06-05T10:00:00.000Z' })],
+    }).find((collection) => collection.kind === 'time');
+
+    expect(first?.id).toBeDefined();
+    expect(second?.id).toBe(first?.id);
+  });
+
+  it('ignores impossible camera dates', () => {
+    const photos = Array.from({ length: 4 }, (_, index) =>
+      photo(`p${index}`, { takenAt: `2035-06-0${index + 1}T10:00:00.000Z` }),
+    );
+
+    const collections = buildSmartCollections({
+      albums: [album('album-1', 'Coast')],
+      photos,
+    });
+
+    expect(collections.some((collection) => collection.kind === 'time')).toBe(false);
   });
 
   it('is deterministic for the same input', () => {
