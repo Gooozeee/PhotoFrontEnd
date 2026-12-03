@@ -31,7 +31,7 @@ matters for the shipped site is *Transfer on shipped main vs this branch*.
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 49 files, 385 tests; 88.52 lines / 80.46 branches |
+| `npm run test:cov` | 0 | 50 files, 403 tests; 88.71 lines / 80.79 branches |
 | `npm run build` | 0 | 1.95 s; one existing chunk-size warning |
 
 The two lint warnings are the baselined TD-40 findings (`useImageGallery.ts` and
@@ -121,7 +121,7 @@ the part this repo can prove.
 
 ## Coverage
 
-This branch: 88.52 lines / 80.46 branches, 385 tests in 49 files. The branch adds
+This branch (after merging current main): 88.71 lines / 80.79 branches, 403 tests in 50 files. The branch adds
 coverage for the failed-original fallback, album navigation staying on the original, the
 thumbnail candidate in BestShots, the portrait cover descriptors and the URL-helper
 rejection cases. No threshold changed.
