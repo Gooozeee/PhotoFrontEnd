@@ -196,7 +196,7 @@ async function loadSmartCollections(): Promise<SmartCollection[]> {
     // The neighbour query also skips the Album navigation, so fill the display
     // name from the published album list when the DTO carries null.
     const neighbours = result.value
-      .filter((photo) => photo.albumId != null)
+      .filter((photo) => photo.albumId != null && albumNameById.has(photo.albumId))
       .map((photo) =>
         photo.albumName
           ? photo
