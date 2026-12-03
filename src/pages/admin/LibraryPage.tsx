@@ -28,6 +28,7 @@ import {
   type AlbumTreeNode,
 } from '../../utils/buildAlbumTree';
 import {
+  applyAlbumPhotoMove,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -56,6 +57,9 @@ type UploadProgressState = {
 function pathKey(path: string[]) {
   return path.join('/');
 }
+
+const moveToNoAlbumValue = 'no-album';
+const albumOptionPrefix = 'album:';
 
 export default function LibraryPage() {
   const location = useLocation();
@@ -246,18 +250,52 @@ export default function LibraryPage() {
         targetAlbum = created;
         setAlbums((current) => [...current, created]);
       }
+
       for (const id of ids) {
         const photo = photos.find((item) => item.id === id);
         if (!photo) continue;
         const updated = await updatePhoto(id, buildPhotoPayload(photo, targetAlbum?.id ?? null));
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+        setAlbums((current) =>
+          applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
+        );
       }
+
       setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
       commitSelection([], '', null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
     } finally {
+      // Release the controls before the reconciliation: the moves are already persisted,
+      // and a stalled albums fetch must not block a retry or Refresh.
       setSaving(false);
+
+      // The server owns the album covers and the authoritative counts. Reconcile even
+      // after a partial failure, so a retry or rename cannot persist a guessed cover.
+      // Only the fields the move can affect are replaced, so a concurrent rename or
+      // publish is not reverted by this snapshot.
+      try {
+        const serverAlbums = await loadAlbums();
+        const serverById = new Map(serverAlbums.map((album) => [album.id, album]));
+        setAlbums((current) => {
+          const merged = current.map((album) => {
+            const server = serverById.get(album.id);
+            return server
+              ? {
+                  ...album,
+                  photosCount: server.photosCount,
+                  coverPhotoId: server.coverPhotoId,
+                  coverPhotoUrl: server.coverPhotoUrl,
+                  coverThumbnailUrl: server.coverThumbnailUrl,
+                }
+              : album;
+          });
+          const knownIds = new Set(current.map((album) => album.id));
+          return [...merged, ...serverAlbums.filter((album) => !knownIds.has(album.id))];
+        });
+      } catch {
+        // The optimistic counts stay; a later refresh repairs the covers.
+      }
     }
   }
 
@@ -558,14 +596,17 @@ export default function LibraryPage() {
     const photo = photos.find((item) => item.id === state.photoId);
     if (!photo) return [];
 
+    const targetIds = selectedPhotoIds.includes(photo.id) ? selectedPhotoIds : [photo.id];
+    const moveLabel = targetIds.length > 1 ? `Move ${targetIds.length} photos to` : 'Move to';
+
     if (state.moveMode) {
       const folderItems = flattenTree(tree).map((node) => ({
-        label: `Move to ${node.path.join(' / ')}`,
-        onClick: () => void movePhotosToPath(node.path, [photo.id]),
+        label: `${moveLabel} ${node.path.join(' / ')}`,
+        onClick: () => void movePhotosToPath(node.path, targetIds),
       }));
       return [
         { label: '← Back', onClick: () => setContextMenu({ ...state, moveMode: false }) },
-        { label: 'Move to No album', onClick: () => void movePhotosToPath([], [photo.id]) },
+        { label: `${moveLabel} No album`, onClick: () => void movePhotosToPath([], targetIds) },
         ...folderItems,
       ];
     }
@@ -573,7 +614,10 @@ export default function LibraryPage() {
     const items: ContextMenuItem[] = [
       { label: 'Open', onClick: () => setEditorPhoto(photo) },
       { label: 'Edit metadata', onClick: () => setEditorPhoto(photo) },
-      { label: 'Move to folder…', onClick: () => setContextMenu({ ...state, moveMode: true }) },
+      {
+        label: `${moveLabel} folder…`,
+        onClick: () => setContextMenu({ ...state, moveMode: true }),
+      },
     ];
     if (currentAlbum) {
       items.push({ label: 'Set as cover', onClick: () => void setCoverPhoto(photo) });
@@ -587,7 +631,7 @@ export default function LibraryPage() {
   return (
     <AdminShell
       title="Library"
-      subtitle="Albums are folders. Drag photos onto a folder to move them, right-click for actions, and drop files anywhere to upload."
+      subtitle="Albums are folders. Drag photos onto a folder or use Move selected to move them, right-click for actions, and drop files anywhere to upload."
       active="library"
       stats={{
         albums: albums.length,
@@ -595,13 +639,18 @@ export default function LibraryPage() {
         published: albums.filter((a) => a.isPublished).length,
       }}
     >
-      {(message || error) && (
-        <div
-          className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
-        >
-          {error ?? message}
-        </div>
-      )}
+      <div
+        role={error ? 'alert' : 'status'}
+        aria-live={error ? 'assertive' : 'polite'}
+        aria-atomic="true"
+        className={
+          message || error
+            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
+            : 'sr-only'
+        }
+      >
+        {error ?? message}
+      </div>
 
       {uploadProgress ? (
         <UploadProgressBanner
@@ -770,6 +819,41 @@ export default function LibraryPage() {
             >
               Clear
             </button>
+            <select
+              aria-label="Move selected photos to album"
+              value=""
+              disabled={selectedPhotos.length === 0 || saving}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (!value) return;
+                if (value === moveToNoAlbumValue) {
+                  void movePhotosToPath(
+                    [],
+                    selectedPhotos.map((photo) => photo.id),
+                  );
+                  return;
+                }
+                if (!value.startsWith(albumOptionPrefix)) return;
+                void movePhotosToPath(
+                  value.slice(albumOptionPrefix.length).split('/'),
+                  selectedPhotos.map((photo) => photo.id),
+                );
+              }}
+              className="px-3 py-2 rounded-xl border border-white/10 bg-black/30 text-sm disabled:opacity-50"
+            >
+              <option value="" disabled>
+                Move selected...
+              </option>
+              <option value={moveToNoAlbumValue}>No album</option>
+              {flattenTree(tree).map((node) => (
+                <option
+                  key={pathKey(node.path)}
+                  value={`${albumOptionPrefix}${pathKey(node.path)}`}
+                >
+                  {node.path.join(' / ')}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               className="px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-100 text-sm disabled:opacity-50"

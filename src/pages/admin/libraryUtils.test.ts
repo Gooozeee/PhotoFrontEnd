@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildAlbumTree, findAlbumById, type AlbumTreeNode } from '../../utils/buildAlbumTree';
 import {
+  applyAlbumPhotoMove,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -84,6 +85,56 @@ describe('libraryUtils drag payload', () => {
 
   it('keeps the current album by default', () => {
     expect(buildPhotoPayload(photo).albumId).toBe('a1');
+  });
+});
+
+describe('applyAlbumPhotoMove', () => {
+  it('moves the count and the empty cover to the destination album', () => {
+    const albums = [
+      { ...album('a1', 'Travel'), photosCount: 2, coverPhotoId: 'p2' },
+      { ...album('a2', 'Cities'), photosCount: 1 },
+    ];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
+
+    expect(result[0]).toMatchObject({ photosCount: 1, coverPhotoId: 'p2' });
+    expect(result[1]).toMatchObject({ photosCount: 2, coverPhotoId: 'p1' });
+  });
+
+  it('clears the previous cover when the cover photo moves out', () => {
+    const albums = [
+      { ...album('a1', 'Travel'), photosCount: 1, coverPhotoId: 'p1' },
+      { ...album('a2', 'Cities'), photosCount: 0, coverPhotoId: 'p9' },
+    ];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
+
+    expect(result[0]).toMatchObject({ photosCount: 0, coverPhotoId: null });
+    expect(result[1]).toMatchObject({ photosCount: 1, coverPhotoId: 'p9' });
+  });
+
+  it('keeps the count when the photo is already in the album', () => {
+    const albums = [{ ...album('a1', 'Travel'), photosCount: 1 }];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a1', 'p1');
+
+    expect(result[0]).toMatchObject({ photosCount: 1, coverPhotoId: 'p1' });
+  });
+
+  it('keeps an existing cover when the photo is already in the album', () => {
+    const albums = [{ ...album('a1', 'Travel'), photosCount: 2, coverPhotoId: 'p9' }];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a1', 'p1');
+
+    expect(result[0]).toMatchObject({ photosCount: 2, coverPhotoId: 'p9' });
+  });
+
+  it('leaves unrelated albums untouched', () => {
+    const albums = [album('a1', 'Travel'), album('a2', 'Cities'), album('a3', 'Birds')];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
+
+    expect(result[2]).toBe(albums[2]);
   });
 });
 
