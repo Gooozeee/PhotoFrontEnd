@@ -12,7 +12,7 @@
 | `npm run format:check` | 0 | all matched files use Prettier style |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 291 tests; 86.01 lines / 78.37 branches |
+| `npm run test:cov` | 0 | 45 files, 291 tests; 85.95 lines / 78.32 branches |
 | `npm run build` | 0 | 2.08 s; one existing chunk-size warning |
 
 The three lint warnings are the baselined TD-40 findings; none is in the changed admin
@@ -35,8 +35,10 @@ files.
 - `LibraryPage › treats an album named like the no-album sentinel as an album` proves the
   toolbar value namespace cannot collide with a real album name.
 - `LibraryPage › keeps the moves that succeeded when a later bulk move fails` asserts the
-  first photo is in the target album, the second stays in the source, the reconciled
-  album count is 1, and the error is in the `alert` region.
+  first photo is in the target album, the second stays in the source, the error is in the
+  `alert` region, and the tile shows the server-only cover thumbnail (`photo-9`), which the
+  optimistic path cannot produce. The move controls are released before the reconciliation
+  fetch, so a stalled albums request cannot block a retry.
 - `libraryUtils › applyAlbumPhotoMove` covers a normal move, a cover photo moving out, a
   photo already in the album with and without a cover, and unrelated albums.
 - The existing `PhotosPage › updates album counts immediately after a bulk move` still
@@ -51,7 +53,7 @@ files.
    `photosCount` changes in the same render.
 4. After the batch (including after a partial failure) one `loadAlbums()` reconciles the
    server-owned covers and counts, replacing only those fields so a concurrent rename or
-   publish is not reverted. The tile renders the moved photo's cover thumbnail, and a
+   publish is not reverted; the controls are enabled before that fetch starts. The tile renders the moved photo's cover thumbnail, and a
    source cover the server reassigned is corrected. No manual Refresh is needed. A failed
    reconciliation keeps the optimistic counts.
 

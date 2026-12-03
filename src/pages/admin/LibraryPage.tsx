@@ -266,6 +266,10 @@ export default function LibraryPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
     } finally {
+      // Release the controls before the reconciliation: the moves are already persisted,
+      // and a stalled albums fetch must not block a retry or Refresh.
+      setSaving(false);
+
       // The server owns the album covers and the authoritative counts. Reconcile even
       // after a partial failure, so a retry or rename cannot persist a guessed cover.
       // Only the fields the move can affect are replaced, so a concurrent rename or
@@ -292,7 +296,6 @@ export default function LibraryPage() {
       } catch {
         // The optimistic counts stay; a later refresh repairs the covers.
       }
-      setSaving(false);
     }
   }
 
@@ -823,10 +826,16 @@ export default function LibraryPage() {
               onChange={(event) => {
                 const value = event.target.value;
                 if (!value) return;
+                if (value === moveToNoAlbumValue) {
+                  void movePhotosToPath(
+                    [],
+                    selectedPhotos.map((photo) => photo.id),
+                  );
+                  return;
+                }
+                if (!value.startsWith(albumOptionPrefix)) return;
                 void movePhotosToPath(
-                  value === moveToNoAlbumValue
-                    ? []
-                    : value.slice(albumOptionPrefix.length).split('/'),
+                  value.slice(albumOptionPrefix.length).split('/'),
                   selectedPhotos.map((photo) => photo.id),
                 );
               }}

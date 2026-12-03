@@ -398,7 +398,7 @@ describe('LibraryPage', () => {
     loadAlbumsMock.mockReset();
     loadAlbumsMock
       .mockResolvedValueOnce(withCitiesCover(0, null))
-      .mockResolvedValueOnce(withCitiesCover(1, 'photo-2'));
+      .mockResolvedValueOnce(withCitiesCover(1, 'photo-9'));
     updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => {
       if (id === 'photo-3') {
         throw new Error('move failed for loose-two.jpg');
@@ -422,7 +422,13 @@ describe('LibraryPage', () => {
 
     expect(await screen.findByText('move failed for loose-two.jpg')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('move failed for loose-two.jpg');
-    expect(within(getFolderTile('Cities')).getByText(/1 photo/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(getFolderTile('Cities')).getByText(/1 photo/)).toBeInTheDocument();
+      expect(getFolderTile('Cities').querySelector('img')).toHaveAttribute(
+        'src',
+        '/covers/new-thumb.jpg',
+      );
+    });
     expect(screen.queryByRole('button', { name: /loose\.jpg/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /loose-two\.jpg/ })).toBeInTheDocument();
   });
