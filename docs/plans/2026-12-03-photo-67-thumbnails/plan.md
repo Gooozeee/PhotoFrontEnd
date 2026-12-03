@@ -53,7 +53,8 @@ Proof: `npx vitest run src/utils/getPreviewImageUrl.test.ts`.
 `ImageModal` derives the preview from the original URL, shows it first, and adds an
 `Original` / `Preview` control in the top bar. Similar-photo swaps reset to the preview;
 the preview stays painted while the original decodes and a failed original falls back to
-it. The image fills the same frame as before, so the toggle does not resize the photo.
+it. The image box is capped at 900 px, so the toggle does not resize the photo and the
+preview never upscales beyond 1.125×.
 
 The home `SeriesViewer` is deliberately left on `full.webp`: its 1430 px frame at 1440
 would upscale an 800 px preview 1.7×. The ticket's lightbox is the `ImageModal`; a future
