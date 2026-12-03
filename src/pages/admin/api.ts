@@ -12,6 +12,39 @@ import type {
 
 const API_BASE = resolveApiBaseUrl();
 
+/** A limiter window longer than this is surfaced instead of waited out. */
+const MAX_AUTO_RATE_LIMIT_RETRY_SECONDS = 30;
+/** The message never promises a wait longer than a day. */
+const MAX_DISPLAYED_RETRY_AFTER_SECONDS = 86_400;
+
+export class UploadError extends Error {
+  readonly retryAfterSeconds: number | null;
+
+  constructor(message: string, retryAfterSeconds: number | null = null) {
+    super(message);
+    this.name = 'UploadError';
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+function parseRetryAfter(value: string | null): number | null {
+  if (!value) {
+    return null;
+  }
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.ceil(seconds);
+  }
+
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) {
+    return null;
+  }
+
+  return Math.max(0, Math.ceil((timestamp - Date.now()) / 1000));
+}
+
 const METADATA_QUEUE_STATES: MetadataQueueItem['state'][] = [
   'Pending',
   'Processing',
@@ -184,66 +217,100 @@ export function uploadPhotoWithProgress(
 ): Promise<AdminPhoto> {
   return new Promise((resolve, reject) => {
     const { redirectOnAuthFailure = true } = options;
-    const token = getAccessToken();
-
-    const xhr = new XMLHttpRequest();
     // A request that never settles would hold one of the upload slots forever.
     // Scale with size so a large photo on a slow link is not cut off: assume at
     // least 50 KB/s, with a two-minute floor.
     const file = formData.get('file');
     const fileSizeBytes = file instanceof File ? file.size : 0;
-    xhr.timeout = Math.max(120_000, Math.ceil(fileSizeBytes / 50));
-    xhr.open('POST', `${API_BASE}/api/photos/upload`);
-    xhr.setRequestHeader('Accept', 'application/json');
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    const timeoutMs = Math.max(120_000, Math.ceil(fileSizeBytes / 50));
+
+    function send(rateLimitRetries: number) {
+      const xhr = new XMLHttpRequest();
+      // Read the token per attempt: an automatic retry can run up to 30 s after
+      // the first call, and Supabase may have refreshed it by then.
+      const token = getAccessToken();
+      xhr.timeout = timeoutMs;
+      xhr.open('POST', `${API_BASE}/api/photos/upload`);
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      });
+
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const text = xhr.responseText;
+          try {
+            resolve(text ? (JSON.parse(text) as AdminPhoto) : (undefined as unknown as AdminPhoto));
+          } catch {
+            reject(new Error('Upload failed'));
+          }
+          return;
+        }
+
+        if (xhr.status === 401) {
+          const error = new Error('Admin session missing or expired. Sign in again.');
+          void signOutOnce();
+          if (redirectOnAuthFailure) {
+            redirectToHomeWithMessage(getAdminRedirectMessage(error));
+          }
+          reject(error);
+          return;
+        }
+
+        if (xhr.status === 403) {
+          const error = new Error('Admin access denied for this account.');
+          void signOutOnce();
+          if (redirectOnAuthFailure) {
+            redirectToHomeWithMessage(getAdminRedirectMessage(error));
+          }
+          reject(error);
+          return;
+        }
+
+        if (xhr.status === 429) {
+          // `Retry-After` is not CORS-safelisted, so cross-origin builds only
+          // see it when the backend exposes it. Never invent a wait: retrying
+          // early would hit the same limiter again.
+          const retryAfter = parseRetryAfter(xhr.getResponseHeader('Retry-After'));
+
+          // A short limiter window is worth waiting out inside the same slot:
+          // the slot stays occupied, so the retry does not add more pressure.
+          if (
+            retryAfter !== null &&
+            retryAfter <= MAX_AUTO_RATE_LIMIT_RETRY_SECONDS &&
+            rateLimitRetries < 1
+          ) {
+            window.setTimeout(() => send(rateLimitRetries + 1), retryAfter * 1000);
+            return;
+          }
+
+          const displayedRetryAfter =
+            retryAfter === null ? null : Math.min(retryAfter, MAX_DISPLAYED_RETRY_AFTER_SECONDS);
+          const hint =
+            displayedRetryAfter === null
+              ? 'Try again shortly.'
+              : `Try again in ${displayedRetryAfter}s.`;
+          reject(new UploadError(`Too many uploads at once. ${hint}`, displayedRetryAfter));
+          return;
+        }
+
+        reject(new Error(`Upload failed (${xhr.status}). Retry the file below.`));
+      });
+
+      xhr.addEventListener('error', () => reject(new Error('Upload failed')));
+      xhr.addEventListener('abort', () => reject(new Error('Upload aborted')));
+      xhr.addEventListener('timeout', () => reject(new Error('Upload timed out')));
+
+      xhr.send(formData);
     }
 
-    xhr.upload.addEventListener('progress', (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
-      }
-    });
-
-    xhr.addEventListener('load', () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        const text = xhr.responseText;
-        try {
-          resolve(text ? (JSON.parse(text) as AdminPhoto) : (undefined as unknown as AdminPhoto));
-        } catch {
-          reject(new Error('Upload failed'));
-        }
-        return;
-      }
-
-      if (xhr.status === 401) {
-        const error = new Error('Admin session missing or expired. Sign in again.');
-        void signOutOnce();
-        if (redirectOnAuthFailure) {
-          redirectToHomeWithMessage(getAdminRedirectMessage(error));
-        }
-        reject(error);
-        return;
-      }
-
-      if (xhr.status === 403) {
-        const error = new Error('Admin access denied for this account.');
-        void signOutOnce();
-        if (redirectOnAuthFailure) {
-          redirectToHomeWithMessage(getAdminRedirectMessage(error));
-        }
-        reject(error);
-        return;
-      }
-
-      reject(new Error(`Upload failed (${xhr.status}). Retry the file below.`));
-    });
-
-    xhr.addEventListener('error', () => reject(new Error('Upload failed')));
-    xhr.addEventListener('abort', () => reject(new Error('Upload aborted')));
-    xhr.addEventListener('timeout', () => reject(new Error('Upload timed out')));
-
-    xhr.send(formData);
+    send(0);
   });
 }
 

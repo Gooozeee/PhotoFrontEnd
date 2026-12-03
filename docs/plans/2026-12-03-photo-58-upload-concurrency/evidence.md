@@ -145,3 +145,107 @@ file → queue a 61-character filename at 390 and 320 px. Screenshots saved and 
 `photo58-sticky-1440.png`. After the rebase the same output was recaptured: sticky top
 96 px, `scrollWidth === innerWidth` at 390, no contrast finding below 4.5:1.
 
+
+## Follow-up slice — Library window, batch guard and 429
+
+**Branch:** `feat/photo-58-library-upload-window` · **Base:** `origin/main 0471013` (PR #91).
+PR #90 already carries the `/admin/upload` window; this slice closes the two upload surfaces
+on one definition.
+
+### Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run format:check` | 0 | all files formatted |
+| `npm run typecheck` | 0 | no output |
+| `npm run lint` | 0 | 0 errors / 2 warnings (the TD-40 baseline, ceiling 3) |
+| `npm run test:cov` | 0 | 50 files, 390 tests; **88.59 lines / 80.66 branches** |
+| `npm run build` | 0 | built in 1.92 s; one existing chunk-size warning |
+
+Baseline on the card was 88.40 / 80.34 at 372 tests; this branch raises both.
+
+### Scheduler throughput, before and after
+
+Method: real timers, the committed `runWithConcurrency` helper over nine items, each worker
+waits 250 ms. Limit 1 reproduces the old Library `for` loop; limit 3 is this branch. Three
+runs per policy, same process.
+
+| Policy | Runs | Median |
+|---|---|---|
+| One at a time (limit 1, old Library loop) | 2,254 / 2,253 / 2,252 ms | **2,253 ms** |
+| Window of 3 (this branch) | 751 / 751 / 750 ms | **751 ms** |
+
+**3.00×** for the same nine-file batch, within 0.1 % of the 750 ms floor. This is the same
+scheduler measurement method as the `/admin/upload` table above; it isolates the window, not
+the network. `/admin/upload` and the Library now call the same helper, so the two surfaces
+cannot drift.
+
+### Tests added
+
+- `uploadConcurrency.test.ts` — count cap, byte cap, accepted batch, window/refill/peak,
+  zero window and empty batch (6 tests).
+- `LibraryPage.test.tsx` — two files start together and the banner is aggregate and
+  monotonic (55 % stays 55 % when a file re-reports 30 %); a single file keeps its own
+  name/percent and does not move backwards; five files start three, refill to four and
+  five, and the aggregate percent does not fall; a second drop during a batch is refused;
+  five files with the first rejected still start all five, report one failure and enqueue
+  metadata; a batch over the count cap is refused before any request.
+- `UploadPage.test.tsx` — a batch over the count cap is refused before queueing; files
+  already in the queue count toward the cap; a retried file that reports 30 % after 100 %
+  leaves the batch bar at 99 %.
+- `api.test.ts` — a 45 s `Retry-After` surfaces as `UploadError` with the wait; a 2 s wait is
+  retried once; a second 429 is not retried again; an unreadable header surfaces
+  "Try again shortly" without retrying; an HTTP-date further than the 30 s window is
+  surfaced.
+
+Negative proofs: with `MAX_CONCURRENT_UPLOADS` set to `1`, the Library window test fails
+(`expected "spy" to be called 3 times, but got 1 times`, exit 1). Ignoring in-flight progress
+in `getOverallPercent`, or dropping the per-file `Math.max`, fails the aggregate test (0 %
+or 43 % instead of 55 %). Removing the per-file `catch` makes the five-file failure test
+report four failures instead of one. All restored, the suite passes.
+
+### Review fixes
+
+- **Code review (CHANGES REQUESTED → resolved):** the two-file failure test was vacuous
+  (both requests were already in flight, so removing the per-file `catch` kept it green);
+  it is now a five-file batch where the failed slot must refill and exactly one failure is
+  reported. The aggregate maths and the per-file monotonic clamp now have assertions that
+  fail under the mutations above. The `/admin/upload` retry progress regression is fixed by
+  `Math.max(entry.progress, percent)`, and its queue guard now counts files already queued.
+- **Security review (PASS WITH FOLLOW-UPS → P2 fixed):** `Retry-After` is not a
+  CORS-safelisted response header, so a cross-origin build cannot read it unless the backend
+  exposes it. The client no longer invents a 2 s wait: with no readable header it surfaces
+  "Too many uploads at once. Try again shortly." and does not retry. The token is read per
+  attempt so a refresh during the wait is picked up, and a second batch cannot start while
+  one is in flight. Backend exposure of `Retry-After` and a 25 MB per-file guard remain
+  follow-ups (below).
+
+
+### Behaviour added
+
+- **Batch guard:** a drop or queue over 200 files or 2 GiB is refused up front with a clear
+  message, so an accidental folder drop cannot exhaust the tab. `/admin/upload` counts files
+  already in its queue, not just the new drop.
+- **429:** `Retry-After` is parsed as seconds or an HTTP date. A visible window up to 30 s is
+  waited out and retried once inside the same upload slot (the slot stays occupied, so the
+  retry does not add pressure). A longer window is surfaced as "Too many uploads at once.
+  Try again in Ns." A header the browser cannot read (cross-origin without
+  `Access-Control-Expose-Headers`) surfaces "Try again shortly." and is not retried, rather
+  than guessing a shorter wait and hitting the limiter again.
+- **Library progress:** completed/total plus one monotonic overall percentage built from
+  settled files and each in-flight file's capped progress. A single-file batch still shows
+  its filename and per-file percentage. A second batch cannot start while one is running, so
+  the banner and the beforeunload warning keep one owner.
+
+No backend, schema or deployment change: variants already upload in parallel, metadata is
+already enqueued behind the hourly throttled drainer, and CI remains GitHub-hosted.
+
+### Follow-ups (not blocking)
+
+- **PersonalBackEnd:** expose `Retry-After` (`Access-Control-Expose-Headers`) in
+  `CorsMiddleware` so the browser can read the real wait cross-origin. Until then the
+  frontend surfaces "Try again shortly." without retrying.
+- **Frontend:** a per-file 25 MB guard matching `MultipartFormParser.MaxBodySize`; the server
+  already rejects larger files with 413, but the client still spends time uploading them.
+- **Upload idempotency:** a timeout or abort after the server committed can leave an orphan
+  photo on a manual retry (pre-existing; the 429 auto-retry is pre-write and safe).
