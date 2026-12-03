@@ -65,6 +65,16 @@
 }
 
 @layer utilities {
+  /* PHOTO-56: skip layout and paint for album tiles outside the viewport. The
+     tile reserves its height from the photo's aspect ratio, so the columns do
+     not rebalance when a frame is skipped. */
+  .album-tile-frame {
+    content-visibility: auto;
+    /* The aspect-ratio frames carry their own height; this fallback keeps the
+       no-dimensions tiles from collapsing to 0 px while they are offscreen. */
+    contain-intrinsic-size: auto 320px;
+  }
+
   ::-webkit-scrollbar {
     @apply w-2;
   }

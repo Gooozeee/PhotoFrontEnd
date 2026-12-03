@@ -10,6 +10,8 @@ interface Props {
   originalImageUrl?: string;
   imageDescription?: string | null;
   imageTags?: string[];
+  imageWidth?: number;
+  imageHeight?: number;
   albumName?: string;
   imageIndex?: number;
   totalImages?: number;
@@ -25,6 +27,8 @@ const SingleAlbumImage = ({
   originalImageUrl,
   imageDescription,
   imageTags,
+  imageWidth,
+  imageHeight,
   albumName,
   imageIndex,
   totalImages,
@@ -82,6 +86,18 @@ const SingleAlbumImage = ({
     ? 'absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4'
     : `absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent rounded flex flex-col items-center justify-end pb-6 px-4 transition-all duration-300 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`;
 
+  const hasIntrinsicSize =
+    typeof imageWidth === 'number' &&
+    typeof imageHeight === 'number' &&
+    imageWidth > 0 &&
+    imageHeight > 0;
+  const frameStyle = hasIntrinsicSize
+    ? { aspectRatio: `${imageWidth} / ${imageHeight}` }
+    : undefined;
+  const printImageClasses = hasIntrinsicSize
+    ? `absolute inset-0 h-full w-full object-cover [backface-visibility:hidden] transition-opacity duration-500 motion-reduce:transition-none ${imageLoaded ? 'opacity-100' : 'opacity-0'}`
+    : `h-auto w-full object-cover [backface-visibility:hidden] transition-opacity duration-500 motion-reduce:transition-none ${imageLoaded ? 'opacity-100' : 'opacity-0'}`;
+
   if (variant === 'print') {
     return (
       <button
@@ -92,23 +108,30 @@ const SingleAlbumImage = ({
         className="group block w-full cursor-pointer p-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-8 focus-visible:ring-offset-[#E9E2D6]"
       >
         <div className="overflow-hidden bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.14)] transition-transform duration-500 group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
-          <img
-            src={imageSource}
-            srcSet={imageSrcSet}
-            sizes={imageSizes}
-            alt={visibleDescription || fallbackDescription}
-            onLoad={handleImageLoad}
-            className="h-auto w-full object-cover [backface-visibility:hidden]"
-            loading="lazy"
-            decoding="async"
-          />
+          <div
+            className="album-tile-frame relative w-full overflow-hidden bg-[#E9E2D6]/60"
+            style={frameStyle}
+            data-testid="album-tile-frame"
+          >
+            <img
+              src={imageSource}
+              srcSet={imageSrcSet}
+              sizes={imageSizes}
+              alt={visibleDescription || fallbackDescription}
+              onLoad={handleImageLoad}
+              onError={handleImageLoad}
+              className={printImageClasses}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-3">
           <span className="font-display text-base leading-tight tracking-[-0.01em] text-[#0B0B0C]">
             {visibleDescription || fallbackDescription}
           </span>
           {imageIndex !== undefined && totalImages ? (
-            <span className="shrink-0 text-[10px] tabular-nums text-black/35">
+            <span className="shrink-0 text-[11px] tabular-nums text-black/60">
               {String(imageIndex + 1).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
             </span>
           ) : null}
