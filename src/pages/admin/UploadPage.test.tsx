@@ -137,7 +137,7 @@ describe('UploadPage', () => {
     expect(await screen.findByText('landscape.jpg')).toBeInTheDocument();
   }
 
-  it('uploads queued photos automatically one at a time using the selected album', async () => {
+  it('uploads queued photos automatically using the selected album', async () => {
     const user = userEvent.setup();
     uploadPhotoWithProgressMock
       .mockResolvedValueOnce({
@@ -184,6 +184,138 @@ describe('UploadPage', () => {
     expect(secondFormData.get('albumId')).toBe('album-1');
 
     expect(await screen.findByText('/admin/photos?review=photo-3%2Cphoto-4')).toBeInTheDocument();
+  });
+
+  it('keeps up to three uploads in flight and refills the window as they finish', async () => {
+    const user = userEvent.setup();
+    const pending: Array<{
+      resolve: (value: AdminPhoto) => void;
+      reject: (reason: unknown) => void;
+    }> = [];
+
+    uploadPhotoWithProgressMock.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          pending.push({
+            resolve: resolve as (value: AdminPhoto) => void,
+            reject,
+          });
+        }),
+    );
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'parallel-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'parallel-2.jpg', { type: 'image/jpeg' }),
+        new File(['image-3'], 'parallel-3.jpg', { type: 'image/jpeg' }),
+        new File(['image-4'], 'parallel-4.jpg', { type: 'image/jpeg' }),
+        new File(['image-5'], 'parallel-5.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    // The window is three requests wide; the remaining two stay queued.
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+    });
+    expect(screen.getAllByText('Uploading').length).toBeGreaterThanOrEqual(3);
+
+    await act(async () => {
+      pending[0].resolve({
+        ...createPhotos()[0],
+        id: 'photo-3',
+        fileName: 'parallel-1.jpg',
+      });
+    });
+
+    // One slot freed, so exactly one more photo starts.
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(4);
+    });
+
+    await act(async () => {
+      pending[1].resolve({
+        ...createPhotos()[0],
+        id: 'photo-4',
+        fileName: 'parallel-2.jpg',
+      });
+      pending[2].resolve({
+        ...createPhotos()[0],
+        id: 'photo-5',
+        fileName: 'parallel-3.jpg',
+      });
+      pending[3].resolve({
+        ...createPhotos()[0],
+        id: 'photo-6',
+        fileName: 'parallel-4.jpg',
+      });
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(5);
+    });
+
+    await act(async () => {
+      pending[4].resolve({
+        ...createPhotos()[0],
+        id: 'photo-7',
+        fileName: 'parallel-5.jpg',
+      });
+    });
+
+    expect(
+      await screen.findByText(
+        '/admin/photos?review=photo-3%2Cphoto-4%2Cphoto-5%2Cphoto-6%2Cphoto-7',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the rest of the batch running when one upload fails', async () => {
+    const user = userEvent.setup();
+    const pending: Array<(value: AdminPhoto) => void> = [];
+    let uploadCall = 0;
+
+    uploadPhotoWithProgressMock.mockImplementation(() => {
+      uploadCall += 1;
+      if (uploadCall === 1) {
+        return Promise.reject(new Error('Server rejected the photo'));
+      }
+
+      return new Promise((resolve) => {
+        pending.push(resolve as (value: AdminPhoto) => void);
+      });
+    });
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'broken.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'healthy-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-3'], 'healthy-2.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+    });
+    expect((await screen.findAllByText('Failed')).length).toBeGreaterThan(0);
+
+    await act(async () => {
+      pending[0]({
+        ...createPhotos()[0],
+        id: 'photo-4',
+        fileName: 'healthy-1.jpg',
+      });
+      pending[1]({
+        ...createPhotos()[0],
+        id: 'photo-5',
+        fileName: 'healthy-2.jpg',
+      });
+    });
+
+    expect(await screen.findByText('/admin/photos?review=photo-4%2Cphoto-5')).toBeInTheDocument();
   });
 
   it('shows upload progress bars while a file is uploading', async () => {

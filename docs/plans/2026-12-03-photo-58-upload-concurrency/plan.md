@@ -11,6 +11,25 @@
 Raise admin upload throughput by filling the request pipeline with a small, bounded
 number of concurrent photo uploads instead of sending one request at a time.
 
+## Infrastructure correction
+
+The ticket's premise ("the VPS has enough CPU and memory", "the GitHub runner … do not
+contend") is out of date. The live photo backend is **Azure Functions on a Windows
+Consumption plan** (`.NET 10` isolated) with **Supabase** for Postgres and Storage; the
+Oracle VM and its `OVH-VPS-RUNNER` runner are decommissioned (`docs/deployment.md` is
+stale, `.github/workflows/deploy-production.yml` records the retirement). There is no VPS
+to size and no self-hosted runner in the default path (`vars.CI_RUNNER` falls back to
+`ubuntu-latest`), so the "runner contention" item has no code to change.
+
+What remains true and testable:
+
+- Functions Consumption scales out per instance; three concurrent uploads are bounded
+  work, not unbounded fan-out.
+- Supabase is the shared dependency: each photo already writes its variants concurrently,
+  so the window multiplies that from 3 to at most 9 concurrent storage writes.
+- The only background worker is `MetadataDrainer` (hourly timer, 4 s throttle, 5 minute
+  budget). It is not on the request path.
+
 ## Why this is the frontend queue
 
 The backend already does its own parallelism and keeps heavy work off the request path,
@@ -38,14 +57,16 @@ does not touch production. `POST /api/photos/upload` answers after a fixed 250 m
 1×1 JPEG files are queued in one batch. The stopwatch starts when the files are set and
 stops at the review navigation.
 
-| Queue policy | Batch | Elapsed |
+| Queue policy | Batch | Median elapsed |
 |---|---|---|
-| One at a time (`main`) | 9 photos × 250 ms | see `evidence.md` |
-| Window of 3 (this branch) | 9 photos × 250 ms | see `evidence.md` |
+| One at a time (`main`) | 9 photos × 250 ms | 2,323 ms |
+| Window of 3 (this branch) | 9 photos × 250 ms | 790 ms |
 
-The stub makes the test deterministic: the difference is scheduler throughput, not the
-network. A local dev run against the live API is the owner's follow-up check; the ticket
-acceptance is about the queue no longer serialising requests.
+That is **2.94×** for the scheduler; the ideal with perfect overlap is 750 ms (three
+waves of three), so the branch is within 5 % of the model. The stub makes the test
+deterministic: the difference is scheduler throughput, not the network. A local dev run
+against the live Functions app is the owner's follow-up check; the acceptance is that the
+queue no longer serialises requests.
 
 ## Slices
 
@@ -58,9 +79,12 @@ state, so the completion effect never sees a freed slot without the state change
 triggers the next fill. A per-upload progress timestamp replaces the single shared
 throttle so three in-flight bars can update independently.
 
-The cap is three: the backend rate limiter allows 120 `/api/` requests per minute per IP,
-and three image-processing requests keep the server busy without exhausting the browser's
-per-host connection pool or stacking unbounded Magick work on one instance.
+The cap is three because that is the largest window that still respects the live
+constraints: the Functions rate limiter allows 120 `/api/` requests per minute per IP, a
+single Consumption instance has one vCPU for image decoding, and one photo already fans
+out to three Supabase Storage writes. Three keeps the request pipeline full without
+turning a large batch into a thundering herd on Functions or Supabase, and without
+exhausting the browser's per-host connection pool.
 
 ### Slice 2 — progress and copy
 
@@ -88,9 +112,13 @@ measurement, and the lint warning count (must stay at or below the TD-40 ceiling
 
 ## Risks and rollback
 
-- **Server load:** three concurrent uploads means up to three concurrent image decodes.
-  That is the capacity the ticket says the VPS now has; the window is a constant and can
-  be lowered to 2 without touching the scheduler.
+- **Functions load:** three concurrent uploads means up to three concurrent image decodes
+  and nine Supabase Storage writes. Consumption scale-out absorbs that; if the free tier
+  or one instance proves tight, lower `MAX_CONCURRENT_UPLOADS` to 2 without touching the
+  scheduler.
+- **Background worker:** the hourly `MetadataDrainer` can overlap an upload run. It is
+  throttled, time-boxed, runs on its own invocation, and only performs a thumbnail fetch
+  plus JSON, not image decoding; no change is needed for this ticket.
 - **Album cover race:** concurrent uploads into an album with no cover can each try to set
   it; the last write wins and both photos exist, so this is harmless and already possible
   with two browsers.
