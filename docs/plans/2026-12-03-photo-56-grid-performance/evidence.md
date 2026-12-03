@@ -11,14 +11,14 @@ deployed backend); baseline `main` on `http://localhost:5182` for comparison.
 ```text
 $ npm run verify
 EXIT 0
-# rebased on origin/main d8c2d82 (photo-21 smart collections):
+# rebased on origin/main 7696054 (photo-21 + photo-58):
 # the counts below are the final HEAD 3d9f4dd numbers.
 
 prettier --check   clean
 typecheck          clean
-eslint             0 errors / 3 warnings  (the three baselined TD-40 findings)
-tests              361 passed in 49 files
-coverage           88.01 % lines / 79.91 % branches  (thresholds 80 / 70)
+eslint             0 errors / 2 warnings  (remaining TD-40 residue)
+tests              372 passed in 49 files
+coverage           88.4 % lines / 80.34 % branches  (thresholds 80 / 70)
 build              built in 2.05 s
 ```
 
