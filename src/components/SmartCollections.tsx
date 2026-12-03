@@ -27,8 +27,16 @@ const KIND_LABELS: Record<SmartCollectionKind, string> = {
 const FOCUS_RESTORE_ID = 'smart-collections-restore';
 const HEADING_ID = 'smart-collections-heading';
 
+function domId(value: string) {
+  return encodeURIComponent(value);
+}
+
 function toggleId(collectionId: string) {
-  return `smart-collection-toggle-${collectionId}`;
+  return `smart-collection-toggle-${domId(collectionId)}`;
+}
+
+function detailId(collectionId: string) {
+  return `smart-collection-detail-${domId(collectionId)}`;
 }
 
 function coverUrl(collection: SmartCollection): string {
@@ -295,9 +303,7 @@ export default function SmartCollections() {
                       type="button"
                       onClick={() => openCollection(collection)}
                       aria-expanded={isSelected}
-                      aria-controls={
-                        isSelected ? `smart-collection-detail-${collection.id}` : undefined
-                      }
+                      aria-controls={isSelected ? detailId(collection.id) : undefined}
                       className="cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2"
                     >
                       {collection.title}
@@ -318,6 +324,7 @@ export default function SmartCollections() {
                   <button
                     type="button"
                     onClick={() => hideCollection(collection)}
+                    aria-label={`Hide ${collection.title}`}
                     className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
                   >
                     Hide
@@ -337,7 +344,7 @@ export default function SmartCollections() {
           <motion.div
             key={selected.id}
             ref={detailRef}
-            id={`smart-collection-detail-${selected.id}`}
+            id={detailId(selected.id)}
             role="region"
             aria-label={`${selected.title} photographs`}
             tabIndex={-1}

@@ -278,7 +278,7 @@ export function useSmartCollections({
   const hide = useCallback((id: string) => {
     setHiddenIds((current) => {
       if (current.includes(id)) return current;
-      return [...current, id].slice(0, MAX_HIDDEN_IDS);
+      return [...current, id].slice(-MAX_HIDDEN_IDS);
     });
   }, []);
 

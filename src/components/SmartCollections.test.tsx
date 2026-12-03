@@ -211,9 +211,33 @@ describe('SmartCollections', () => {
   it('hides a suggestion through the hook', () => {
     renderSection();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Hide' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Harbour Lights' }));
 
     expect(hookState.hide).toHaveBeenCalledWith('similar:seed');
+  });
+
+  it('lets the footer strip click through to the card except Hide', () => {
+    renderSection();
+
+    const hide = screen.getByRole('button', { name: 'Hide Harbour Lights' });
+    expect(hide.parentElement).toHaveClass('pointer-events-none');
+    expect(hide).toHaveClass('pointer-events-auto');
+  });
+
+  it('keeps aria-controls valid when a collection id contains spaces', () => {
+    hookState.collections = [
+      collection({ id: 'theme:golden hour', kind: 'theme', title: 'Golden Hour' }),
+    ];
+    renderSection();
+    const toggle = screen.getByRole('button', { name: 'Golden Hour' });
+
+    fireEvent.click(toggle);
+
+    const controls = toggle.getAttribute('aria-controls');
+    const region = screen.getByRole('region', { name: 'Golden Hour photographs' });
+    expect(controls).toBeTruthy();
+    expect(region.id).toBe(controls);
+    expect(document.getElementById(controls as string)).toBe(region);
   });
 
   it('offers to restore hidden suggestions', () => {

@@ -64,7 +64,8 @@ published albums ──► first page of each album (persisted metadata)
 - `rankRelatedAlbums` — albums not already in the collection, requiring at least one shared tag;
   photos taken within ±14 days break ties.
 
-All functions are deterministic, take data as arguments, and never fetch.
+All functions take data as arguments and never fetch; the only clock read is the future-date sanity
+bound.
 
 ## Data layer — `src/hooks/useSmartCollections.ts`
 

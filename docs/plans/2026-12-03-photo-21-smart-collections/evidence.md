@@ -15,7 +15,7 @@ npm run verify
 | `format:check` | pass, exit 0 |
 | `typecheck` | pass, exit 0 |
 | `lint` | 0 errors, 3 warnings (the three baselined TD-40 warnings; ceiling unchanged) |
-| `test:cov` | 48 files, 321 tests passed; **87.04 % lines / 78.97 % branches** (thresholds 80/70) |
+| `test:cov` | 48 files, 323 tests passed; **87.05 % lines / 78.99 % branches** (thresholds 80/70) |
 | `build` | exit 0 |
 
 Baseline before the change: 45 files, 281 tests, 85.48 % lines / 78.1 % branches.
@@ -59,7 +59,10 @@ Network calls made by the feature (confirmed in the browser): `/api/albums/publi
   Verified in Chromium at 390 px: `region → Close → card in view`, `Hide → Restore hidden`,
   `Restore → heading`.
 - The card footer is click-through except for Hide, so clicking the "View →" label opens the
-  collection like the cover does; the label is a non-interactive hint, not a dead zone.
+  collection like the cover does; the label is a non-interactive hint, not a dead zone. Verified in
+  Chromium at 390 px (`View →` click opens the panel) and by the pointer-events test.
+- Collection DOM ids are percent-encoded, so a multi-word tag id keeps `aria-controls` a single valid
+  IDREF; Hide buttons carry the collection title in their accessible name.
 - Kind badges are 10 px; the remaining 10 px micro-type is the page's established scale.
 - Controls are 44 px on mobile and 36 px from `sm` up; muted text is `black/60` (5.3:1 on the cream)
   instead of the sub-AA tones.
