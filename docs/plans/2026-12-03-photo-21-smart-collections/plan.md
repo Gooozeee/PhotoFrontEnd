@@ -87,8 +87,8 @@ All functions are deterministic, take data as arguments, and never fetch.
 - Controls: kind filter (All / Similar / By date), open, hide, restore hidden.
 - Opening a collection reveals its photos inline, links the albums it spans, suggests nearby
   related albums, and opens a photo in the existing `ImageModal` with next/previous inside the
-  collection.
-- 390 px: one card per row, two photo columns; 1440 px: three cards, six photo columns.
+  collection. The inline grid shows at most 60 photos and points to the albums for the rest.
+- 390 px: one card per row, two photo columns; 1440 px: three cards, four photo columns.
 
 ## Tests
 

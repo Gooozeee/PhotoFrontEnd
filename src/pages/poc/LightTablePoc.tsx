@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import paiCanyon from '../../assets/Landscapes/Pai Canyon Rain 2023.webp';
 import rathlinSunset from '../../assets/Landscapes/Rathlin Island Sunset 2023.webp';
 import BestShots from '../../components/BestShots';
+import SmartCollections from '../../components/SmartCollections';
 import ArchiveState from '../../components/ArchiveState';
 import { getPreviewImageUrl } from '../../utils/getPreviewImageUrl';
 import { fetchSeriesImages, useArchiveSeries, type ArchiveSeries } from './useArchiveSeries';
@@ -439,6 +440,8 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
               />
             ))}
           </div>
+
+          <SmartCollections />
 
           <BestShots />
 
