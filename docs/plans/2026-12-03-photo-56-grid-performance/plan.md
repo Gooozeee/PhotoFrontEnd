@@ -45,30 +45,36 @@ noted as a follow-up rather than half-fixed here.
 ### Slice 1 — stable, append-only columns
 
 `src/utils/albumColumns.ts` deals photos into explicit columns: each photo goes
-to the column with the smallest accumulated aspect weight. A greedy pass over a
-prefix decides every row before later rows exist, so **appending a page never
-moves a photo that is already rendered**. `useAlbumColumnCount` picks 1–4 columns
-at the same 640 / 768 / 1024 px steps Tailwind used, via `matchMedia`.
+to the column with the smallest accumulated aspect weight, and `resolveAlbumColumnCount`
+keeps the old album-size tiers — up to 2 columns at `sm` for four photos or fewer,
+3 at `lg` for six, 3 at `md` for ten, 4 only above ten. `useAlbumViewportTier`
+resolves the viewport tier at the same 640 / 768 / 1024 px steps Tailwind used,
+via `matchMedia`, and re-deals when a breakpoint is crossed.
+
+A greedy pass over a prefix decides every row before later rows exist, so
+**appending a page never moves a photo that is already rendered**.
 
 `SingleAlbumPage` renders one flex column per bucket instead of a CSS
 `columns-*` container. The photo order inside a column stays chronological and
 the printed caption index keeps using the global photo index.
 
-Proof: `npx vitest run src/utils/albumColumns.test.ts`.
+Proof: `npx vitest run src/utils/albumColumns.test.ts src/hooks/useAlbumViewportTier.test.ts`
+(the column and max-width table is pinned for 0–24 photos at every breakpoint).
 
 ### Slice 2 — reserve the tile box and skip offscreen paint
 
 `SingleAlbumImage` gains optional `imageWidth` / `imageHeight` props and renders
 the print image inside a `.album-tile-frame` box whose `aspect-ratio` comes from
 the API metadata. The frame is listed in `src/index.css` with
-`content-visibility: auto`, so a browser skips layout/paint for frames far
-outside the viewport while the box keeps the height it would have had. The image
-fades in on `load` (the component already tracks `imageLoaded` for the other
-variants); before that the frame shows the neutral paper background, so nothing
-jumps.
+`content-visibility: auto` and `contain-intrinsic-size: auto 320px`: browsers skip
+layout/paint for frames far outside the viewport, the aspect-ratio box keeps its
+height, and the `contain-intrinsic-size` keeps a no-dimensions fallback tile from
+collapsing to 0 px while it is offscreen. The image fades in on `load` (or
+`error`), the component already tracks `imageLoaded` for the other variants, and
+before that the frame shows the neutral paper background, so nothing jumps.
 
 When the API gives no usable dimensions the component keeps the old
-`h-auto w-full` flow, so the fallback is byte-for-byte the current behaviour.
+`h-auto w-full` flow, so the layout matches the current behaviour.
 
 Proof: `npx vitest run src/components/SingleAlbumImage.test.tsx`.
 
@@ -81,6 +87,32 @@ existing "Loading more photos…" line is the feedback). The initial-load skelet
 stays.
 
 Proof: `npx vitest run src/pages/SingleAlbumPage.test.tsx`.
+
+### Slice 4 — honest paging states
+
+The UI gate found the paging states were still lying: counts and the printed index came
+from the loaded page (24) instead of the album (38), a failed later page silently kept
+"Loading more" and re-fired the observer, the initial skeleton was a different
+composition from the grid, and the tile's metadata failed AA. This slice:
+
+- labels the section and the tile index with `totalCount` and resolves the column tier
+  from the album total, so a page size of ten or less could not re-deal the grid;
+- renders a mid-pagination failure above the sentinel with **Try again**, stops the
+  observer while `error` is set, and marks the loading line `role="status"`;
+- renders the skeleton on the same flex columns, max width and portrait placeholders;
+- moves the muted metadata to `text-black/60` (5.3:1) at 11 px and warms the empty mat;
+- pre-triggers the tile reveal at `600px` so the first row is painted at the fold, and
+  adds `motion-reduce:transition-none` to the image fade;
+- adds the empty state ("No photographs in this album yet.");
+- gives the lightbox the album total and asks for the next page at the edge of the
+  loaded set instead of wrapping to photo 1, and raises both retry buttons to a 44 px
+  hit area.
+
+The dead `getAlbumGridLayout` helper is deleted; `resolveAlbumMaxWidthClass` now lives
+beside the column resolver, so no unused `columns-*` CSS ships.
+
+Proof: `npx vitest run src/pages/SingleAlbumPage.test.tsx` (mid-pagination retry, total
+labels, skeleton columns, empty state) and the browser walk in `evidence.md`.
 
 ## Non-goals
 
