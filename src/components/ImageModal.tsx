@@ -42,6 +42,7 @@ const ImageModal = ({
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
   const [showOriginal, setShowOriginal] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
+  const [originalFailed, setOriginalFailed] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(
@@ -141,6 +142,7 @@ const ImageModal = ({
     // visitor presses Original.
     setShowOriginal(!(similarPhoto && similarPhoto.url === originalUrl));
     setImageFailed(false);
+    setOriginalFailed(false);
   }
 
   const handleImageLoad = () => {
@@ -207,8 +209,11 @@ const ImageModal = ({
                 }`}
                 onLoad={handleImageLoad}
                 onError={() => {
-                  // Try the other variant once, then stop rather than loop.
+                  // Try the other variant once, then stop rather than loop. If
+                  // the original itself failed, the control stops inviting a
+                  // retry of a file that is not there.
                   if (imageFailed) return;
+                  if (showOriginal) setOriginalFailed(true);
                   setImageFailed(true);
                   setShowOriginal((current) => !current);
                 }}
@@ -237,7 +242,7 @@ const ImageModal = ({
             )}
           </div>
           <div className="pointer-events-auto flex items-center gap-5">
-            {hasLargerOriginal ? (
+            {hasLargerOriginal && !originalFailed ? (
               <button
                 type="button"
                 className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
@@ -247,6 +252,14 @@ const ImageModal = ({
               >
                 {showOriginal ? 'Preview' : 'Original'}
               </button>
+            ) : null}
+            {hasLargerOriginal && originalFailed ? (
+              <span
+                className="min-h-11 border-b border-white/10 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/35"
+                aria-label="Original unavailable"
+              >
+                Original unavailable
+              </span>
             ) : null}
             <motion.button
               className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"

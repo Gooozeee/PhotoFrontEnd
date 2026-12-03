@@ -128,4 +128,8 @@ describe('getVariantSrcSet', () => {
     expect(getVariantSrcSet(FULL, ['preview'], 0, 0)).toBe(`${BASE}/preview.webp 800w`);
     expect(getVariantSrcSet(FULL, ['preview'], -5, 100)).toBe(`${BASE}/preview.webp 800w`);
   });
+
+  it('never emits a zero descriptor for a very thin source', () => {
+    expect(getVariantSrcSet(FULL, ['thumb'], 1, 10000)).toBe(`${BASE}/thumb.webp 1w`);
+  });
 });

@@ -108,13 +108,17 @@ describe('ImageModal', () => {
     expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
   });
 
-  it('keeps album navigation on the original', () => {
+  it('keeps album navigation on the original after a preview detour', () => {
     const first = 'https://cdn.example.com/photos/a/full.webp';
+    const firstPreview = 'https://cdn.example.com/photos/a/preview.webp';
     const second = 'https://cdn.example.com/photos/b/full.webp';
 
     const { rerender } = render(<ImageModal imageUrl={first} onClose={() => undefined} />);
 
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', first);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', firstPreview);
 
     rerender(<ImageModal imageUrl={second} onClose={() => undefined} />);
 
@@ -133,6 +137,10 @@ describe('ImageModal', () => {
     fireEvent.error(image);
 
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+    expect(
+      screen.queryByRole('button', { name: 'Open the original photo' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Original unavailable')).toBeInTheDocument();
 
     // A second failure must not bounce back to the known-broken original.
     fireEvent.error(screen.getByAltText('Full size view'));

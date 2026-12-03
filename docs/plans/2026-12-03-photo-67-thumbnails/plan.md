@@ -106,11 +106,9 @@ measurements are in `evidence.md`.
 ## Risks and rollback
 
 - **Quality floor:** the grid is a `srcset`, not a fixed downgrade. The browser takes the
-  thumbnail only when the slot has enough physical pixels for it (300 px at 1×), and takes
-  the 800 px preview on a 2× screen or a wider slot. The 1440 viewport puts the thumb in a
-  ~322 px slot, a 1.07× upscale that is not visible; at 1472 px and above the `24vw` clause
-  takes the preview. The lightbox opens the original; `Preview` is the lighter option, and
-  the box is capped at 900 px without upscaling a smaller source. The home series viewer is
+  thumbnail up to a ~322 px slot at 1× (≤1.07×, not visible) and the 800 px preview above
+  1472 px or at ≥1.5×. The lightbox opens the original; `Preview` is the lighter option,
+  and the box is capped at 900 px without upscaling a smaller source. The home series viewer is
   unchanged: its 1.79× stretch would be visible, so it stays on `full`. A 1280 px display
   variant is the follow-up.
 - **Cache safety:** every stored photo URL contains a random upload id and is never

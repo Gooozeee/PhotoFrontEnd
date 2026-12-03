@@ -31,7 +31,7 @@ matters for the shipped site is *Transfer on shipped main vs this branch*.
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 49 files, 383 tests; 88.50 lines / 80.43 branches |
+| `npm run test:cov` | 0 | 49 files, 385 tests; 88.52 lines / 80.46 branches |
 | `npm run build` | 0 | 1.95 s; one existing chunk-size warning |
 
 The two lint warnings are the baselined TD-40 findings (`useImageGallery.ts` and
@@ -64,8 +64,9 @@ The lightbox row improves because it now loads a thumbnail grid underneath, whil
 lightbox still opens the photo that launched it on the original. Album prev/next keeps
 the original; only a similar-photo swap starts on the preview to cap egress.
 
-Request counts in a row can differ by one or two because lazy loading is timing-dependent;
-compare the bytes, not the count.
+Request counts vary with lazy-load timing; the DPR rows below loaded more home sections, so
+compare the bytes and the variant mix, not the count. The lightbox row opens one photo and
+does not press next; album prev/next now stays on the original.
 
 The series viewer is deliberately untouched: its 1,430 px frame at 1440 would upscale the
 800 px preview 1.79×. A 1280–1600 px display variant is the follow-up. The small request
@@ -73,7 +74,8 @@ difference in that row is lazy-load timing, not this change.
 
 ### The quality floor holds at high DPR
 
-`srcset` chooses by the physical pixels the slot needs, so a thumbnail is never stretched:
+`srcset` takes the thumbnail up to a ~322 px slot at 1× (≤1.07×) and the preview above that
+or at higher DPR:
 
 | Scenario | DPR | Chosen variants | Transfer |
 |---|---|---|---|
@@ -119,7 +121,7 @@ the part this repo can prove.
 
 ## Coverage
 
-This branch: 88.50 lines / 80.43 branches, 383 tests in 49 files. The branch adds
+This branch: 88.52 lines / 80.46 branches, 385 tests in 49 files. The branch adds
 coverage for the failed-original fallback, album navigation staying on the original, the
 thumbnail candidate in BestShots, the portrait cover descriptors and the URL-helper
 rejection cases. No threshold changed.

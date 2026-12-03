@@ -62,7 +62,7 @@ export function getVariantSrcSet(
     .map((variant) => {
       const size = VARIANT_WIDTHS[variant];
       const variantWidth =
-        longEdge > 0 ? Math.round(widthValue * Math.min(1, size / longEdge)) : size;
+        longEdge > 0 ? Math.max(1, Math.round(widthValue * Math.min(1, size / longEdge))) : size;
       return `${getImageVariantUrl(url, variant)} ${variantWidth}w`;
     })
     .join(', ');

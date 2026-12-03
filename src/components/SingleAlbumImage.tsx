@@ -39,12 +39,24 @@ const SingleAlbumImage = ({
   const shouldReduceMotion = useReducedMotion();
   const [showModal, setShowModal] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [srcSetFailed, setSrcSetFailed] = useState(false);
   const visibleDescription = imageDescription?.trim() ?? '';
   const fallbackDescription = imageIndex !== undefined ? `image ${imageIndex + 1}` : 'image';
   const accessibleDescription = visibleDescription || fallbackDescription;
 
   const handleImageLoad = () => {
     setImageLoaded(true);
+  };
+
+  // A broken thumbnail must not leave the tile blank: drop the candidate list so
+  // the preview in `src` takes over. If there was no candidate list, or the
+  // preview also fails, reveal the tile instead of looping.
+  const handleImageError = () => {
+    if (imageSrcSet && !srcSetFailed) {
+      setSrcSetFailed(true);
+      return;
+    }
+    handleImageLoad();
   };
 
   const containerStyle =
@@ -115,11 +127,11 @@ const SingleAlbumImage = ({
           >
             <img
               src={imageSource}
-              srcSet={imageSrcSet}
+              srcSet={srcSetFailed ? undefined : imageSrcSet}
               sizes={imageSizes}
               alt={visibleDescription || fallbackDescription}
               onLoad={handleImageLoad}
-              onError={handleImageLoad}
+              onError={handleImageError}
               className={printImageClasses}
               loading="lazy"
               decoding="async"
@@ -161,10 +173,11 @@ const SingleAlbumImage = ({
         <Link to={`/singleAlbum?album=${albumName}`} className="block w-full h-full">
           <img
             src={imageSource}
-            srcSet={imageSrcSet}
+            srcSet={srcSetFailed ? undefined : imageSrcSet}
             sizes={imageSizes}
             alt={visibleDescription}
             onLoad={handleImageLoad}
+            onError={handleImageError}
             className={imageClasses}
             loading="lazy"
           />
@@ -196,10 +209,11 @@ const SingleAlbumImage = ({
       >
         <img
           src={imageSource}
-          srcSet={imageSrcSet}
+          srcSet={srcSetFailed ? undefined : imageSrcSet}
           sizes={imageSizes}
           alt={visibleDescription}
           onLoad={handleImageLoad}
+          onError={handleImageError}
           className={imageClasses}
           loading="lazy"
         />
