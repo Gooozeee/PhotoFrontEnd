@@ -47,6 +47,10 @@ describe('SingleAlbumImage', () => {
 
     expect(image).not.toHaveAttribute('srcSet');
     expect(image).toHaveAttribute('src', '/preview.webp');
+
+    // If the preview also fails, reveal the tile instead of looping.
+    fireEvent.error(image);
+    expect(image).toHaveClass('opacity-100');
   });
 
   it('hides the visible caption when no description is provided', () => {

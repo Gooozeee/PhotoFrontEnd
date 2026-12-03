@@ -17,9 +17,12 @@
   it is honestly native. `srcset` lets the browser choose: a 300 px tile on a 1× screen
   takes `thumb.webp`, a 300 px tile on a 2× screen takes `preview.webp`, and the 1920 px
   original is never in a grid list. The cover descriptors now use the cover photo's real
-  dimensions, the URL helper only accepts `http(s)` and rejects `srcset` separators, the
-  lightbox no longer upscales an original smaller than 900 px, and the failed-original
-  fallback has a test.
+  dimensions, the URL helper only accepts `http(s)` and rejects `srcset` separators, and
+  the lightbox no longer upscales an original smaller than 900 px.
+- **Failure paths** are covered too: a thumbnail that fails drops the candidate list so the
+  preview in `src` loads (verified in the browser by blocking `**/thumb.webp*`; the tile
+  shows the preview, not alt text), and after the original itself fails the lightbox shows
+  a non-interactive "Original unavailable" instead of inviting a retry.
 
 The original #86 measurement is kept below under *Historical #86 numbers*; the table that
 matters for the shipped site is *Transfer on shipped main vs this branch*.
@@ -31,7 +34,7 @@ matters for the shipped site is *Transfer on shipped main vs this branch*.
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 50 files, 403 tests; 88.71 lines / 80.79 branches |
+| `npm run test:cov` | 0 | 50 files, 403 tests; 88.70 lines / 80.86 branches |
 | `npm run build` | 0 | 1.95 s; one existing chunk-size warning |
 
 The two lint warnings are the baselined TD-40 findings (`useImageGallery.ts` and
@@ -56,7 +59,7 @@ page. Only `*.supabase.co` responses are counted.
 | Home + series viewer, 1440 | 2,343 KB / 32 req | 2,083 KB / 27 req | unchanged by this branch |
 
 The home 390 drop is `BestShots`: #87 made all six tiles request the 800 px preview; the
-`thumb` candidate is back, so a 195 px tile on a 1× screen takes the 13 KB file again. The
+`thumb` candidate is back, so a ~169 px tile on a 1× screen takes the 13 KB file again. The
 album 1440 drop is the large-album grid: a 300 px slot on a 1× screen takes the 300 px
 thumbnail instead of the 800 px preview. At 390 and 1920 the slot is wider than the
 thumbnail and the browser keeps the preview, so those rows are intentionally unchanged.
@@ -107,7 +110,7 @@ Same page, same scroll position, before (main `0471013`) and after (this branch)
 The 390 album grid is identical (both rows already took the preview). The 1440 album grid
 is a 300 px thumbnail in a ~322 px slot (4 columns: `(1440 − 80 − 72) / 4`), a 1.07×
 upscale that is not visible at this size; the comparison images are indistinguishable. BestShots at 390 is identical and slightly sharper
-because the 300 px file is downscaled into a 195 px tile. The 1440 lightbox is identical:
+because the 300 px file is downscaled into a ~169 px tile. The 1440 lightbox is identical:
 it still opens the original, now capped by `max-w: min(900px, 100%)` so a source smaller
 than 900 px is no longer stretched.
 
@@ -121,7 +124,7 @@ the part this repo can prove.
 
 ## Coverage
 
-This branch (after merging current main): 88.71 lines / 80.79 branches, 403 tests in 50 files. The branch adds
+This branch (after merging current main): 88.70 lines / 80.86 branches, 403 tests in 50 files. The branch adds
 coverage for the failed-original fallback, album navigation staying on the original, the
 thumbnail candidate in BestShots, the portrait cover descriptors and the URL-helper
 rejection cases. No threshold changed.

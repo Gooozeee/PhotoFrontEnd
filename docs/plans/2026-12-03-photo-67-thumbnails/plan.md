@@ -106,8 +106,9 @@ measurements are in `evidence.md`.
 ## Risks and rollback
 
 - **Quality floor:** the grid is a `srcset`, not a fixed downgrade. The browser takes the
-  thumbnail up to a ~322 px slot at 1× (≤1.07×, not visible) and the 800 px preview above
-  1472 px or at ≥1.5×. The lightbox opens the original; `Preview` is the lighter option,
+  thumbnail up to a ~322 px slot at 1× (≤1.07×, not visible) and the 800 px preview on
+  wider slots (1472 px and above, or the 768–1023 px band) or at ≥1.5×. The lightbox opens
+  the original; `Preview` is the lighter option,
   and the box is capped at 900 px without upscaling a smaller source. The home series viewer is
   unchanged: its 1.79× stretch would be visible, so it stays on `full`. A 1280 px display
   variant is the follow-up.

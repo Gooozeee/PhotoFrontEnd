@@ -140,7 +140,7 @@ describe('ImageModal', () => {
     expect(
       screen.queryByRole('button', { name: 'Open the original photo' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Original unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Original unavailable')).toBeInTheDocument();
 
     // A second failure must not bounce back to the known-broken original.
     fireEvent.error(screen.getByAltText('Full size view'));

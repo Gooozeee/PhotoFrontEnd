@@ -212,8 +212,8 @@ const ImageModal = ({
                   // Try the other variant once, then stop rather than loop. If
                   // the original itself failed, the control stops inviting a
                   // retry of a file that is not there.
-                  if (imageFailed) return;
                   if (showOriginal) setOriginalFailed(true);
+                  if (imageFailed) return;
                   setImageFailed(true);
                   setShowOriginal((current) => !current);
                 }}
@@ -254,10 +254,7 @@ const ImageModal = ({
               </button>
             ) : null}
             {hasLargerOriginal && originalFailed ? (
-              <span
-                className="min-h-11 border-b border-white/10 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/35"
-                aria-label="Original unavailable"
-              >
+              <span className="min-h-11 border-b border-white/10 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/35">
                 Original unavailable
               </span>
             ) : null}
