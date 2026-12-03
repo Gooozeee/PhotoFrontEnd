@@ -41,14 +41,17 @@ export function getVariantSrcSet(
 ): string | undefined {
   if (!url || !VARIANT_PATTERN.test(url)) return undefined;
 
-  // The processor fits each variant into an N×N box, so a portrait image's
-  // variant is narrower than its box. The `w` descriptor must be the real pixel
-  // width, or a browser picks a 225 px portrait thumb for a 300 px tile.
-  const ratio = width && height && height > width ? width / height : 1;
+  // The processor fits each variant into an N×N box and never upscales, so a
+  // portrait image's variant is narrower than its box and a small photo stays at
+  // its own width. The `w` descriptor must be the real pixel width, or a browser
+  // picks a 225 px portrait thumb for a 300 px tile.
+  const longEdge = width && height ? Math.max(width, height) : 0;
 
   return variants
     .map((variant) => {
-      const variantWidth = Math.round(VARIANT_WIDTHS[variant] * ratio);
+      const size = VARIANT_WIDTHS[variant];
+      const variantWidth =
+        longEdge > 0 && width ? Math.round(width * Math.min(1, size / longEdge)) : size;
       return `${getImageVariantUrl(url, variant)} ${variantWidth}w`;
     })
     .join(', ');

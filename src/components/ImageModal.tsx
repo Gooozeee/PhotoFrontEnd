@@ -41,6 +41,7 @@ const ImageModal = ({
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(
@@ -135,6 +136,7 @@ const ImageModal = ({
     setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
     setShowOriginal(false);
+    setImageFailed(false);
   }
 
   const handleImageLoad = () => {
@@ -150,6 +152,7 @@ const ImageModal = ({
     // Keep the current frame painted while the larger one decodes; the browser
     // swaps it atomically on load.
     setShowOriginal((current) => !current);
+    setImageFailed(false);
     setShowControls(true);
   };
 
@@ -195,12 +198,15 @@ const ImageModal = ({
               <img
                 src={currentImageUrl}
                 alt={currentAlt}
-                className={`h-full w-full object-contain select-none transition-transform duration-300 ${
+                className={`h-full w-full max-w-[900px] object-contain select-none transition-transform duration-300 ${
                   isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}
                 onError={() => {
-                  if (showOriginal) setShowOriginal(false);
+                  // Try the other variant once, then stop rather than loop.
+                  if (imageFailed) return;
+                  setImageFailed(true);
+                  setShowOriginal((current) => !current);
                 }}
                 style={{
                   touchAction: 'pinch-zoom',

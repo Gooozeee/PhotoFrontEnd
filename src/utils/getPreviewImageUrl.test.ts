@@ -80,6 +80,10 @@ describe('getVariantSrcSet', () => {
     );
   });
 
+  it('does not claim a larger width than a small source', () => {
+    expect(getVariantSrcSet(FULL, ['preview'], 700, 467)).toBe(`${BASE}/preview.webp 700w`);
+  });
+
   it('returns undefined for non-variant URLs', () => {
     expect(getVariantSrcSet('/images/alpha.webp')).toBeUndefined();
     expect(getVariantSrcSet(null)).toBeUndefined();

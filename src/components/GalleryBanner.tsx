@@ -106,7 +106,6 @@ const GalleryBanner = ({ title }: Props) => {
               >
                 <SingleAlbumImage
                   imageSource={getPreviewImageUrl(album.coverThumbnailUrl) ?? album.coverUrl ?? ''}
-                  imageSizes="(min-width: 1024px) 25vw, 50vw"
                   imageDescription={album.name}
                   albumName={album.name}
                 />

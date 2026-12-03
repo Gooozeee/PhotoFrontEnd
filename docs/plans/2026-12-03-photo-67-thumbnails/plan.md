@@ -89,10 +89,10 @@ go in `evidence.md`; the ticket gets the same table and a link to the PRs.
 
 ## Risks and rollback
 
-- **Quality floor:** previews are 800 px. The lightbox stretches the preview into the same
-  frame as before (1.1× at 1440, not visible) and `Original` restores the 1920 px bytes. The
-  home series viewer is unchanged: its 1.7× stretch would be visible, so it stays on `full`.
-  Mobile is unchanged (both variants are capped by the viewport).
+- **Quality floor:** previews are 800 px. The lightbox caps its image box at 900 px, so the
+  preview is at most a 1.125× upscale at any window height; `Original` restores the 1920 px
+  bytes. The home series viewer is unchanged: its 1.7× stretch would be visible, so it stays
+  on `full`. Mobile is unchanged (both variants are capped by the viewport).
 - **Cache safety:** every stored photo URL contains a random upload id and is never
   overwritten, so `immutable` is safe. A replaced photo gets a new id.
 - **Rollback:** revert the frontend commits; images fall back to the old `src` URLs. Revert

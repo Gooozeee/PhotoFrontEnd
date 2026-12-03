@@ -12,7 +12,7 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 280 tests; 85.58 lines / 78.24 branches |
+| `npm run test:cov` | 0 | 45 files, 281 tests; 85.56 lines / 78.27 branches |
 | `npm run build` | 0 | 1.85 s; one existing chunk-size warning |
 
 The three lint warnings are the baselined TD-40 findings in `UploadPage.tsx`; no new
@@ -83,9 +83,10 @@ What the comparison shows:
 - 1440 px album grid: tiles render from 300 px thumbnails at ~312 px (4 % upscale, not
   visible); portrait images use honest `225w`/`600w` descriptors, so the browser picks the
   preview instead of stretching a 225 px thumb.
-- 1440 px lightbox: the 800 px preview fills the same frame as the old 1920 px image
-  (1.1× upscale, not visible); **Original** restores the true 1920 px bytes. The preview
-  stays painted while the original downloads, and a failed original falls back to preview.
+- 1440 px lightbox: the image box is capped at 900 px, so the 800 px preview is at most a
+  1.125× upscale (measured 886 px at 1440×900, 900 px at 1440×1080 and 1440×1300), not the
+  1.45×/1.7× a full-frame stretch would give at taller windows. **Original** swaps in the true
+  image, the preview stays painted while it downloads, and a failed original falls back.
 - 1440 px album hero: `srcSet` picks the full image, so it is identical to before; at 390
   it uses the preview instead of downloading the original.
 - The series viewer is untouched and visually identical to before.
@@ -110,4 +111,4 @@ replaced photo; deleting a photo purges its three URLs best-effort.
 ## Coverage
 
 Before: 85.56 lines / 77.80 branches (263 tests).
-After: 85.58 lines / 78.24 branches (280 tests). No threshold changed.
+After: 85.56 lines / 78.27 branches (281 tests). No threshold changed.
