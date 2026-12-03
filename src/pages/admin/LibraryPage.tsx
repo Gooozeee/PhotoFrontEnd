@@ -28,6 +28,7 @@ import {
   type AlbumTreeNode,
 } from '../../utils/buildAlbumTree';
 import {
+  applyAlbumPhotoMove,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -246,12 +247,17 @@ export default function LibraryPage() {
         targetAlbum = created;
         setAlbums((current) => [...current, created]);
       }
+
       for (const id of ids) {
         const photo = photos.find((item) => item.id === id);
         if (!photo) continue;
         const updated = await updatePhoto(id, buildPhotoPayload(photo, targetAlbum?.id ?? null));
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+        setAlbums((current) =>
+          applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
+        );
       }
+
       setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
       commitSelection([], '', null);
     } catch (err) {
@@ -559,13 +565,14 @@ export default function LibraryPage() {
     if (!photo) return [];
 
     if (state.moveMode) {
+      const targetIds = selectedPhotoIds.includes(photo.id) ? selectedPhotoIds : [photo.id];
       const folderItems = flattenTree(tree).map((node) => ({
         label: `Move to ${node.path.join(' / ')}`,
-        onClick: () => void movePhotosToPath(node.path, [photo.id]),
+        onClick: () => void movePhotosToPath(node.path, targetIds),
       }));
       return [
         { label: '← Back', onClick: () => setContextMenu({ ...state, moveMode: false }) },
-        { label: 'Move to No album', onClick: () => void movePhotosToPath([], [photo.id]) },
+        { label: 'Move to No album', onClick: () => void movePhotosToPath([], targetIds) },
         ...folderItems,
       ];
     }

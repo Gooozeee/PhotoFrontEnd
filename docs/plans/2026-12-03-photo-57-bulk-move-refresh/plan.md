@@ -34,9 +34,9 @@ Proof: `npx vitest run src/pages/admin/libraryUtils.test.ts src/pages/admin/Phot
 
 ### Slice 2 — LibraryPage applies the move locally
 
-`movePhotosToPath` records each photo's previous album, collects the updated records, then
-commits the photo list and the album list in one state update per collection. Nothing is
-re-fetched and the folders already on screen receive the new counts and cover state.
+`movePhotosToPath` applies each updated photo to the photo list and the album list as its
+request returns, so the folders already on screen receive the new counts and cover state.
+Nothing is re-fetched, and a later request that fails leaves the earlier moves visible.
 The photo context menu's *Move to folder…* applies to the whole selection when the
 right-clicked photo is selected.
 
