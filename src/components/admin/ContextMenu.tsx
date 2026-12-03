@@ -19,6 +19,7 @@ type Props = {
 export default function ContextMenu({ items, x, y, onClose }: Props) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x, y });
+  const itemsKey = items.map((item) => item.label).join('\u0000');
 
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -28,7 +29,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
     const clampedX = Math.min(x, window.innerWidth - rect.width - 8);
     const clampedY = Math.min(y, window.innerHeight - rect.height - 8);
     setPosition({ x: Math.max(8, clampedX), y: Math.max(8, clampedY) });
-  }, [items.length, x, y]);
+  }, [itemsKey, x, y]);
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {

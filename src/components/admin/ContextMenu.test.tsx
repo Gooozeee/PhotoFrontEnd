@@ -89,4 +89,42 @@ describe('ContextMenu', () => {
     fireEvent.scroll(window);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('re-clamps when the content grows without changing the item count', () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValueOnce({ width: 180, height: 160 } as DOMRect)
+      .mockReturnValueOnce({ width: 360, height: 380 } as DOMRect);
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 400 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 });
+
+    try {
+      const onClose = vi.fn();
+      const shortItems = ['Open', 'Edit', 'Move', 'Cover', 'Delete'].map((label) => ({ label }));
+      const longItems = [
+        { label: 'Open' },
+        { label: 'Edit metadata' },
+        { label: 'Move 2 photos to folder…' },
+        { label: 'Set as cover' },
+        { label: 'Delete' },
+      ];
+      const { rerender } = render(
+        <ContextMenu x={380} y={380} onClose={onClose} items={shortItems} />,
+      );
+      const menu = screen.getByRole('menu');
+
+      expect(menu).toHaveStyle({ left: '212px', top: '232px' });
+
+      rerender(<ContextMenu x={380} y={380} onClose={onClose} items={longItems} />);
+
+      expect(menu).toHaveStyle({ left: '32px', top: '12px' });
+    } finally {
+      rectSpy.mockRestore();
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
+    }
+  });
 });
