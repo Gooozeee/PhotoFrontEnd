@@ -3,6 +3,10 @@
 **Date:** 2026-12-03
 **Target:** `src/pages/SingleAlbumPage.tsx`, `src/components/SingleAlbumImage.tsx`
 **Branch:** `feat/photo-56-grid-performance`
+**Re-verified on:** the rebased HEAD `3d9f4dd` (base `d8c2d82`, photo-21 smart
+collections) — same verdict, no new findings; gate 361 tests / 49 files,
+88.01 / 79.91.
+
 **Method:** dual-agent — A: design critique (ui-review agent), B: deterministic detector +
 browser evidence (general agent); both read the same final working tree, plus the author's
 own Playwright captures. `impeccable context` ran on the target.
