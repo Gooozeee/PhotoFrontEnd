@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useHighlights } from '../hooks/useDiscovery';
 import ImageModal from './ImageModal';
-import { getVariantSrcSet } from '../utils/getPreviewImageUrl';
+import { getPreviewImageUrl, getVariantSrcSet } from '../utils/getPreviewImageUrl';
 
 type Shot = {
   id: string;
@@ -117,7 +117,8 @@ function BestShots({ limit = 6 }: { limit?: number }) {
       <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3">
         {shots.map((photo, index) => {
           const caption = captionFor(photo);
-          const thumbnail = photo.thumbnailUrl ?? photo.url;
+          const thumbnail =
+            getPreviewImageUrl(photo.thumbnailUrl) ?? photo.thumbnailUrl ?? photo.url;
 
           return (
             <figure key={photo.id}>
@@ -129,12 +130,7 @@ function BestShots({ limit = 6 }: { limit?: number }) {
               >
                 <img
                   src={thumbnail}
-                  srcSet={getVariantSrcSet(
-                    photo.url,
-                    ['thumb', 'preview'],
-                    photo.width,
-                    photo.height,
-                  )}
+                  srcSet={getVariantSrcSet(photo.url, ['preview'], photo.width, photo.height)}
                   sizes="(min-width: 768px) 33vw, 50vw"
                   alt={caption}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"

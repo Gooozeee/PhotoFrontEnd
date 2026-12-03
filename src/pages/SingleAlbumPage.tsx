@@ -132,8 +132,13 @@ const SingleAlbumPage = () => {
           className="mb-6 break-inside-avoid"
         >
           <SingleAlbumImage
-            imageSource={img.thumbnailUrl ?? getThumbImageUrl(img.url) ?? img.url}
-            imageSrcSet={getVariantSrcSet(img.url, ['thumb', 'preview'], img.width, img.height)}
+            imageSource={
+              getPreviewImageUrl(img.url) ??
+              img.thumbnailUrl ??
+              getThumbImageUrl(img.url) ??
+              img.url
+            }
+            imageSrcSet={getVariantSrcSet(img.url, ['preview'], img.width, img.height)}
             imageSizes={imageSizes}
             originalImageUrl={img.url}
             imageDescription={img.caption ?? 'Untitled'}

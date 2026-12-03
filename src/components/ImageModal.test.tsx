@@ -66,20 +66,19 @@ describe('ImageModal', () => {
     expect(screen.getByLabelText('Close image')).toBeInTheDocument();
   });
 
-  it('opens on the preview and fetches the original only on demand', () => {
+  it('opens on the original and can drop to the preview', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
     const preview = 'https://cdn.example.com/photos/abc/preview.webp';
 
     render(<ImageModal imageUrl={full} onClose={() => undefined} />);
 
     const image = screen.getByAltText('Full size view');
-    expect(image).toHaveAttribute('src', preview);
+    expect(image).toHaveAttribute('src', full);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
-
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
     fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
   });
 
   it('accepts a grid preview plus the original separately', () => {
@@ -88,9 +87,9 @@ describe('ImageModal', () => {
 
     render(<ImageModal imageUrl={preview} originalImageUrl={full} onClose={() => undefined} />);
 
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
   });
 
   it('returns to the preview when switching to another photo', () => {
@@ -98,7 +97,6 @@ describe('ImageModal', () => {
 
     render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
 
     fireEvent.click(screen.getByRole('button', { name: 'View similar photo sim2.webp' }));
@@ -134,7 +132,7 @@ describe('ImageModal', () => {
       />,
     );
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Open the original photo' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Show the preview' }), {
       key: ' ',
     });
 
