@@ -29,11 +29,11 @@ Backend facts checked read-only (PersonalBackEnd `main` `362c26c`):
 | `npm run format:check` | 0 | all files formatted (two touched files written with Prettier) |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 290 tests; **85.96 lines / 78.66 branches** |
-| `npm run build` | 0 | built in 1.99 s; one existing chunk-size warning |
+| `npm run test:cov` | 0 | 45 files, 291 tests; **85.98 lines / 78.67 branches** |
+| `npm run build` | 0 | built in 2.09 s; one existing chunk-size warning |
 
 Baseline before the change: 45 files, 281 tests; 85.48 lines / 78.10 branches; lint
-3 warnings. The branch adds nine tests and removes one baseline lint warning (the
+3 warnings. The branch adds ten tests and removes one baseline lint warning (the
 `UploadPage` effect no longer trips `react-hooks/set-state-in-effect` on its own); it
 adds no warning.
 
