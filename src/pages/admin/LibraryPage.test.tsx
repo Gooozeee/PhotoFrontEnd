@@ -70,6 +70,20 @@ function createAlbums(): AdminAlbum[] {
   ];
 }
 
+function withCitiesCover(count: number, coverPhotoId: string | null): AdminAlbum[] {
+  return createAlbums().map((album) =>
+    album.id === 'album-3'
+      ? {
+          ...album,
+          photosCount: count,
+          coverPhotoId,
+          coverPhotoUrl: coverPhotoId ? '/covers/new.jpg' : null,
+          coverThumbnailUrl: coverPhotoId ? '/covers/new-thumb.jpg' : null,
+        }
+      : album,
+  );
+}
+
 function createPhotos(): AdminPhoto[] {
   return [
     {
@@ -230,6 +244,10 @@ describe('LibraryPage', () => {
       { ...createPhotos()[1], id: 'photo-3', fileName: 'loose-two.jpg' },
     ];
     loadPhotosMock.mockResolvedValue(rootPhotos);
+    loadAlbumsMock.mockReset();
+    loadAlbumsMock
+      .mockResolvedValueOnce(withCitiesCover(0, null))
+      .mockResolvedValueOnce(withCitiesCover(2, 'photo-2'));
     updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => {
       const source = rootPhotos.find((photo) => photo.id === id)!;
       return {
@@ -249,6 +267,7 @@ describe('LibraryPage', () => {
     expect(screen.getByText('2 selected')).toBeInTheDocument();
 
     expect(within(getFolderTile('Cities')).getByText(/0 photos/)).toBeInTheDocument();
+    expect(within(getFolderTile('Cities')).getByText('▣')).toBeInTheDocument();
 
     await act(async () => {
       const dataTransfer = { types: [] };
@@ -262,6 +281,11 @@ describe('LibraryPage', () => {
       expect(within(getFolderTile('Cities')).getByText(/2 photos/)).toBeInTheDocument();
     });
 
+    expect(getFolderTile('Cities').querySelector('img')).toHaveAttribute(
+      'src',
+      '/covers/new-thumb.jpg',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Moved 2 photos');
     expect(screen.queryByRole('button', { name: /loose\.jpg/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /loose-two\.jpg/ })).not.toBeInTheDocument();
 
@@ -269,6 +293,38 @@ describe('LibraryPage', () => {
 
     expect(await screen.findByRole('button', { name: /loose\.jpg/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /loose-two\.jpg/ })).toBeInTheDocument();
+  });
+
+  it('moves the selection from the keyboard-friendly move control', async () => {
+    const rootPhotos = [
+      { ...createPhotos()[1] },
+      { ...createPhotos()[1], id: 'photo-3', fileName: 'loose-two.jpg' },
+    ];
+    loadPhotosMock.mockResolvedValue(rootPhotos);
+    loadAlbumsMock.mockReset();
+    loadAlbumsMock
+      .mockResolvedValueOnce(withCitiesCover(0, null))
+      .mockResolvedValueOnce(withCitiesCover(2, 'photo-2'));
+    updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => ({
+      ...rootPhotos.find((photo) => photo.id === id)!,
+      albumId: payload.albumId,
+      albumName: 'Cities',
+    }));
+
+    renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: /loose-two\.jpg/ }), { ctrlKey: true });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Move selected photos to album' }), {
+      target: { value: 'Cities' },
+    });
+
+    await waitFor(() => {
+      expect(updatePhotoMock).toHaveBeenCalledTimes(2);
+      expect(within(getFolderTile('Cities')).getByText(/2 photos/)).toBeInTheDocument();
+    });
   });
 
   it('moves selected photos into a folder via the context menu', async () => {
@@ -297,12 +353,50 @@ describe('LibraryPage', () => {
     });
   });
 
+  it('keeps the moves that succeeded when a later bulk move fails', async () => {
+    const rootPhotos = [
+      { ...createPhotos()[1] },
+      { ...createPhotos()[1], id: 'photo-3', fileName: 'loose-two.jpg' },
+    ];
+    loadPhotosMock.mockResolvedValue(rootPhotos);
+    updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => {
+      if (id === 'photo-3') {
+        throw new Error('move failed for loose-two.jpg');
+      }
+      return { ...rootPhotos[0], albumId: payload.albumId, albumName: 'Cities' };
+    });
+
+    renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    const firstPhoto = await screen.findByRole('button', { name: /loose\.jpg/ });
+    fireEvent.click(firstPhoto, { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: /loose-two\.jpg/ }), { ctrlKey: true });
+
+    await act(async () => {
+      const dataTransfer = { types: [] };
+      fireEvent.dragStart(firstPhoto, { dataTransfer });
+      fireEvent.dragOver(getFolderTile('Cities'), { dataTransfer });
+      fireEvent.drop(getFolderTile('Cities'), { dataTransfer });
+    });
+
+    expect(await screen.findByText('move failed for loose-two.jpg')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('move failed for loose-two.jpg');
+    expect(within(getFolderTile('Cities')).getByText(/1 photo/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /loose\.jpg/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /loose-two\.jpg/ })).toBeInTheDocument();
+  });
+
   it('moves the whole selection from the photo context menu', async () => {
     const rootPhotos = [
       { ...createPhotos()[1] },
       { ...createPhotos()[1], id: 'photo-3', fileName: 'loose-two.jpg' },
     ];
     loadPhotosMock.mockResolvedValue(rootPhotos);
+    loadAlbumsMock.mockReset();
+    loadAlbumsMock
+      .mockResolvedValueOnce(withCitiesCover(0, null))
+      .mockResolvedValueOnce(withCitiesCover(2, 'photo-2'));
     updatePhotoMock.mockImplementation(async (id: string, payload: { albumId: string | null }) => ({
       ...rootPhotos.find((photo) => photo.id === id)!,
       albumId: payload.albumId,
@@ -317,8 +411,8 @@ describe('LibraryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /loose-two\.jpg/ }), { ctrlKey: true });
     fireEvent.contextMenu(firstPhoto, { clientX: 100, clientY: 80 });
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder…' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to Cities' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move 2 photos to folder…' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move 2 photos to Cities' }));
 
     await waitFor(() => {
       expect(updatePhotoMock).toHaveBeenCalledTimes(2);

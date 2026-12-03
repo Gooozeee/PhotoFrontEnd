@@ -58,6 +58,8 @@ function pathKey(path: string[]) {
   return path.join('/');
 }
 
+const moveToNoAlbumValue = '__no-album__';
+
 export default function LibraryPage() {
   const location = useLocation();
   const [albums, setAlbums] = useState<AdminAlbum[]>([]);
@@ -256,6 +258,15 @@ export default function LibraryPage() {
         setAlbums((current) =>
           applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
         );
+      }
+
+      // The server owns the album covers and the authoritative counts. The optimistic
+      // update above keeps the tiles immediate; this reconciliation fills in the
+      // destination cover and any source cover the server reassigned after the move.
+      try {
+        setAlbums(await loadAlbums());
+      } catch {
+        // The optimistic counts stay; a later refresh repairs the covers.
       }
 
       setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
@@ -564,15 +575,17 @@ export default function LibraryPage() {
     const photo = photos.find((item) => item.id === state.photoId);
     if (!photo) return [];
 
+    const targetIds = selectedPhotoIds.includes(photo.id) ? selectedPhotoIds : [photo.id];
+    const moveLabel = targetIds.length > 1 ? `Move ${targetIds.length} photos to` : 'Move to';
+
     if (state.moveMode) {
-      const targetIds = selectedPhotoIds.includes(photo.id) ? selectedPhotoIds : [photo.id];
       const folderItems = flattenTree(tree).map((node) => ({
-        label: `Move to ${node.path.join(' / ')}`,
+        label: `${moveLabel} ${node.path.join(' / ')}`,
         onClick: () => void movePhotosToPath(node.path, targetIds),
       }));
       return [
         { label: '← Back', onClick: () => setContextMenu({ ...state, moveMode: false }) },
-        { label: 'Move to No album', onClick: () => void movePhotosToPath([], targetIds) },
+        { label: `${moveLabel} No album`, onClick: () => void movePhotosToPath([], targetIds) },
         ...folderItems,
       ];
     }
@@ -580,7 +593,10 @@ export default function LibraryPage() {
     const items: ContextMenuItem[] = [
       { label: 'Open', onClick: () => setEditorPhoto(photo) },
       { label: 'Edit metadata', onClick: () => setEditorPhoto(photo) },
-      { label: 'Move to folder…', onClick: () => setContextMenu({ ...state, moveMode: true }) },
+      {
+        label: `${moveLabel} folder…`,
+        onClick: () => setContextMenu({ ...state, moveMode: true }),
+      },
     ];
     if (currentAlbum) {
       items.push({ label: 'Set as cover', onClick: () => void setCoverPhoto(photo) });
@@ -594,7 +610,7 @@ export default function LibraryPage() {
   return (
     <AdminShell
       title="Library"
-      subtitle="Albums are folders. Drag photos onto a folder to move them, right-click for actions, and drop files anywhere to upload."
+      subtitle="Albums are folders. Drag photos onto a folder or use Move selected to move them, right-click for actions, and drop files anywhere to upload."
       active="library"
       stats={{
         albums: albums.length,
@@ -602,13 +618,18 @@ export default function LibraryPage() {
         published: albums.filter((a) => a.isPublished).length,
       }}
     >
-      {(message || error) && (
-        <div
-          className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
-        >
-          {error ?? message}
-        </div>
-      )}
+      <div
+        role={error ? 'alert' : 'status'}
+        aria-live={error ? 'assertive' : 'polite'}
+        aria-atomic="true"
+        className={
+          message || error
+            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
+            : 'sr-only'
+        }
+      >
+        {error ?? message}
+      </div>
 
       {uploadProgress ? (
         <UploadProgressBanner
@@ -777,6 +798,30 @@ export default function LibraryPage() {
             >
               Clear
             </button>
+            <select
+              aria-label="Move selected photos to album"
+              value=""
+              disabled={selectedPhotos.length === 0 || saving}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (!value) return;
+                void movePhotosToPath(
+                  value === moveToNoAlbumValue ? [] : value.split('/'),
+                  selectedPhotos.map((photo) => photo.id),
+                );
+              }}
+              className="px-3 py-2 rounded-xl border border-white/10 bg-black/30 text-sm disabled:opacity-50"
+            >
+              <option value="" disabled>
+                Move selected...
+              </option>
+              <option value={moveToNoAlbumValue}>No album</option>
+              {flattenTree(tree).map((node) => (
+                <option key={pathKey(node.path)} value={pathKey(node.path)}>
+                  {node.path.join(' / ')}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               className="px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-100 text-sm disabled:opacity-50"

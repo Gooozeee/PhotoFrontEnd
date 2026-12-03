@@ -121,6 +121,14 @@ describe('applyAlbumPhotoMove', () => {
     expect(result[0]).toMatchObject({ photosCount: 1, coverPhotoId: 'p1' });
   });
 
+  it('keeps an existing cover when the photo is already in the album', () => {
+    const albums = [{ ...album('a1', 'Travel'), photosCount: 2, coverPhotoId: 'p9' }];
+
+    const result = applyAlbumPhotoMove(albums, 'a1', 'a1', 'p1');
+
+    expect(result[0]).toMatchObject({ photosCount: 2, coverPhotoId: 'p9' });
+  });
+
   it('leaves unrelated albums untouched', () => {
     const albums = [album('a1', 'Travel'), album('a2', 'Cities'), album('a3', 'Birds')];
 
