@@ -40,7 +40,7 @@ const ImageModal = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);

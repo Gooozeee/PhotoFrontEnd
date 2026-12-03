@@ -216,7 +216,7 @@ describe('SingleAlbumPage', () => {
     expect(screen.getByText('Loading more photos...')).toBeInTheDocument();
   });
 
-  it('serves grid tiles from the thumbnail variant and the hero from the preview', () => {
+  it('serves grid tiles from the preview and the hero from the preview', () => {
     const base = 'https://cdn.example.com/photos/abc123';
     useImageGalleryMock.images = [
       {
@@ -233,10 +233,10 @@ describe('SingleAlbumPage', () => {
 
     render(<SingleAlbumPage />);
 
-    expect(screen.getByTestId('source-0')).toHaveAttribute('data-src', `${base}/thumb.webp`);
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-src', `${base}/preview.webp`);
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-srcset',
-      `${base}/thumb.webp 300w, ${base}/preview.webp 800w`,
+      `${base}/preview.webp 800w`,
     );
     expect(screen.getByTestId('source-0')).toHaveAttribute('data-original', `${base}/full.webp`);
     expect(screen.getByTestId('source-0')).toHaveAttribute(
@@ -250,7 +250,7 @@ describe('SingleAlbumPage', () => {
     );
   });
 
-  it('sizes large-album tiles to the native 300 px thumbnail on desktop', () => {
+  it('keeps large-album tiles on the 800 px preview', () => {
     const first = 'https://cdn.example.com/photos/photo-1';
     useImageGalleryMock.images = Array.from({ length: 12 }, (_, index) => ({
       id: String(index + 1),
@@ -271,7 +271,7 @@ describe('SingleAlbumPage', () => {
     );
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-srcset',
-      `${first}/thumb.webp 300w, ${first}/preview.webp 800w`,
+      `${first}/preview.webp 800w`,
     );
   });
 
@@ -296,7 +296,7 @@ describe('SingleAlbumPage', () => {
 
     expect(screen.getByTestId('source-0')).toHaveAttribute(
       'data-srcset',
-      `${base}/thumb.webp 225w, ${base}/preview.webp 600w`,
+      `${base}/preview.webp 600w`,
     );
   });
 
