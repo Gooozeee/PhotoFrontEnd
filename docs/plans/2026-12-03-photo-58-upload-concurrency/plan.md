@@ -159,7 +159,9 @@ reopening the backend work:
   starts. The tab holds every queued file in memory; the old flow accepted thousands.
 - A **429** from the `/api/` limiter now carries its `Retry-After` wait. A wait up to 30 s
   is retried once inside the same upload slot; a longer one is surfaced as
-  "Too many uploads at once. Try again in Ns." instead of the generic failure.
+  "Too many uploads at once. Try again in Ns." instead of the generic failure. When the
+  browser cannot read the header (cross-origin without `Access-Control-Expose-Headers`),
+  the client surfaces "Try again shortly." and does not guess a shorter wait.
 
 No backend, schema or deployment change: variants already upload in parallel, metadata is
 already enqueued behind the hourly throttled drainer, and CI stays on GitHub-hosted

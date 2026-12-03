@@ -202,7 +202,7 @@ describe('UploadPage', () => {
 
     expect(
       await screen.findByText(
-        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`,
       ),
     ).toBeInTheDocument();
     expect(uploadPhotoWithProgressMock).not.toHaveBeenCalled();
@@ -491,7 +491,10 @@ describe('UploadPage', () => {
     expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
 
     // A rate-limit retry restarts the request and can report from zero again.
+    // Wait past the 100 ms progress throttle so the second report actually
+    // reaches the clamp this test names.
     await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
       progressCallbacks[0](30);
     });
     expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
@@ -527,7 +530,7 @@ describe('UploadPage', () => {
 
     expect(
       await screen.findByText(
-        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`,
       ),
     ).toBeInTheDocument();
     expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);

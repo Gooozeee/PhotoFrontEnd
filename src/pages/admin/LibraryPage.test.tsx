@@ -676,7 +676,7 @@ describe('LibraryPage', () => {
 
     expect(
       await screen.findByText(
-        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`,
       ),
     ).toBeInTheDocument();
     expect(uploadPhotoWithProgressMock).not.toHaveBeenCalled();

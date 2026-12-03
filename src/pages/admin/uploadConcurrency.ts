@@ -19,7 +19,7 @@ const BYTES_PER_GIB = 1024 * 1024 * 1024;
 
 export function getUploadBatchError(files: readonly File[]): string | null {
   if (files.length > MAX_BATCH_UPLOADS) {
-    return `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`;
+    return `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`;
   }
 
   const totalBytes = files.reduce((total, file) => total + file.size, 0);

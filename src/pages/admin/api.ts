@@ -14,6 +14,8 @@ const API_BASE = resolveApiBaseUrl();
 
 /** A limiter window longer than this is surfaced instead of waited out. */
 const MAX_AUTO_RATE_LIMIT_RETRY_SECONDS = 30;
+/** The message never promises a wait longer than a day. */
+const MAX_DISPLAYED_RETRY_AFTER_SECONDS = 86_400;
 
 export class UploadError extends Error {
   readonly retryAfterSeconds: number | null;
@@ -288,11 +290,13 @@ export function uploadPhotoWithProgress(
             return;
           }
 
+          const displayedRetryAfter =
+            retryAfter === null ? null : Math.min(retryAfter, MAX_DISPLAYED_RETRY_AFTER_SECONDS);
           const hint =
-            retryAfter === null
+            displayedRetryAfter === null
               ? 'Try again shortly.'
-              : `Try again in ${Math.min(retryAfter, 86_400)}s.`;
-          reject(new UploadError(`Too many uploads at once. ${hint}`, retryAfter));
+              : `Try again in ${displayedRetryAfter}s.`;
+          reject(new UploadError(`Too many uploads at once. ${hint}`, displayedRetryAfter));
           return;
         }
 

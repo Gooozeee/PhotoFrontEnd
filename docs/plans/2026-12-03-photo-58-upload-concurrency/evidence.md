@@ -159,8 +159,8 @@ on one definition.
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (the TD-40 baseline, ceiling 3) |
-| `npm run test:cov` | 0 | 50 files, 390 tests; **88.61 lines / 80.69 branches** |
-| `npm run build` | 0 | built in 2.04 s; one existing chunk-size warning |
+| `npm run test:cov` | 0 | 50 files, 390 tests; **88.59 lines / 80.66 branches** |
+| `npm run build` | 0 | built in 1.92 s; one existing chunk-size warning |
 
 Baseline on the card was 88.40 / 80.34 at 372 tests; this branch raises both.
 

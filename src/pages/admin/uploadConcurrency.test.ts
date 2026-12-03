@@ -25,7 +25,7 @@ describe('uploadConcurrency', () => {
     );
 
     expect(getUploadBatchError(files)).toBe(
-      `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+      `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`,
     );
   });
 

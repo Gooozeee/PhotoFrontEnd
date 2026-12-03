@@ -526,6 +526,9 @@ export default function LibraryPage() {
         }
       });
     } catch (err) {
+      // Only album creation can throw here: every worker catches its own upload
+      // error and settles its index. If that ever changes, count settled files
+      // instead of `fileList.length - uploaded` to avoid double counting.
       lastError = err instanceof Error ? err.message : 'Upload failed';
       failed = fileList.length - uploaded;
       setUploadProgress((current) =>
