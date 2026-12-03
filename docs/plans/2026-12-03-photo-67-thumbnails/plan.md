@@ -48,13 +48,14 @@ URLs (static assets, tests) pass through unchanged.
 
 Proof: `npx vitest run src/utils/getPreviewImageUrl.test.ts`.
 
-### Slice 2 — lightbox opens the original on demand
+### Slice 2 — lightbox quality and the preview control
 
-`ImageModal` derives the preview from the original URL, shows it first, and adds an
-`Original` / `Preview` control in the top bar. Similar-photo swaps reset to the preview;
-the preview stays painted while the original decodes and a failed original falls back to
-it. The image box is capped at 900 px, so the toggle does not resize the photo and the
-preview never upscales beyond 1.125×.
+`ImageModal` opens on the original (the #87 quality decision) and adds a `Preview` control
+in the top bar for a lighter load. Similar-photo swaps open on the preview to cap egress;
+the visitor can press `Original`. The preview stays painted while the original decodes and
+a failed original falls back to it once. The image box is capped at 900 px with
+`max-width: min(900px, 100%)` and no forced width, so a source smaller than 900 px is not
+stretched.
 
 The home `SeriesViewer` is deliberately left on `full.webp`: its 1430 px frame at 1440
 would upscale an 800 px preview 1.7×. The ticket's lightbox is the `ImageModal`; a future
@@ -64,12 +65,14 @@ Proof: `npx vitest run src/components/ImageModal.test.tsx src/pages/poc/LightTab
 
 ### Slice 3 — grids request a variant, hero stops fetching the original
 
-`SingleAlbumPage` passes `src`/`srcSet`/`sizes` for the grid (`thumb`, `preview`, with
-honest `w` descriptors from the photo's aspect ratio) and gives the hero a
-`preview`/`full` `srcSet` so small screens take the preview and desktop keeps the original.
-The `src` fallback is the thumbnail. `useImageGallery` exposes `thumbnailUrl` so the
-component does not have to parse a URL twice. `SingleAlbumImage` accepts `srcSet`, `sizes`
-and `originalImageUrl`.
+`SingleAlbumPage` passes `src`/`srcSet`/`sizes` for the grid and lists **both** `thumb` and
+`preview` with honest `w` descriptors from the photo's aspect ratio, so a 300 px slot on a
+1× screen takes the 300 px thumbnail and a wider slot or a 2× screen takes the preview. It
+gives the hero a `preview`/`full` `srcSet` and passes the cover photo's dimensions when the
+cover is one of the loaded photos, so a portrait cover advertises its real widths instead
+of the 800/1920 box. `BestShots` uses the same two candidates. The `src` fallback is the
+preview. `useImageGallery` exposes `thumbnailUrl` so the component does not have to parse a
+URL twice. `SingleAlbumImage` accepts `srcSet`, `sizes` and `originalImageUrl`.
 
 Proof: `npx vitest run src/pages/SingleAlbumPage.test.tsx src/components/SingleAlbumImage.test.tsx src/hooks/useImageGallery.test.ts`.
 
@@ -88,12 +91,26 @@ Proof: `dotnet test src/Tests/Tests.Unit --filter BlobStorageAdapterTests`; head
 Before/after screenshots at 390 and 1440 px, the transfer table above, and the header output
 go in `evidence.md`; the ticket gets the same table and a link to the PRs.
 
+## Post-merge correction (2026-12-04)
+
+PR #86 shipped the plan above; PR #87 then moved the lightbox back to the original and
+every grid back to the preview for quality. That reversal also removed the thumbnail
+candidate, so the grid and home transfer returned to the #86 baseline, while `evidence.md`
+still described the #86 numbers. This branch keeps #87's lightbox choice, restores the
+`thumb` candidate where it is honestly native, corrects the hero's portrait descriptors,
+hardens the URL helper (`http(s)` only, no `srcset` separators), avoids upscaling a small
+original in the lightbox, and rewrites the evidence against shipped `main`. The new
+measurements are in `evidence.md`.
+
 ## Risks and rollback
 
-- **Quality floor:** previews are 800 px. The lightbox caps its image box at 900 px, so the
-  preview is at most a 1.125× upscale at any window height; `Original` restores the 1920 px
-  bytes. The home series viewer is unchanged: its 1.7× stretch would be visible, so it stays
-  on `full`. Mobile is unchanged (both variants are capped by the viewport).
+- **Quality floor:** the grid is a `srcset`, not a fixed downgrade. The browser takes the
+  thumbnail only when the slot has enough physical pixels for it (300 px at 1×), and takes
+  the 800 px preview on a 2× screen or a wider slot, so a thumbnail is never visibly
+  stretched. The lightbox opens the original; `Preview` is the lighter option, and the box
+  is capped at 900 px without upscaling a smaller source. The home series viewer is
+  unchanged: its 1.79× stretch would be visible, so it stays on `full`. A 1280 px display
+  variant is the follow-up.
 - **Cache safety:** every stored photo URL contains a random upload id and is never
   overwritten, so `immutable` is safe. A replaced photo gets a new id.
 - **Rollback:** revert the frontend commits; images fall back to the old `src` URLs. Revert

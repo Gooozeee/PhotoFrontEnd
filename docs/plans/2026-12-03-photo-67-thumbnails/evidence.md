@@ -1,9 +1,28 @@
 # PHOTO-67 — evidence
 
-**Date:** 2026-12-03
+**Date:** 2026-12-04
 **Ticket:** `Gooozeee/PersonalKnowledgeBase#67`
-**Branch:** `feat/photo-67-thumbnails`
+**Branch:** `fix/photo-67-variant-correctness`
 **Gate:** `npm run verify` (this repo)
+**Base:** `main` at `0471013`
+
+## What shipped, and what this branch corrects
+
+- **PR #86** added the `thumb`/`preview` helpers, the original-on-demand lightbox, thumbnail
+  grids and the immutable upload header (backend #228).
+- **PR #87** restored quality: the lightbox opens the original and grids went back to the
+  800 px preview. That also reverted the thumbnail *candidate* for every grid, so the
+  grid and home transfer went back to the #86 baseline.
+- **This branch** keeps #87's lightbox decision and restores the thumbnail candidate where
+  it is honestly native. `srcset` lets the browser choose: a 300 px tile on a 1× screen
+  takes `thumb.webp`, a 300 px tile on a 2× screen takes `preview.webp`, and the 1920 px
+  original is never in a grid list. The cover descriptors now use the cover photo's real
+  dimensions, the URL helper only accepts `http(s)` and rejects `srcset` separators, the
+  lightbox no longer upscales an original smaller than 900 px, and the failed-original
+  fallback has a test.
+
+The original #86 measurement is kept below under *Historical #86 numbers*; the table that
+matters for the shipped site is *Transfer on shipped main vs this branch*.
 
 ## Commands
 
@@ -11,104 +30,118 @@
 |---|---|---|
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
-| `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 281 tests; 85.56 lines / 78.27 branches |
-| `npm run build` | 0 | 1.85 s; one existing chunk-size warning |
+| `npm run lint` | 0 | 0 errors / 2 baseline warnings (ceiling 3) |
+| `npm run test:cov` | 0 | 49 files, 376 tests; 88.46 lines / 80.38 branches |
+| `npm run build` | 0 | 1.95 s; one existing chunk-size warning |
 
-The three lint warnings are the baselined TD-40 findings in `UploadPage.tsx`; no new
-warning was added. The security and UI review findings were fixed before this run:
-portrait `w` descriptors, interactive-key suppression in the lightbox, the Original
-control moved to the top bar with the Close treatment, a stable frame while the original
-decodes, the hero `srcSet`, and the search-grid thumbnail fallback.
+The two lint warnings are the baselined TD-40 findings (`useImageGallery.ts` and
+`UploadPage.tsx`); no new warning was added and the ceiling was not raised.
 
-## Before and after — transfer per cold visit
+## Transfer on shipped main vs this branch
 
 Headless Chromium (CDP `Network.loadingFinished`), fresh browser context per scenario,
-local Vite server proxying the live API. `deviceScaleFactor: 1`.
+local Vite server proxying the live API, `deviceScaleFactor: 1`, same scroll pass over the
+page. Only `*.supabase.co` responses are counted.
 
-| Scenario | Width | Before | After | Change |
-|---|---|---|---|---|
-| Home (light table + best shots) | 390 | 187 KB / 13 req | 187 KB / 13 req | 0 |
-| Home | 1440 | 578 KB / 13 req | 578 KB / 13 req | 0 |
-| Album grid (Festival Italia) | 390 | 1,103 KB / 13 req | 736 KB / 12 req | −33 % |
-| Album grid | 1440 | 1,103 KB / 13 req | 534 KB / 13 req | −52 % |
-| Album grid | 1920 | 1,102 KB / 13 req | 1,102 KB / 13 req | 0 |
-| Album + lightbox | 390 | 1,199 KB / 21 req | 831 KB / 20 req | −31 % |
-| Album + lightbox | 1440 | 1,199 KB / 21 req | 659 KB / 18 req | −45 % |
-| Album + lightbox | 1920 | 1,199 KB / 21 req | 1,199 KB / 21 req | 0 |
-| Album, warm reload | 1440 | 0 KB | 0 KB | cache hit both |
-| Home + series viewer | 1440 | 2,083 KB / 27 req | 2,083 KB / 27 req | 0 (see below) |
+| Scenario | Before (main `0471013`) | This branch | Change |
+|---|---|---|---|
+| Home, 390 | 578 KB / 13 req | 187 KB / 13 req | **−68 %** |
+| Home, 1440 | 578 KB / 13 req | 578 KB / 13 req | 0 |
+| Album grid, 390 | 736 KB / 12 req | 736 KB / 12 req | 0 |
+| Album grid, 1440 | 1,103 KB / 13 req | 534 KB / 13 req | **−52 %** |
+| Album grid, 1920 | 1,103 KB / 13 req | 1,103 KB / 13 req | 0 |
+| Album, warm reload, 1440 | 0 KB | 0 KB | cache hit both |
+| Album + lightbox, 390 | 548 KB / 10 req | 548 KB / 10 req | 0 |
+| Album + lightbox, 1440 | 811 KB / 13 req | 502 KB / 11 req | **−38 %** |
+| Home + series viewer, 1440 | 2,343 KB / 32 req | 2,083 KB / 27 req | unchanged by this branch |
 
-Before, the cold album view was 12 previews plus the hero `full.webp`; the lightbox added
-another `full.webp`. After, large albums at 1024–1471 px serve `thumb.webp` for their
-~310 px tiles (12 thumbs instead of 12 previews), the hero uses `preview` on small screens
-and `full` on desktop through `srcSet`, and the lightbox starts on `preview.webp` and
-fetches the original only when **Original** is pressed.
+The home 390 drop is `BestShots`: #87 made all six tiles request the 800 px preview; the
+`thumb` candidate is back, so a 195 px tile on a 1× screen takes the 13 KB file again. The
+album 1440 drop is the large-album grid: a 300 px slot on a 1× screen takes the 300 px
+thumbnail instead of the 800 px preview. At 390 and 1920 the slot is wider than the
+thumbnail and the browser keeps the preview, so those rows are intentionally unchanged.
+The lightbox row improves because it now loads a thumbnail grid underneath, while the
+lightbox itself still opens the original.
 
-At 1472 px and above the grid deliberately stays on the 800 px preview: a 300 px thumb in a
-380+ px tile would be a visible upscale. The lightbox and hero savings still apply there.
-A 1920 px desktop therefore gains nothing from the grid change; the one-year cache header
-is what helps it on repeat visits.
+The series viewer is deliberately untouched: its 1,430 px frame at 1440 would upscale the
+800 px preview 1.79×. A 1280–1600 px display variant is the follow-up. The small request
+difference in that row is lazy-load timing, not this change.
 
-Object sizes for one Festival Italia photo: `thumb.webp` 13,020 B, `preview.webp` 59,066 B,
-`full.webp` 207,212 B; the lightbox's opener photo is 376,563 B at `full`.
+### The quality floor holds at high DPR
 
-The warm reload is already 0 KB with the current `max-age=3600`; the immutable header
-(backend PR) extends that from one hour to one year and keeps intermediaries from
-revalidating a content-addressed object. The measurement harness cannot show a one-year
-cache in a two-second test, so this row is intentionally unchanged.
+`srcset` chooses by the physical pixels the slot needs, so a thumbnail is never stretched:
 
-The **home series viewer is unchanged**. It still opens on `full.webp`: its frame is
-1430 px wide at 1440, and stretching the 800 px preview into it is a 1.7× upscale that the
-quality floor forbids. A future 1280–1600 px display variant (or a deliberate reframing of
-the viewer) is the follow-up; the ticket's lightbox (`ImageModal`) is the surface that now
-opens on the preview. This is recorded in the PR and on the ticket.
+| Scenario | DPR | Chosen variants | Transfer |
+|---|---|---|---|
+| Home, 390 | 1 | 13 × `thumb` | 187 KB |
+| Home, 390 | 2 and 3 | 7 × `thumb`, 11 × `preview` | 838 KB |
+| Album grid, 1440 | 1 | 12 × `thumb`, 1 × `full` (hero) | 534 KB |
+| Album grid, 1440 | 2 | 12 × `preview`, 1 × `full` (hero) | 1,103 KB |
+| Album grid, 390 | 2 | 12 × `preview` | 736 KB |
+| Album grid, 390 | 3 | 12 × `preview`, 1 × `full` (hero) | 1,103 KB |
 
-## Quality floor
+At 390 DPR 3 the hero still takes `full.webp` because a 390 px slot at 3× needs 1,170 px;
+that is the same file the page used before, not a regression. It is the reason a future
+1280 px variant is listed as a follow-up rather than claimed here.
 
-Side-by-side, before (left) and after (right), same scroll position after the images
-settled:
+## Quality floor — screenshots
 
-- [Album hero, 390](screenshots/album-hero-390.jpg)
-- [Album hero, 1440](screenshots/album-hero-1440.jpg)
-- [Album grid, 390](screenshots/album-grid-390.jpg)
-- [Album grid, 1440](screenshots/album-grid-1440.jpg)
-- [Lightbox, 390](screenshots/lightbox-390.jpg)
-- [Lightbox, 1440](screenshots/lightbox-1440.jpg)
+Same page, same scroll position, before (main `0471013`) and after (this branch):
 
-What the comparison shows:
+- [Album grid, 390 before](screenshots/fix-album-before-390.jpg) /
+  [after](screenshots/fix-album-after-390.jpg)
+- [Album grid, 1440 before](screenshots/fix-album-before-1440.jpg) /
+  [after](screenshots/fix-album-after-1440.jpg)
+- [BestShots, 390 before](screenshots/fix-bestshots-before-390.jpg) /
+  [after](screenshots/fix-bestshots-after-390.jpg)
+- [Lightbox, 1440 before](screenshots/fix-lightbox-before-1440.jpg) /
+  [after](screenshots/fix-lightbox-after-1440.jpg)
 
-- 390 px: identical framing and sharpness; the grid uses previews, the lightbox uses the
-  preview downscaled to the viewport.
-- 1440 px album grid: tiles render from 300 px thumbnails at ~312 px (4 % upscale, not
-  visible); portrait images use honest `225w`/`600w` descriptors, so the browser picks the
-  preview instead of stretching a 225 px thumb.
-- 1440 px lightbox: the image box is capped at 900 px, so the 800 px preview is at most a
-  1.125× upscale (measured 886 px at 1440×900, 900 px at 1440×1080 and 1440×1300), not the
-  1.45×/1.7× a full-frame stretch would give at taller windows. **Original** swaps in the true
-  image, the preview stays painted while it downloads, and a failed original falls back.
-- 1440 px album hero: `srcSet` picks the full image, so it is identical to before; at 390
-  it uses the preview instead of downloading the original.
-- The series viewer is untouched and visually identical to before.
+The 390 album grid is identical (both rows already took the preview). The 1440 album grid
+is a 300 px thumbnail in a ~310 px slot, a 3 % upscale that is not visible at this size; the
+comparison images are indistinguishable. BestShots at 390 is identical and slightly sharper
+because the 300 px file is downscaled into a 195 px tile. The 1440 lightbox is identical:
+it still opens the original, now capped by `max-w: min(900px, 100%)` so a source smaller
+than 900 px is no longer stretched.
 
 ## Cache headers
 
-Current object metadata and response (before the backend backfill):
-
-```
-$ curl -sI .../photos/65d66785b9cb42b1820f261f443ea276/thumb.webp | grep -i cache-control
-cache-control: public, max-age=3600
-
-$ curl -s .../storage/v1/object/info/public/photo-backend/photos/65d66785b9cb42b1820f261f443ea276/thumb.webp
-{"cache_control":"max-age=3600", ...}
-```
-
-The backend writes `max-age=31536000, immutable` for new uploads and
-`scripts/backfill-photo-cache.sh` re-uploads the existing variants with the same header.
-Upload ids make the paths content-addressed, so a year-long immutable cache cannot serve a
-replaced photo; deleting a photo purges its three URLs best-effort.
+Unchanged from the backend half (`PersonalBackEnd#228`): new uploads write
+`Cache-Control: max-age=31536000, immutable`. Existing objects still need the owner to run
+`scripts/backfill-photo-cache.sh` with the service-role key, and the project-level egress
+counter still needs the Supabase dashboard after deploy. The visitor-side transfer above is
+the part this repo can prove.
 
 ## Coverage
 
-Before: 85.56 lines / 77.80 branches (263 tests).
-After: 85.56 lines / 78.27 branches (281 tests). No threshold changed.
+This branch: 88.46 lines / 80.38 branches, 376 tests in 49 files. The branch adds six
+tests (the failed-original fallback, the portrait cover descriptors, the thumbnail
+candidate in BestShots and the URL-helper rejection cases). No threshold changed.
+
+## Historical #86 numbers
+
+Kept so the earlier PR's evidence is not silently rewritten. These were measured on
+`feat/photo-67-thumbnails` before #87:
+
+| Scenario | Width | #86 | Note |
+|---|---|---|---|
+| Home | 390 | 187 KB | BestShots on `thumb` |
+| Home | 1440 | 578 KB | |
+| Album grid | 390 | 736 KB | |
+| Album grid | 1440 | 534 KB | thumbs in 300 px slots |
+| Album grid | 1920 | 1,102 KB | preview |
+| Album + lightbox | 390 | 831 KB | lightbox opened on preview |
+| Album + lightbox | 1440 | 659 KB | lightbox opened on preview |
+| Home + series viewer | 1440 | 2,083 KB | unchanged |
+
+#87 changed the lightbox to the original and the grids to preview; those two rows are why
+the shipped main numbers in the current table are higher than the #86 rows.
+
+## Follow-ups
+
+- **Series viewer:** add a 1280–1600 px display variant and use it at 1440 instead of
+  `full.webp`.
+- **Backend delete/cache:** the security review found that a failed CDN purge after a
+  delete can leave an `immutable` copy reachable for up to a year. Treat a failed purge as
+  a failed delete or enqueue a retrying purge with an alert. Tracked for the backend repo;
+  not changed here (gated delete path).
