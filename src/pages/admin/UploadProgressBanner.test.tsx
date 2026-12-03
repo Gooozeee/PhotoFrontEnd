@@ -15,13 +15,50 @@ describe('UploadProgressBanner', () => {
     );
 
     expect(screen.getByText('Upload in progress')).toBeInTheDocument();
-    expect(screen.getByText('3 files left · 1 of 4 done · 1 failure')).toBeInTheDocument();
+    expect(screen.getByText('3 photos left · 1 of 4 done · 1 failure')).toBeInTheDocument();
     expect(screen.getByText('25%')).toBeInTheDocument();
     expect(screen.getByText('sunset.jpg')).toBeInTheDocument();
     expect(screen.getByText('42% sent')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Batch upload progress' })).toHaveAttribute(
       'aria-valuenow',
       '25',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Upload progress: 1 of 4 photos done, 1 failed.',
+    );
+  });
+
+  it('shows a count instead of one file percentage while several upload', () => {
+    render(
+      <UploadProgressBanner
+        total={5}
+        completed={0}
+        currentFileName="3 photos uploading"
+        currentPercent={67}
+        aggregate
+      />,
+    );
+
+    expect(screen.getByText('3 photos uploading')).toBeInTheDocument();
+    expect(screen.queryByText('67% sent')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Processing on the server/)).not.toBeInTheDocument();
+  });
+
+  it('shows overall progress during the first wave', () => {
+    render(
+      <UploadProgressBanner
+        total={5}
+        completed={0}
+        currentFileName="3 photos uploading"
+        aggregate
+        overallPercent={30}
+      />,
+    );
+
+    expect(screen.getByText('30%')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Batch upload progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '30',
     );
   });
 

@@ -14,6 +14,15 @@ import type { AdminAlbum, AdminPhoto } from './types';
 
 type UploadStatus = 'queued' | 'uploading' | 'uploaded' | 'failed';
 
+/**
+ * How many photos the admin queue sends at once. The backend already stores the
+ * variants of one photo in parallel, so the old limit of one browser request at
+ * a time left the server idle between photos. Three keeps the request pipeline
+ * full without letting a large batch exhaust the browser's connection pool or
+ * the backend's image-processing CPU.
+ */
+const MAX_CONCURRENT_UPLOADS = 3;
+
 type QueuedUpload = {
   id: string;
   runId: number;
@@ -40,6 +49,21 @@ function revokePreviewUrl(previewUrl: string | null) {
   }
 
   URL.revokeObjectURL(previewUrl);
+}
+
+function orderUploadedPhotoIds(photoIds: string[], items: QueuedUpload[]) {
+  const positions = new Map<string, number>();
+  items.forEach((item, index) => {
+    if (item.uploadedPhotoId) {
+      positions.set(item.uploadedPhotoId, index);
+    }
+  });
+
+  return [...photoIds].sort(
+    (left, right) =>
+      (positions.get(left) ?? Number.MAX_SAFE_INTEGER) -
+      (positions.get(right) ?? Number.MAX_SAFE_INTEGER),
+  );
 }
 
 function getStatusLabel(item: QueuedUpload) {
@@ -89,7 +113,8 @@ export default function UploadPage() {
   const uploadRunSummaryRef = useRef({ uploaded: 0, failed: 0 });
   const uploadedBatchPhotoIdsRef = useRef<string[]>([]);
   const reviewNavigationTriggeredRef = useRef(false);
-  const lastProgressUpdateRef = useRef(0);
+  const inFlightUploadIdsRef = useRef<Set<string>>(new Set());
+  const progressUpdatedAtRef = useRef<Record<string, number>>({});
 
   const selectedPhoto = photos.find((photo) => photo.id === selectedPhotoId) ?? null;
   const queueSummary = useMemo(
@@ -120,8 +145,29 @@ export default function UploadPage() {
       percent: runItems.length === 0 ? 0 : Math.round((done / runItems.length) * 100),
     };
   }, [queue]);
-  const activeUpload = queue.find((item) => item.status === 'uploading') ?? null;
-  const activeProgress = activeUpload?.progress ?? 0;
+  const inFlightUploads = queue.filter((item) => item.status === 'uploading');
+  const activeUpload = inFlightUploads[0] ?? null;
+  const activeProgress =
+    inFlightUploads.length === 0
+      ? 0
+      : Math.round(
+          inFlightUploads.reduce((total, item) => total + item.progress, 0) /
+            inFlightUploads.length,
+        );
+  const activeUploadLabel =
+    inFlightUploads.length > 1
+      ? `${inFlightUploads.length} photos uploading`
+      : (activeUpload?.file.name ?? null);
+  // A file is "100 % sent" while the server is still processing it, so cap the
+  // in-flight contribution below a completed file to keep the bar honest.
+  const inFlightFraction =
+    inFlightUploads.reduce((total, item) => total + Math.min(99, item.progress), 0) / 100;
+  const batchProgressPercent =
+    runSummary.total === 0
+      ? 0
+      : runSummary.done === runSummary.total
+        ? 100
+        : Math.min(99, Math.round(((runSummary.done + inFlightFraction) / runSummary.total) * 100));
 
   useBeforeUnloadWarning(uploading);
 
@@ -156,34 +202,55 @@ export default function UploadPage() {
       return;
     }
 
-    const activeUpload = queue.find((item) => item.status === 'uploading');
-    if (activeUpload) {
+    const availableSlots = MAX_CONCURRENT_UPLOADS - inFlightUploadIdsRef.current.size;
+    if (availableSlots > 0) {
+      const nextUploads = queue
+        .filter((item) => item.status === 'queued' && !inFlightUploadIdsRef.current.has(item.id))
+        .slice(0, availableSlots);
+
+      if (nextUploads.length > 0) {
+        startQueuedUploads(nextUploads);
+        return;
+      }
+    }
+
+    if (
+      inFlightUploadIdsRef.current.size > 0 ||
+      queue.some((item) => item.status === 'uploading')
+    ) {
       return;
     }
 
-    const nextQueued = queue.find((item) => item.status === 'queued');
-    if (nextQueued) {
-      void uploadQueuedItem(nextQueued.id);
-      return;
-    }
-
-    const uploadedBatchPhotoIds = uploadedBatchPhotoIdsRef.current;
-    if (!reviewNavigationTriggeredRef.current && uploadedBatchPhotoIds.length > 0) {
-      reviewNavigationTriggeredRef.current = true;
-      // Queue AI metadata immediately instead of waiting for the hourly worker.
-      // This is a no-op for photos that already have a job.
-      void enqueueMetadata().catch(() => undefined);
-      navigate(`/admin/photos?review=${encodeURIComponent(uploadedBatchPhotoIds.join(','))}`);
-    }
+    const { uploaded, failed } = uploadRunSummaryRef.current;
+    const uploadedBatchPhotoIds = orderUploadedPhotoIds(
+      uploadedBatchPhotoIdsRef.current,
+      queueRef.current,
+    );
 
     uploadingRef.current = false;
     setUploading(false);
-    const { uploaded, failed } = uploadRunSummaryRef.current;
-    if (failed === 0) {
-      setError(null);
+
+    if (uploadedBatchPhotoIds.length > 0) {
+      // Queue AI metadata immediately instead of waiting for the hourly worker.
+      // This is a no-op for photos that already have a job.
+      void enqueueMetadata().catch(() => undefined);
     }
+
+    // Stay on the page when anything failed: navigating away would unmount the
+    // queue and take the only Retry affordance with it.
+    if (failed === 0 && uploadedBatchPhotoIds.length > 0) {
+      if (!reviewNavigationTriggeredRef.current) {
+        reviewNavigationTriggeredRef.current = true;
+        navigate(`/admin/photos?review=${encodeURIComponent(uploadedBatchPhotoIds.join(','))}`);
+      }
+      return;
+    }
+
+    // The per-file error stays on its card; the run summary is the message that
+    // explains what to do next, even when the last file to settle was the failure.
+    setError(null);
     setMessage(
-      `Upload complete. ${uploaded} photo${uploaded === 1 ? '' : 's'} uploaded${failed > 0 ? `, ${failed} failed` : ''}.`,
+      `Upload complete. ${uploaded} photo${uploaded === 1 ? '' : 's'} uploaded${failed > 0 ? `, ${failed} failed. Retry the failed files below.` : '.'}`,
     );
   }, [queue, queueSummary.failed, queueSummary.uploaded]);
 
@@ -237,7 +304,7 @@ export default function UploadPage() {
     setQueue((current) => [...current, ...queued]);
     setError(null);
     setMessage(
-      `Queued ${queued.length} photo${queued.length === 1 ? '' : 's'}. Uploads will start automatically and run one at a time.`,
+      `Queued ${queued.length} photo${queued.length === 1 ? '' : 's'}. Uploads will start automatically, up to ${MAX_CONCURRENT_UPLOADS} at a time.`,
     );
     uploadingRef.current = true;
     setUploading(true);
@@ -287,7 +354,7 @@ export default function UploadPage() {
 
   function removeQueuedItem(id: string) {
     const item = queueRef.current.find((entry) => entry.id === id);
-    if (!item || item.status === 'uploading') {
+    if (!item || item.status === 'uploading' || inFlightUploadIdsRef.current.has(item.id)) {
       return;
     }
 
@@ -330,30 +397,51 @@ export default function UploadPage() {
       ),
     );
     setError(null);
-    setMessage('Retrying failed uploads one at a time.');
+    setMessage(`Retrying failed uploads, up to ${MAX_CONCURRENT_UPLOADS} at a time.`);
     uploadingRef.current = true;
     setUploading(true);
   }
 
-  async function uploadQueuedItem(id: string) {
-    const item = queueRef.current.find((entry) => entry.id === id);
-    if (!item) {
-      return;
+  function startQueuedUploads(items: QueuedUpload[]) {
+    const ids = new Set(items.map((item) => item.id));
+
+    for (const id of ids) {
+      inFlightUploadIdsRef.current.add(id);
+      progressUpdatedAtRef.current[id] = 0;
     }
 
-    lastProgressUpdateRef.current = 0;
     setQueue((current) =>
       current.map((entry) =>
-        entry.id === id ? { ...entry, status: 'uploading', progress: 0, error: null } : entry,
+        ids.has(entry.id) ? { ...entry, status: 'uploading', progress: 0, error: null } : entry,
       ),
     );
 
+    for (const item of items) {
+      void performUpload(item.id);
+    }
+  }
+
+  async function performUpload(id: string) {
+    function releaseSlot() {
+      inFlightUploadIdsRef.current.delete(id);
+      delete progressUpdatedAtRef.current[id];
+    }
+
+    const item = queueRef.current.find((entry) => entry.id === id);
+    if (!item) {
+      releaseSlot();
+      // Drop the orphaned row so the completion effect can run instead of
+      // returning forever on a stale "uploading" status.
+      setQueue((current) => current.filter((entry) => entry.id !== id));
+      return;
+    }
+
     const reportProgress = (percent: number) => {
       const now = Date.now();
-      if (now - lastProgressUpdateRef.current < 100) {
+      if (now - (progressUpdatedAtRef.current[id] ?? 0) < 100) {
         return;
       }
-      lastProgressUpdateRef.current = now;
+      progressUpdatedAtRef.current[id] = now;
       setQueue((current) =>
         current.map((entry) => (entry.id === id ? { ...entry, progress: percent } : entry)),
       );
@@ -372,6 +460,7 @@ export default function UploadPage() {
         throw new Error('Upload failed');
       }
 
+      releaseSlot();
       uploadRunSummaryRef.current.uploaded += 1;
       uploadedBatchPhotoIdsRef.current.push(result.id);
       setError(null);
@@ -395,12 +484,13 @@ export default function UploadPage() {
       setPhotos((current) => [result, ...current.filter((photo) => photo.id !== result.id)]);
       setSelectedPhotoId(result.id);
       const remainingQueued = queueRef.current.filter(
-        (entry) => entry.status === 'queued' && entry.id !== id,
+        (entry) => entry.id !== id && (entry.status === 'queued' || entry.status === 'uploading'),
       ).length;
       setMessage(
-        `Uploaded ${result.fileName}. ${remainingQueued} photo${remainingQueued === 1 ? '' : 's'} left in queue.`,
+        `Uploaded ${result.fileName}. ${remainingQueued} photo${remainingQueued === 1 ? '' : 's'} left in the queue.`,
       );
     } catch (err) {
+      releaseSlot();
       const messageText = err instanceof Error ? err.message : 'Upload failed';
       uploadRunSummaryRef.current.failed += 1;
       setQueue((current) =>
@@ -415,7 +505,7 @@ export default function UploadPage() {
   return (
     <AdminShell
       title="Upload"
-      subtitle="Choose a batch album once, then let the queue upload each image automatically one at a time."
+      subtitle={`Choose a batch album once, then let the queue upload each image automatically, up to ${MAX_CONCURRENT_UPLOADS} at a time.`}
       active="upload"
       stats={{
         albums: albums.length,
@@ -425,19 +515,34 @@ export default function UploadPage() {
     >
       {(message || error) && (
         <div
-          className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
+          role={error ? 'alert' : uploading ? undefined : 'status'}
+          className={`rounded-2xl border p-4 ${
+            error
+              ? 'border-red-500/40 bg-red-500/10'
+              : queueSummary.failed > 0
+                ? 'border-amber-500/40 bg-amber-500/10'
+                : 'border-emerald-500/40 bg-emerald-500/10'
+          }`}
         >
           {error ?? message}
         </div>
       )}
+
+      {loading ? (
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-white/60">
+          Loading albums and photos…
+        </div>
+      ) : null}
 
       {uploading ? (
         <UploadProgressBanner
           total={runSummary.total}
           completed={runSummary.done}
           failed={runSummary.failed}
-          currentFileName={activeUpload?.file.name ?? null}
+          currentFileName={activeUploadLabel}
           currentPercent={activeProgress}
+          aggregate={inFlightUploads.length > 1}
+          overallPercent={batchProgressPercent}
         />
       ) : null}
 
@@ -447,13 +552,13 @@ export default function UploadPage() {
             <div>
               <h2 className="text-lg">Batch upload</h2>
               <p className="text-sm text-white/50">
-                Pick files, assign one album to the whole batch, then upload them automatically with
-                sequential processing.
+                Pick files, assign one album to the whole batch, then upload them automatically, up
+                to {MAX_CONCURRENT_UPLOADS} at a time.
               </p>
             </div>
             <button
               type="button"
-              className="text-sm text-white/50"
+              className="text-sm text-white/50 disabled:cursor-not-allowed disabled:opacity-40"
               onClick={refresh}
               disabled={loading || uploading}
             >
@@ -489,8 +594,8 @@ export default function UploadPage() {
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-white/45 text-xs uppercase tracking-[0.2em]">Batch album</p>
-                <p className="mt-1 text-sm text-white/60">
+                <p className="text-white/60 text-xs uppercase tracking-[0.2em]">Batch album</p>
+                <p className="mt-1 text-sm text-white/60 text-pretty">
                   Need a new album first? Create it here, then queue the files into that draft
                   album.
                 </p>
@@ -534,19 +639,19 @@ export default function UploadPage() {
 
           <div className="grid gap-3 md:grid-cols-4">
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/40">Queued</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-white/60">Queued</p>
               <p className="mt-2 text-2xl font-semibold">{queueSummary.queued}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/40">Uploading</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-white/60">Uploading</p>
               <p className="mt-2 text-2xl font-semibold">{queueSummary.uploading}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/40">Uploaded</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-white/60">Uploaded</p>
               <p className="mt-2 text-2xl font-semibold">{queueSummary.uploaded}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-white/40">Failed</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-white/60">Failed</p>
               <p className="mt-2 text-2xl font-semibold">{queueSummary.failed}</p>
             </div>
           </div>
@@ -554,7 +659,7 @@ export default function UploadPage() {
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-white/45 text-xs uppercase tracking-[0.2em]">Current queue</p>
+                <p className="text-white/60 text-xs uppercase tracking-[0.2em]">Current queue</p>
                 <p className="mt-1 text-sm text-white/60">
                   Batch album:{' '}
                   {currentUpload?.albumName ??
@@ -585,30 +690,37 @@ export default function UploadPage() {
             {runSummary.total > 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4 text-xs">
-                  <span className="text-white/45 uppercase tracking-[0.2em]">Batch progress</span>
-                  <span className="text-white/70">
-                    {runSummary.done} of {runSummary.total} · {runSummary.percent}%
-                  </span>
+                  <span className="text-white/60 uppercase tracking-[0.2em]">Batch progress</span>
+                  <span className="text-white/70">{batchProgressPercent}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div
                     className="h-full rounded-full bg-emerald-400 transition-all duration-300"
-                    style={{ width: `${runSummary.percent}%` }}
+                    style={{ width: `${batchProgressPercent}%` }}
                   />
                 </div>
                 {activeUpload ? (
-                  <>
+                  inFlightUploads.length > 1 ? (
                     <div className="flex items-center justify-between gap-4 text-xs">
-                      <span className="text-white/45 uppercase tracking-[0.2em]">Current file</span>
-                      <span className="text-white/70">{activeProgress}%</span>
+                      <span className="text-white/60 uppercase tracking-[0.2em]">Uploading</span>
+                      <span className="text-white/70">{inFlightUploads.length} photos</span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-sky-400 transition-all duration-150"
-                        style={{ width: `${activeProgress}%` }}
-                      />
-                    </div>
-                  </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-4 text-xs">
+                        <span className="text-white/60 uppercase tracking-[0.2em]">
+                          Current file
+                        </span>
+                        <span className="text-white/70">{activeProgress}%</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-sky-400 transition-all duration-150"
+                          style={{ width: `${activeProgress}%` }}
+                        />
+                      </div>
+                    </>
+                  )
                 ) : null}
               </div>
             ) : null}
@@ -626,15 +738,17 @@ export default function UploadPage() {
                 </div>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-white/45 text-xs uppercase tracking-[0.2em]">Current item</p>
+                    <p className="text-white/60 text-xs uppercase tracking-[0.2em]">
+                      {inFlightUploads.length > 1 ? 'First in queue' : 'Current item'}
+                    </p>
                     <h3 className="mt-1 text-lg font-medium">{currentUpload.file.name}</h3>
-                    <p className="mt-1 text-sm text-white/60">
-                      {getStatusLabel(currentUpload)}. Files are processed one at a time to keep
-                      memory usage predictable on the app service.
+                    <p className="mt-1 text-sm text-white/60 text-pretty">
+                      {getStatusLabel(currentUpload)}. Up to {MAX_CONCURRENT_UPLOADS} files are
+                      processed at a time.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm space-y-2">
-                    <p className="text-white/45 text-xs uppercase tracking-[0.2em]">
+                    <p className="text-white/60 text-xs uppercase tracking-[0.2em]">
                       Metadata workflow
                     </p>
                     <p className="text-white/70">
@@ -652,7 +766,8 @@ export default function UploadPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 p-5 text-sm text-white/60">
-                Queue one or many photos and they will upload automatically in sequence.
+                Queue one or many photos and they will upload automatically, up to{' '}
+                {MAX_CONCURRENT_UPLOADS} at a time.
               </div>
             )}
 
@@ -660,7 +775,7 @@ export default function UploadPage() {
               {queue.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border p-3 space-y-3 ${getStatusClassName(item)}`}
+                  className={`min-w-0 rounded-2xl border p-3 space-y-3 ${getStatusClassName(item)}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -745,19 +860,19 @@ export default function UploadPage() {
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm space-y-1">
               <p className="text-white/70 uppercase tracking-[0.2em] text-xs">Detected metadata</p>
               <p>
-                <span className="text-white/45">Taken:</span>{' '}
+                <span className="text-white/60">Taken:</span>{' '}
                 {new Date(selectedPhoto.takenAt).toLocaleString()}
               </p>
               <p>
-                <span className="text-white/45">Location:</span>{' '}
+                <span className="text-white/60">Location:</span>{' '}
                 {selectedPhoto.location ?? 'Not detected'}
               </p>
               <p>
-                <span className="text-white/45">Camera:</span>{' '}
+                <span className="text-white/60">Camera:</span>{' '}
                 {selectedPhoto.cameraModel ?? 'Not detected'}
               </p>
               <p>
-                <span className="text-white/45">Size:</span> {selectedPhoto.width} ×{' '}
+                <span className="text-white/60">Size:</span> {selectedPhoto.width} ×{' '}
                 {selectedPhoto.height}
               </p>
             </div>

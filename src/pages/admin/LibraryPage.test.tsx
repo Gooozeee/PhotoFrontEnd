@@ -203,7 +203,7 @@ describe('LibraryPage', () => {
     await screen.findByRole('button', { name: /loose\.jpg/ });
 
     expect(await screen.findByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'loose.jpg' })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('loose.jpg');
   });
 
   it('opens the photo editor on double click', async () => {
@@ -531,7 +531,7 @@ describe('LibraryPage', () => {
     });
 
     expect(await screen.findByText('Uploading to library')).toBeInTheDocument();
-    expect(screen.getByText('2 files left · 0 of 2 done')).toBeInTheDocument();
+    expect(screen.getByText('2 photos left · 0 of 2 done')).toBeInTheDocument();
     expect(screen.getByText('one.jpg')).toBeInTheDocument();
 
     await act(async () => {

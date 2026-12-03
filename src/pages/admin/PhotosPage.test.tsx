@@ -392,6 +392,6 @@ describe('PhotosPage', () => {
     renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
 
     expect(await screen.findByText('Edit photo')).toBeInTheDocument();
-    expect(screen.getByText('waterfall.jpg')).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
   });
 });

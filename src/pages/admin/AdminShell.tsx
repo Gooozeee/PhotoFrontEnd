@@ -20,7 +20,7 @@ export function AdminShell({ title, subtitle, active, stats, children }: Props) 
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-white/4 p-6 md:p-8 flex items-start justify-between gap-4 flex-wrap shadow-2xl shadow-black/20">
           <div>
-            <p className="uppercase tracking-[0.25em] text-xs text-white/40 mb-2">Asset manager</p>
+            <p className="uppercase tracking-[0.25em] text-xs text-white/60 mb-2">Asset manager</p>
             <h1 className="text-3xl md:text-4xl font-semibold">{title}</h1>
             {subtitle ? <p className="text-white/60 mt-2">{subtitle}</p> : null}
           </div>
@@ -63,7 +63,7 @@ export function AdminShell({ title, subtitle, active, stats, children }: Props) 
               key={item.label}
               className="rounded-2xl border border-white/10 bg-white/5 p-4 md:p-5"
             >
-              <p className="text-white/45 text-sm uppercase tracking-[0.2em] mb-2">{item.label}</p>
+              <p className="text-white/60 text-sm uppercase tracking-[0.2em] mb-2">{item.label}</p>
               <p className="text-3xl font-semibold">{item.value}</p>
             </div>
           ))}
