@@ -433,8 +433,50 @@ describe('UploadPage', () => {
       }
     });
 
-    expect((await screen.findAllByText('99%')).length).toBeGreaterThan(0);
-    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Batch upload progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '99',
+    );
+  });
+
+  it('never shows 100% while a file is still in flight', async () => {
+    const user = userEvent.setup();
+    const pending: Array<(value: AdminPhoto) => void> = [];
+    const progressCallbacks: Array<(percent: number) => void> = [];
+
+    uploadPhotoWithProgressMock.mockImplementation(
+      (_formData: unknown, onProgress: (percent: number) => void) =>
+        new Promise((resolve) => {
+          progressCallbacks.push(onProgress);
+          pending.push(resolve as (value: AdminPhoto) => void);
+        }),
+    );
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'last-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'last-2.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      progressCallbacks[0](100);
+      progressCallbacks[1](100);
+    });
+    const batchBar = () => screen.getByRole('progressbar', { name: 'Batch upload progress' });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
+
+    // One file settles; the other is still processing, so the bar stays below 100.
+    await act(async () => {
+      pending[0]({ ...createPhotos()[0], id: 'photo-3', fileName: 'last-1.jpg' });
+    });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
   });
 
   it('shows upload progress bars while a file is uploading', async () => {

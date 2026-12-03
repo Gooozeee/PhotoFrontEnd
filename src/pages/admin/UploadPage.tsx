@@ -165,7 +165,9 @@ export default function UploadPage() {
   const batchProgressPercent =
     runSummary.total === 0
       ? 0
-      : Math.min(100, Math.round(((runSummary.done + inFlightFraction) / runSummary.total) * 100));
+      : runSummary.done === runSummary.total
+        ? 100
+        : Math.min(99, Math.round(((runSummary.done + inFlightFraction) / runSummary.total) * 100));
 
   useBeforeUnloadWarning(uploading);
 
@@ -513,7 +515,7 @@ export default function UploadPage() {
     >
       {(message || error) && (
         <div
-          role={error ? 'alert' : 'status'}
+          role={error ? 'alert' : uploading ? undefined : 'status'}
           className={`rounded-2xl border p-4 ${
             error
               ? 'border-red-500/40 bg-red-500/10'
@@ -737,7 +739,7 @@ export default function UploadPage() {
                 <div className="space-y-3">
                   <div>
                     <p className="text-white/60 text-xs uppercase tracking-[0.2em]">
-                      {inFlightUploads.length > 1 ? 'Uploading first' : 'Current item'}
+                      {inFlightUploads.length > 1 ? 'First in queue' : 'Current item'}
                     </p>
                     <h3 className="mt-1 text-lg font-medium">{currentUpload.file.name}</h3>
                     <p className="mt-1 text-sm text-white/60 text-pretty">

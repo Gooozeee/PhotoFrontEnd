@@ -29,11 +29,11 @@ Backend facts checked read-only (PersonalBackEnd `main` `362c26c`):
 | `npm run format:check` | 0 | all files formatted (two touched files written with Prettier) |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 291 tests; **85.98 lines / 78.67 branches** |
-| `npm run build` | 0 | built in 2.09 s; one existing chunk-size warning |
+| `npm run test:cov` | 0 | 45 files, 292 tests; **85.98 lines / 78.72 branches** |
+| `npm run build` | 0 | built in 1.96 s; one existing chunk-size warning |
 
 Baseline before the change: 45 files, 281 tests; 85.48 lines / 78.10 branches; lint
-3 warnings. The branch adds ten tests and removes one baseline lint warning (the
+3 warnings. The branch adds eleven tests and removes one baseline lint warning (the
 `UploadPage` effect no longer trips `react-hooks/set-state-in-effect` on its own); it
 adds no warning.
 
@@ -134,7 +134,7 @@ follow-ups, not blockers.
 | "left in flight", "in-flight progress", mixed copy | P2 | "left in the queue", "Uploading (N)", "up to 3 at a time" throughout |
 | Partial failure navigated away and destroyed Retry | P2 | navigate only when `failed === 0`; otherwise stay with Retry enabled |
 | Refresh disabled with no visual state; blank loading state | P2 | disabled opacity; "Loading albums and photos…" |
-| Pinned banner static at 0 % during the first wave | P2 | overall percent includes partial progress (`done + Σprogress`), monotonic and never regresses |
+| Pinned banner static at 0 % during the first wave, then dropping at the last boundary | P2 | overall percent includes partial progress (`done + Σprogress`), capped at 99 until every file settles, so it is monotonic 0→100 |
 | Final message not announced | P2 | message bar is `role=status` / `role=alert`; banner has a milestone-only live region |
 
 The final re-audit ran on the production build at 390 px and 1440 px with empty, in-flight,
