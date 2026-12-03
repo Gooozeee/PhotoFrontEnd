@@ -225,6 +225,7 @@ describe('SmartCollections', () => {
     renderSection();
 
     expect(screen.getByRole('heading', { name: /What the archive already knows/i })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Building suggestions');
     expect(screen.queryAllByRole('article')).toHaveLength(0);
   });
 

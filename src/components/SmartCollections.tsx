@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useSmartCollections } from '../hooks/useSmartCollections';
 import { type SmartCollection, type SmartCollectionKind } from '../lib/smartCollections';
-import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
+import { getPreviewImageUrl, getVariantSrcSet } from '../utils/getPreviewImageUrl';
 import { clampCaption } from '../utils/clampCaption';
 import ImageModal from './ImageModal';
 
@@ -183,17 +183,22 @@ export default function SmartCollections() {
       </div>
 
       {showSkeleton ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="border border-black/10 bg-white/40">
-              <div className="aspect-[4/3] animate-pulse bg-black/5" />
-              <div className="space-y-3 p-4">
-                <div className="h-2 w-16 animate-pulse bg-black/10" />
-                <div className="h-5 w-3/4 animate-pulse bg-black/10" />
+        <>
+          <p className="sr-only" role="status">
+            Building suggestions from the saved archive.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="border border-black/10 bg-white/40">
+                <div className="aspect-[4/3] animate-pulse bg-black/5" />
+                <div className="space-y-3 p-4">
+                  <div className="h-2 w-16 animate-pulse bg-black/10" />
+                  <div className="h-5 w-3/4 animate-pulse bg-black/10" />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       ) : filtered.length === 0 ? (
         <p className="mt-6 max-w-xl text-sm leading-6 text-black/55">
           {collections.length === 0
@@ -222,6 +227,13 @@ export default function SmartCollections() {
                   <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
                     <img
                       src={coverUrl(collection)}
+                      srcSet={getVariantSrcSet(
+                        collection.cover.url,
+                        ['thumb', 'preview'],
+                        collection.cover.width,
+                        collection.cover.height,
+                      )}
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                       alt=""
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                       loading="lazy"
@@ -340,6 +352,13 @@ export default function SmartCollections() {
                       getPreviewImageUrl(photo.url) ??
                       photo.url
                     }
+                    srcSet={getVariantSrcSet(
+                      photo.url,
+                      ['thumb', 'preview'],
+                      photo.width,
+                      photo.height,
+                    )}
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                     alt={photoCaption(photo)}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     loading="lazy"
