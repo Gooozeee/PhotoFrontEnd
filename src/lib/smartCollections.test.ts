@@ -329,8 +329,9 @@ describe('buildSmartCollections', () => {
   });
 
   it('ignores impossible camera dates', () => {
+    const futureYear = new Date().getUTCFullYear() + 20;
     const photos = Array.from({ length: 4 }, (_, index) =>
-      photo(`p${index}`, { takenAt: `2035-06-0${index + 1}T10:00:00.000Z` }),
+      photo(`p${index}`, { takenAt: `${futureYear}-06-0${index + 1}T10:00:00.000Z` }),
     );
 
     const collections = buildSmartCollections({

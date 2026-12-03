@@ -65,6 +65,14 @@ Network calls made by the feature (confirmed in the browser): `/api/albums/publi
   1900 or over a year ahead) no longer form a trip; related albums require a shared tag.
 - `impeccable detect` on `SmartCollections.tsx` returns `[]` after the fixes.
 
+## Accepted P2/P3
+
+- Opening a collection on mobile scrolls to a full-width panel rather than moving it into the grid
+  row; the heading and focus make the connection explicit.
+- The section uses the page's existing kicker + display-heading template and the site-wide brand
+  hex values; a page-level typography/token pass is out of this slice.
+- `Jdm · Urban` keeps the saved tag casing; there is no acronym list in the archive.
+
 ## Rendered review
 
 - Desktop 1440: `/tmp/opencode/ui-review/smart-collections-1440.png`
