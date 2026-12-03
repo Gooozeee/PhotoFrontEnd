@@ -14,7 +14,11 @@ vi.mock('../../lib/supabase', () => ({
 
 class FakeXhr {
   static instance: FakeXhr | null = null;
+  static instances: FakeXhr[] = [];
   timeout = 0;
+  status = 0;
+  responseText = '';
+  responseHeaders = new Map<string, string>();
   upload = { addEventListener: vi.fn() };
   listeners = new Map<string, () => void>();
   open = vi.fn();
@@ -23,6 +27,11 @@ class FakeXhr {
 
   constructor() {
     FakeXhr.instance = this;
+    FakeXhr.instances.push(this);
+  }
+
+  getResponseHeader(name: string) {
+    return this.responseHeaders.get(name.toLowerCase()) ?? null;
   }
 
   addEventListener(event: string, callback: () => void) {
@@ -32,6 +41,7 @@ class FakeXhr {
 
 function stubXhr() {
   FakeXhr.instance = null;
+  FakeXhr.instances = [];
   vi.stubGlobal('XMLHttpRequest', FakeXhr);
   return FakeXhr;
 }
@@ -253,6 +263,111 @@ describe('admin api', () => {
     xhr.listeners.get('timeout')?.();
 
     await expect(upload).rejects.toThrow('Upload timed out');
+    vi.unstubAllGlobals();
+  });
+
+  it('surfaces a long rate limit with the Retry-After wait', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const xhr = Xhr.instance!;
+    xhr.status = 429;
+    xhr.responseHeaders.set('retry-after', '45');
+    xhr.listeners.get('load')?.();
+
+    await expect(upload).rejects.toMatchObject({
+      name: 'UploadError',
+      retryAfterSeconds: 45,
+      message: 'Too many uploads at once. Try again in 45s.',
+    });
+    expect(Xhr.instances).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('waits out a short rate limit and retries the upload once', async () => {
+    vi.useFakeTimers();
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const first = Xhr.instance!;
+    first.status = 429;
+    first.responseHeaders.set('retry-after', '2');
+    first.listeners.get('load')?.();
+
+    expect(Xhr.instances).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(2000);
+
+    const second = Xhr.instance!;
+    expect(second).not.toBe(first);
+    second.status = 200;
+    second.responseText = JSON.stringify({ id: 'photo-3' });
+    second.listeners.get('load')?.();
+
+    await expect(upload).resolves.toEqual({ id: 'photo-3' });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('surfaces a rate limit without a readable header and does not retry', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const xhr = Xhr.instance!;
+    xhr.status = 429;
+    xhr.listeners.get('load')?.();
+
+    await expect(upload).rejects.toMatchObject({
+      name: 'UploadError',
+      retryAfterSeconds: null,
+      message: 'Too many uploads at once. Try again shortly.',
+    });
+    expect(Xhr.instances).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('does not retry a rate limit more than once', async () => {
+    vi.useFakeTimers();
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const first = Xhr.instance!;
+    first.status = 429;
+    first.responseHeaders.set('retry-after', '2');
+    first.listeners.get('load')?.();
+
+    await vi.advanceTimersByTimeAsync(2000);
+
+    const second = Xhr.instance!;
+    second.status = 429;
+    second.responseHeaders.set('retry-after', '2');
+    second.listeners.get('load')?.();
+
+    await expect(upload).rejects.toMatchObject({
+      name: 'UploadError',
+      retryAfterSeconds: 2,
+    });
+    expect(Xhr.instances).toHaveLength(2);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('surfaces a rate-limit date further away than the retry window', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const xhr = Xhr.instance!;
+    xhr.status = 429;
+    xhr.responseHeaders.set('retry-after', new Date(Date.now() + 120_000).toUTCString());
+    xhr.listeners.get('load')?.();
+
+    await expect(upload).rejects.toMatchObject({ name: 'UploadError' });
+    expect(Xhr.instances).toHaveLength(1);
     vi.unstubAllGlobals();
   });
 

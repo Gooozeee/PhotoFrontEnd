@@ -14,6 +14,11 @@ import {
   uploadPhotoWithProgress,
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
+import {
+  getUploadBatchError,
+  MAX_CONCURRENT_UPLOADS,
+  runWithConcurrency,
+} from './uploadConcurrency';
 import type { AdminAlbum, AdminPhoto, UpdateAlbumPayload } from './types';
 import FolderTree from '../../components/admin/FolderTree';
 import ContextMenu, { type ContextMenuItem } from '../../components/admin/ContextMenu';
@@ -50,9 +55,20 @@ type UploadProgressState = {
   total: number;
   completed: number;
   failed: number;
+  inFlightFraction: number;
   currentFileName: string | null;
   currentPercent: number;
 } | null;
+
+function getOverallPercent(progress: NonNullable<UploadProgressState>) {
+  if (progress.completed >= progress.total) {
+    return 100;
+  }
+  return Math.min(
+    99,
+    Math.round(((progress.completed + progress.inFlightFraction) / progress.total) * 100),
+  );
+}
 
 function pathKey(path: string[]) {
   return path.join('/');
@@ -84,6 +100,7 @@ export default function LibraryPage() {
   const selectedPhotoIdsRef = useRef<string[]>([]);
   const selectedPhotoIdRef = useRef('');
   const lastSelectedPhotoIdRef = useRef<string | null>(null);
+  const uploadInFlightRef = useRef(false);
 
   useBeforeUnloadWarning(uploadProgress !== null);
 
@@ -408,6 +425,19 @@ export default function LibraryPage() {
   async function uploadFiles(files: FileList | File[]) {
     const fileList = Array.from(files).filter((file) => file.type.startsWith('image/'));
     if (fileList.length === 0) return;
+
+    if (uploadInFlightRef.current) {
+      setError('Wait for the current upload batch to finish before starting another.');
+      return;
+    }
+
+    const batchError = getUploadBatchError(fileList);
+    if (batchError) {
+      setError(batchError);
+      return;
+    }
+
+    uploadInFlightRef.current = true;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -415,13 +445,31 @@ export default function LibraryPage() {
       total: fileList.length,
       completed: 0,
       failed: 0,
-      currentFileName: fileList[0]?.name ?? null,
+      inFlightFraction: 0,
+      currentFileName: fileList.length === 1 ? fileList[0].name : null,
       currentPercent: 0,
     });
 
     let uploaded = 0;
     let failed = 0;
     let lastError: string | null = null;
+    const progressByIndex = new Map<number, number>();
+
+    function settle(index: number, didFail: boolean) {
+      const lastPercent = progressByIndex.get(index) ?? 0;
+      progressByIndex.delete(index);
+      setUploadProgress((current) =>
+        current
+          ? {
+              ...current,
+              completed: current.completed + 1,
+              failed: current.failed + (didFail ? 1 : 0),
+              inFlightFraction: Math.max(0, current.inFlightFraction - lastPercent / 100),
+              currentPercent: current.total === 1 && !didFail ? 100 : current.currentPercent,
+            }
+          : current,
+      );
+    }
 
     try {
       let targetAlbum = currentAlbum;
@@ -431,37 +479,66 @@ export default function LibraryPage() {
         setAlbums((current) => [...current, created]);
       }
 
-      for (const file of fileList) {
+      await runWithConcurrency(fileList, MAX_CONCURRENT_UPLOADS, async (file, index) => {
+        progressByIndex.set(index, 0);
         setUploadProgress((current) =>
-          current ? { ...current, currentFileName: file.name, currentPercent: 0 } : current,
+          current
+            ? {
+                ...current,
+                currentFileName: current.total === 1 ? file.name : current.currentFileName,
+                currentPercent: current.total === 1 ? 0 : current.currentPercent,
+              }
+            : current,
         );
+
         try {
           const form = new FormData();
           form.append('file', file);
           if (targetAlbum) form.append('albumId', targetAlbum.id);
           await uploadPhotoWithProgress(form, (percent) => {
+            const previous = progressByIndex.get(index) ?? 0;
+            // Keep each file's contribution monotonic: an automatic rate-limit
+            // retry restarts the request but must not move the batch backwards.
+            const next = Math.max(previous, Math.min(99, percent));
+            progressByIndex.set(index, next);
             setUploadProgress((current) =>
-              current ? { ...current, currentPercent: percent } : current,
+              current
+                ? {
+                    ...current,
+                    inFlightFraction: Math.max(
+                      0,
+                      current.inFlightFraction + (next - previous) / 100,
+                    ),
+                    currentPercent:
+                      current.total === 1
+                        ? Math.max(current.currentPercent, percent)
+                        : current.currentPercent,
+                  }
+                : current,
             );
           });
           uploaded += 1;
+          settle(index, false);
         } catch (err) {
           failed += 1;
           lastError = err instanceof Error ? err.message : 'Upload failed';
-        } finally {
-          setUploadProgress((current) =>
-            current
-              ? { ...current, completed: current.completed + 1, currentPercent: 100 }
-              : current,
-          );
+          settle(index, true);
         }
-      }
+      });
     } catch (err) {
+      // Only album creation can throw here: every worker catches its own upload
+      // error and settles its index. If that ever changes, count settled files
+      // instead of `fileList.length - uploaded` to avoid double counting.
       lastError = err instanceof Error ? err.message : 'Upload failed';
       failed = fileList.length - uploaded;
       setUploadProgress((current) =>
         current
-          ? { ...current, completed: fileList.length, failed: current.failed + failed }
+          ? {
+              ...current,
+              completed: fileList.length,
+              failed: current.failed + failed,
+              inFlightFraction: 0,
+            }
           : current,
       );
     }
@@ -489,6 +566,7 @@ export default function LibraryPage() {
 
     setSaving(false);
     setUploadProgress(null);
+    uploadInFlightRef.current = false;
   }
 
   function handleFolderDrop(path: string[]) {
@@ -660,8 +738,10 @@ export default function LibraryPage() {
           total={uploadProgress.total}
           completed={uploadProgress.completed}
           failed={uploadProgress.failed}
-          currentFileName={uploadProgress.currentFileName}
+          currentFileName={uploadProgress.total === 1 ? uploadProgress.currentFileName : null}
           currentPercent={uploadProgress.currentPercent}
+          aggregate={uploadProgress.total > 1}
+          overallPercent={getOverallPercent(uploadProgress)}
           label="Uploading to library"
         />
       ) : null}

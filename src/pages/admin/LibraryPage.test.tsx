@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import LibraryPage from './LibraryPage';
+import { MAX_BATCH_UPLOADS } from './uploadConcurrency';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const loadAlbumsMock = vi.fn();
@@ -508,9 +509,11 @@ describe('LibraryPage', () => {
     });
   });
 
-  it('shows progress while uploading files and queues AI metadata when done', async () => {
+  it('shows one monotonic aggregate percent while files upload', async () => {
     const releases: Array<(value: unknown) => void> = [];
+    const progressCallbacks: Array<(percent: number) => void> = [];
     uploadPhotoWithProgressMock.mockImplementation((_formData: unknown, onProgress: unknown) => {
+      progressCallbacks.push(onProgress as (percent: number) => void);
       (onProgress as (percent: number) => void)(55);
       return new Promise((resolve) => {
         releases.push(resolve);
@@ -532,16 +535,24 @@ describe('LibraryPage', () => {
 
     expect(await screen.findByText('Uploading to library')).toBeInTheDocument();
     expect(screen.getByText('2 photos left · 0 of 2 done')).toBeInTheDocument();
-    expect(screen.getByText('one.jpg')).toBeInTheDocument();
+    // Both files start together in the bounded window.
+    expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+
+    const batchBar = () => screen.getByRole('progressbar', { name: 'Batch upload progress' });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '55');
+
+    // A retried file can report from zero again; the batch must not move back.
+    act(() => {
+      progressCallbacks[0](30);
+    });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '55');
 
     await act(async () => {
       releases[0]?.({ ...createPhotos()[0], id: 'photo-3' });
     });
 
-    await waitFor(() => {
-      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
-    });
-    expect(screen.getByText('two.jpg')).toBeInTheDocument();
+    expect(await screen.findByText('1 photo left · 1 of 2 done')).toBeInTheDocument();
+    expect(Number(batchBar().getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(55);
 
     await act(async () => {
       releases[1]?.({ ...createPhotos()[0], id: 'photo-4' });
@@ -552,10 +563,15 @@ describe('LibraryPage', () => {
     expect(screen.queryByText('Uploading to library')).not.toBeInTheDocument();
   });
 
-  it('keeps uploading the rest of the batch when one file fails', async () => {
-    uploadPhotoWithProgressMock
-      .mockRejectedValueOnce(new Error('Upload failed'))
-      .mockResolvedValueOnce({ ...createPhotos()[0], id: 'photo-3' });
+  it('shows a single file name and its own percent while it uploads', async () => {
+    let report: ((percent: number) => void) | null = null;
+    let release: ((value: unknown) => void) | null = null;
+    uploadPhotoWithProgressMock.mockImplementation((_formData: unknown, onProgress: unknown) => {
+      report = onProgress as (percent: number) => void;
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    });
 
     const { container } = renderLibraryPage();
     await screen.findByRole('heading', { name: 'Library' });
@@ -563,18 +579,202 @@ describe('LibraryPage', () => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, {
       target: {
-        files: [
-          new File(['one'], 'broken.jpg', { type: 'image/jpeg' }),
-          new File(['two'], 'works.jpg', { type: 'image/jpeg' }),
-        ],
+        files: [new File(['one'], 'single.jpg', { type: 'image/jpeg' })],
+      },
+    });
+
+    expect(await screen.findByText('Uploading to library')).toBeInTheDocument();
+    expect(screen.getByText('single.jpg')).toBeInTheDocument();
+
+    act(() => {
+      report?.(40);
+    });
+    expect(screen.getByText('40% sent')).toBeInTheDocument();
+
+    // A progress callback that restarts (e.g. after a rate-limit retry) must not
+    // move the single-file line backwards.
+    act(() => {
+      report?.(20);
+    });
+    expect(screen.getByText('40% sent')).toBeInTheDocument();
+
+    await act(async () => {
+      release?.({ ...createPhotos()[0], id: 'photo-9' });
+    });
+
+    expect(await screen.findByText('Uploaded 1 photo')).toBeInTheDocument();
+  });
+
+  it('starts up to three library uploads at once and refills the window', async () => {
+    const releases: Array<(value: unknown) => void> = [];
+    uploadPhotoWithProgressMock.mockImplementation((_formData: unknown, onProgress: unknown) => {
+      (onProgress as (percent: number) => void)(40);
+      return new Promise((resolve) => {
+        releases.push(resolve);
+      });
+    });
+
+    const { container } = renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: 5 },
+          (_, index) => new File(['x'], `parallel-${index + 1}.jpg`, { type: 'image/jpeg' }),
+        ),
       },
     });
 
     await waitFor(() => {
-      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
     });
 
-    expect(await screen.findByText('1 photo failed to upload: Upload failed')).toBeInTheDocument();
+    const batchBar = () => screen.getByRole('progressbar', { name: 'Batch upload progress' });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '24');
+
+    await act(async () => {
+      releases[0]?.({ ...createPhotos()[0], id: 'photo-3' });
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(4);
+    });
+    expect(Number(batchBar().getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(24);
+
+    await act(async () => {
+      releases[1]?.({ ...createPhotos()[0], id: 'photo-4' });
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(5);
+    });
+
+    await act(async () => {
+      releases.slice(2).forEach((release, index) => {
+        release({ ...createPhotos()[0], id: `photo-${index + 5}` });
+      });
+    });
+
+    expect(await screen.findByText('Uploaded 5 photos')).toBeInTheDocument();
+  });
+
+  it('refuses a batch above the upload limit before starting any request', async () => {
+    const { container } = renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: MAX_BATCH_UPLOADS + 1 },
+          (_, index) => new File(['x'], `${index}.jpg`, { type: 'image/jpeg' }),
+        ),
+      },
+    });
+
+    expect(
+      await screen.findByText(
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} at a time.`,
+      ),
+    ).toBeInTheDocument();
+    expect(uploadPhotoWithProgressMock).not.toHaveBeenCalled();
+  });
+
+  it('does not start a second batch while the current one is still uploading', async () => {
+    let release: ((value: unknown) => void) | null = null;
+    uploadPhotoWithProgressMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+
+    const { container } = renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['one'], 'first.jpg', { type: 'image/jpeg' })] },
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.change(input, {
+      target: { files: [new File(['two'], 'second.jpg', { type: 'image/jpeg' })] },
+    });
+
+    expect(
+      await screen.findByText(
+        'Wait for the current upload batch to finish before starting another.',
+      ),
+    ).toBeInTheDocument();
+    expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      release?.({ ...createPhotos()[0], id: 'photo-10' });
+    });
+  });
+
+  it('keeps the rest of a concurrent batch running when one file fails', async () => {
+    const pending: Array<{
+      resolve: (value: unknown) => void;
+      reject: (reason: unknown) => void;
+    }> = [];
+    uploadPhotoWithProgressMock.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          pending.push({ resolve, reject });
+        }),
+    );
+
+    const { container } = renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: 5 },
+          (_, index) => new File(['x'], `mixed-${index + 1}.jpg`, { type: 'image/jpeg' }),
+        ),
+      },
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+    });
+
+    await act(async () => {
+      pending[0].reject(new Error('Server rejected the photo'));
+    });
+
+    // The failed file releases its slot, so the fourth file starts.
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(4);
+    });
+
+    await act(async () => {
+      pending[1].resolve({ ...createPhotos()[0], id: 'photo-4' });
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(5);
+    });
+
+    await act(async () => {
+      pending[2].resolve({ ...createPhotos()[0], id: 'photo-5' });
+      pending[3].resolve({ ...createPhotos()[0], id: 'photo-6' });
+      pending[4].resolve({ ...createPhotos()[0], id: 'photo-7' });
+    });
+
+    expect(
+      await screen.findByText('1 photo failed to upload: Server rejected the photo'),
+    ).toBeInTheDocument();
+    expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(5);
     expect(enqueueMetadataMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -141,3 +141,31 @@ measurement, and the lint warning count (must stay at or below the TD-40 ceiling
   beforeunload warning now covers all in-flight files.
 - **Rollback:** revert the branch; the queue returns to one-at-a-time with no backend or
   data change.
+
+## Follow-up slice (same ticket, second PR)
+
+`main` already carries the `/admin/upload` window (PR #90). This follow-up closes the
+remaining upload surface and the reliability gaps that PR listed as follow-ups, without
+reopening the backend work:
+
+- The **Library drag/drop** loop still awaited one `uploadPhotoWithProgress` at a time.
+  Move it onto the same bounded window through one shared helper
+  (`src/pages/admin/uploadConcurrency.ts`), so both surfaces use
+  `MAX_CONCURRENT_UPLOADS = 3` and one definition cannot drift from the other.
+- The Library banner becomes **aggregate**: it shows completed/total and one monotonic
+  overall percentage built from settled files plus each in-flight file's capped progress,
+  instead of a single current filename that concurrency would make meaningless.
+- A batch **guard** refuses a drop or queue above 200 files or 2 GiB before any request
+  starts. The tab holds every queued file in memory; the old flow accepted thousands.
+- A **429** from the `/api/` limiter now carries its `Retry-After` wait. A wait up to 30 s
+  is retried once inside the same upload slot; a longer one is surfaced as
+  "Too many uploads at once. Try again in Ns." instead of the generic failure. When the
+  browser cannot read the header (cross-origin without `Access-Control-Expose-Headers`),
+  the client surfaces "Try again shortly." and does not guess a shorter wait.
+
+No backend, schema or deployment change: variants already upload in parallel, metadata is
+already enqueued behind the hourly throttled drainer, and CI stays on GitHub-hosted
+`ubuntu-latest`.
+
+Proof: `npm run verify`; the four focused admin test files named in the evidence.
+

@@ -10,18 +10,10 @@ import {
   uploadPhotoWithProgress,
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
+import { getUploadBatchError, MAX_CONCURRENT_UPLOADS } from './uploadConcurrency';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 type UploadStatus = 'queued' | 'uploading' | 'uploaded' | 'failed';
-
-/**
- * How many photos the admin queue sends at once. The backend already stores the
- * variants of one photo in parallel, so the old limit of one browser request at
- * a time left the server idle between photos. Three keeps the request pipeline
- * full without letting a large batch exhaust the browser's connection pool or
- * the backend's image-processing CPU.
- */
-const MAX_CONCURRENT_UPLOADS = 3;
 
 type QueuedUpload = {
   id: string;
@@ -273,6 +265,15 @@ export default function UploadPage() {
       return;
     }
 
+    const batchError = getUploadBatchError([
+      ...queueRef.current.map((item) => item.file),
+      ...files,
+    ]);
+    if (batchError) {
+      setError(batchError);
+      return;
+    }
+
     const batchId = Date.now();
     const selectedAlbum = albums.find((album) => album.id === selectedAlbumId) ?? null;
     const runId = uploadingRef.current ? currentRunIdRef.current : batchId;
@@ -443,7 +444,9 @@ export default function UploadPage() {
       }
       progressUpdatedAtRef.current[id] = now;
       setQueue((current) =>
-        current.map((entry) => (entry.id === id ? { ...entry, progress: percent } : entry)),
+        current.map((entry) =>
+          entry.id === id ? { ...entry, progress: Math.max(entry.progress, percent) } : entry,
+        ),
       );
     };
 
