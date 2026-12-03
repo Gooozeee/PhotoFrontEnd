@@ -158,7 +158,10 @@ export default function UploadPage() {
     inFlightUploads.length > 1
       ? `${inFlightUploads.length} photos uploading`
       : (activeUpload?.file.name ?? null);
-  const inFlightFraction = inFlightUploads.reduce((total, item) => total + item.progress, 0) / 100;
+  // A file is "100 % sent" while the server is still processing it, so cap the
+  // in-flight contribution below a completed file to keep the bar honest.
+  const inFlightFraction =
+    inFlightUploads.reduce((total, item) => total + Math.min(99, item.progress), 0) / 100;
   const batchProgressPercent =
     runSummary.total === 0
       ? 0
@@ -500,7 +503,7 @@ export default function UploadPage() {
   return (
     <AdminShell
       title="Upload"
-      subtitle="Choose a batch album once, then let the queue upload each image automatically, up to 3 at a time."
+      subtitle={`Choose a batch album once, then let the queue upload each image automatically, up to ${MAX_CONCURRENT_UPLOADS} at a time.`}
       active="upload"
       stats={{
         albums: albums.length,
@@ -511,7 +514,13 @@ export default function UploadPage() {
       {(message || error) && (
         <div
           role={error ? 'alert' : 'status'}
-          className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
+          className={`rounded-2xl border p-4 ${
+            error
+              ? 'border-red-500/40 bg-red-500/10'
+              : queueSummary.failed > 0
+                ? 'border-amber-500/40 bg-amber-500/10'
+                : 'border-emerald-500/40 bg-emerald-500/10'
+          }`}
         >
           {error ?? message}
         </div>
@@ -531,7 +540,7 @@ export default function UploadPage() {
           currentFileName={activeUploadLabel}
           currentPercent={activeProgress}
           aggregate={inFlightUploads.length > 1}
-          overallPercent={inFlightUploads.length > 1 ? batchProgressPercent : undefined}
+          overallPercent={batchProgressPercent}
         />
       ) : null}
 
@@ -542,7 +551,7 @@ export default function UploadPage() {
               <h2 className="text-lg">Batch upload</h2>
               <p className="text-sm text-white/50">
                 Pick files, assign one album to the whole batch, then upload them automatically, up
-                to 3 at a time.
+                to {MAX_CONCURRENT_UPLOADS} at a time.
               </p>
             </div>
             <button
@@ -680,14 +689,12 @@ export default function UploadPage() {
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4 text-xs">
                   <span className="text-white/60 uppercase tracking-[0.2em]">Batch progress</span>
-                  <span className="text-white/70">
-                    {runSummary.done} of {runSummary.total} · {runSummary.percent}%
-                  </span>
+                  <span className="text-white/70">{batchProgressPercent}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <div
                     className="h-full rounded-full bg-emerald-400 transition-all duration-300"
-                    style={{ width: `${runSummary.percent}%` }}
+                    style={{ width: `${batchProgressPercent}%` }}
                   />
                 </div>
                 {activeUpload ? (
@@ -757,7 +764,8 @@ export default function UploadPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 p-5 text-sm text-white/60">
-                Queue one or many photos and they will upload automatically, up to 3 at a time.
+                Queue one or many photos and they will upload automatically, up to{' '}
+                {MAX_CONCURRENT_UPLOADS} at a time.
               </div>
             )}
 

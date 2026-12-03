@@ -139,9 +139,11 @@ describe('admin api', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(signOutAdminMock).toHaveBeenCalledTimes(1);
+    expect(window.location.href).toBe('');
 
     releaseSignOut();
     await requests;
+    expect(window.location.href).toBe('/');
 
     Object.defineProperty(window, 'location', {
       configurable: true,

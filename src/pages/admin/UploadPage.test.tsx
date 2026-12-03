@@ -402,6 +402,41 @@ describe('UploadPage', () => {
     expect(await screen.findByText('60% uploaded')).toBeInTheDocument();
   });
 
+  it('does not show 100% while sent files are still processing', async () => {
+    const user = userEvent.setup();
+    const progressCallbacks: Array<(percent: number) => void> = [];
+
+    uploadPhotoWithProgressMock.mockImplementation(
+      (_formData: unknown, onProgress: (percent: number) => void) => {
+        progressCallbacks.push(onProgress);
+        return new Promise(() => undefined);
+      },
+    );
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'sent-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'sent-2.jpg', { type: 'image/jpeg' }),
+        new File(['image-3'], 'sent-3.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+    });
+
+    await act(async () => {
+      for (const callback of progressCallbacks) {
+        callback(100);
+      }
+    });
+
+    expect((await screen.findAllByText('99%')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+  });
+
   it('shows upload progress bars while a file is uploading', async () => {
     const user = userEvent.setup();
     let releaseUpload: (value: unknown) => void = () => undefined;
@@ -421,9 +456,8 @@ describe('UploadPage', () => {
     });
 
     expect(await screen.findByText('Batch progress')).toBeInTheDocument();
-    expect(screen.getByText('0 of 1 · 0%')).toBeInTheDocument();
     expect(screen.getByText('Current file')).toBeInTheDocument();
-    expect(screen.getByText('42%')).toBeInTheDocument();
+    expect(screen.getAllByText('42%').length).toBeGreaterThan(0);
     expect(screen.getByText('42% uploaded')).toBeInTheDocument();
 
     // A sticky banner makes the upload obvious even when the queue is off-screen.
