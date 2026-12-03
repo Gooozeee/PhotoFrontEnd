@@ -59,8 +59,8 @@ stops at the review navigation.
 
 | Queue policy | Batch | Median elapsed |
 |---|---|---|
-| One at a time (`main`) | 9 photos × 250 ms | 2,311 ms |
-| Window of 3 (this branch) | 9 photos × 250 ms | 792 ms |
+| One at a time (`main`) | 9 photos × 250 ms | 2,317 ms |
+| Window of 3 (this branch) | 9 photos × 250 ms | 794 ms |
 
 That is **2.92×** for the scheduler; the ideal with perfect overlap is 750 ms (three
 waves of three), so the branch is within 6 % of the model. The stub makes the test
@@ -99,8 +99,9 @@ milestones, not every progress tick.
 A run with any failure stays on the upload page instead of navigating away, so the failed
 files keep their Retry button. Copy that promised sequential uploads states "up to 3 at a
 time", the queue card gets `min-w-0` so a long filename cannot clip the batch panel at
-390 px, and the queue stat labels move from `text-white/40` to `text-white/60` (3.82:1 →
-≈7:1).
+390 px, and the secondary labels move from `text-white/40`–`/45` to `text-white/60`
+(3.82–4.43:1 → ≈7:1). The batch percent includes partial in-flight progress, so it moves
+during the first wave and never regresses.
 
 ### Slice 3 — tests
 

@@ -29,11 +29,11 @@ Backend facts checked read-only (PersonalBackEnd `main` `362c26c`):
 | `npm run format:check` | 0 | all files formatted (two touched files written with Prettier) |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 287 tests; **85.89 lines / 78.41 branches** |
-| `npm run build` | 0 | built in 2.12 s; one existing chunk-size warning |
+| `npm run test:cov` | 0 | 45 files, 290 tests; **85.96 lines / 78.66 branches** |
+| `npm run build` | 0 | built in 1.99 s; one existing chunk-size warning |
 
 Baseline before the change: 45 files, 281 tests; 85.48 lines / 78.10 branches; lint
-3 warnings. The branch adds six tests and removes one baseline lint warning (the
+3 warnings. The branch adds nine tests and removes one baseline lint warning (the
 `UploadPage` effect no longer trips `react-hooks/set-state-in-effect` on its own); it
 adds no warning.
 
@@ -56,8 +56,8 @@ page each run.
 
 | Build | Run 1 | Run 2 | Run 3 | Median |
 |---|---|---|---|---|
-| `main` (one at a time) | 2,311 ms | 2,306 ms | 2,312 ms | **2,311 ms** |
-| This branch (window of 3) | 793 ms | 784 ms | 792 ms | **792 ms** |
+| `main` (one at a time) | 2,317 ms | 2,306 ms | 2,318 ms | **2,317 ms** |
+| This branch (window of 3) | 794 ms | 789 ms | 826 ms | **794 ms** |
 
 **2.92× faster** for the same nine-file batch at the same per-request latency. The
 theoretical floor with perfect overlap is 750 ms (three waves of three), and the branch is
@@ -85,8 +85,8 @@ node /tmp/opencode/upload-bench/bench.mjs branch http://127.0.0.1:4174
 Raw output:
 
 ```text
-{"label":"main","files":9,"latencyMs":250,"timingsMs":[2311,2306,2312],"medianMs":2311,"idealMedianMs":750}
-{"label":"branch","files":9,"latencyMs":250,"timingsMs":[793,784,792],"medianMs":792,"idealMedianMs":750}
+{"label":"main","files":9,"latencyMs":250,"timingsMs":[2317,2306,2318],"medianMs":2317,"idealMedianMs":750}
+{"label":"branch","files":9,"latencyMs":250,"timingsMs":[794,789,826],"medianMs":794,"idealMedianMs":750}
 ```
 
 ## Concurrency and reliability tests
@@ -104,7 +104,8 @@ Raw output:
 
 `PhotosPage` and `LibraryPage` now open the first id in `?review=` rather than the first
 photo in server order; their tests assert the editor's `File name` value. `api.test.ts`
-pins the 120 s upload timeout and the one-shot sign-out.
+pins the shared sign-out promise (two concurrent 401s call `signOutAdmin` once) and the
+size-scaled upload timeout (8 MB → 160 s).
 
 ## Reviews and fixes
 
@@ -114,10 +115,12 @@ resolving completions out of order; review-order consumer fixed in `PhotosPage` 
 remove-while-uploading tests added; orphaned in-flight items are dropped instead of
 leaving a permanent `uploading` row; unknown ids sort last.
 
-**Security review** (PASS WITH FOLLOW-UPS → resolved): concurrent 401/403s now sign out
-once (`signOutOnce`); `XMLHttpRequest.timeout = 120_000` releases a stalled slot instead of
-holding it forever. Open P3s (batch-size cap, 429 `Retry-After` handling) are pre-existing
-and recorded here as follow-ups, not blockers.
+**Security review** (PASS WITH FOLLOW-UPS → resolved): concurrent 401/403s share one
+sign-out promise, so every caller waits for the teardown before redirecting;
+`XMLHttpRequest.timeout` scales with file size (2 min floor, 50 KB/s assumption) so a
+stalled request releases its slot without cutting off a large photo on a slow link. Open
+P3s (batch-size cap, 429 `Retry-After` handling) are pre-existing and recorded here as
+follow-ups, not blockers.
 
 **UI review** (BLOCKED → fixes applied):
 
@@ -127,10 +130,13 @@ and recorded here as follow-ups, not blockers.
 | Banner `sticky` scrolled away (`overflow-x: hidden` created the scroll container) | P1 | `overflow-x: clip` on html/body; `top-24`; measured banner top **96 px** after scrolling at 390 and 1440 |
 | `role=status` re-announced the whole banner on every progress tick | P1 | milestone-only `sr-only` live region; `aria-valuetext` on the batch bar |
 | Averaged in-flight percentage moved backwards and was labelled `% sent` | P1 | with N>1 show "N photos uploading" and no single-file percentage; per-file bars stay on the cards |
-| 12 px queue stat labels at 3.82:1 contrast | P1 | `text-white/60` (≈7:1); same for the AdminShell kicker |
+| 12 px queue stat labels at 3.82:1 contrast | P1 | `text-white/60`; re-audit measured **7.31:1**; the remaining 12 px `/45` labels and AdminShell stat labels were lifted to `/60` in the second pass |
 | "left in flight", "in-flight progress", mixed copy | P2 | "left in the queue", "Uploading (N)", "up to 3 at a time" throughout |
 | Partial failure navigated away and destroyed Retry | P2 | navigate only when `failed === 0`; otherwise stay with Retry enabled |
 | Refresh disabled with no visual state; blank loading state | P2 | disabled opacity; "Loading albums and photos…" |
+| Pinned banner static at 0 % during the first wave | P2 | overall percent includes partial progress (`done + Σprogress`), monotonic and never regresses |
+| Final message not announced | P2 | message bar is `role=status` / `role=alert`; banner has a milestone-only live region |
 
-Re-audit is the final gate before merge.
+The final re-audit ran on the production build at 390 px and 1440 px with empty, in-flight,
+failure, long-name and scrolled states.
 
