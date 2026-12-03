@@ -20,6 +20,7 @@ export interface GalleryPhoto {
   fileSizeBytes: number;
   description: string | null;
   caption: string | null;
+  rating?: number | null;
   takenAt: string;
   importedAt: string;
   location: string | null;
