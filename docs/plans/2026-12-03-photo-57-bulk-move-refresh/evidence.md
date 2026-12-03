@@ -12,7 +12,7 @@
 | `npm run format:check` | 0 | all matched files use Prettier style |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 3 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 291 tests; 85.95 lines / 78.32 branches |
+| `npm run test:cov` | 0 | 45 files, 292 tests; 85.99 lines / 78.36 branches |
 | `npm run build` | 0 | 2.08 s; one existing chunk-size warning |
 
 The three lint warnings are the baselined TD-40 findings; none is in the changed admin
@@ -20,8 +20,8 @@ files.
 
 ## Targeted tests
 
-`npx vitest run src/pages/admin/LibraryPage.test.tsx src/pages/admin/libraryUtils.test.ts src/pages/admin/PhotosPage.test.tsx`
-→ 3 files, 41 tests passed.
+`npx vitest run src/pages/admin/LibraryPage.test.tsx src/pages/admin/libraryUtils.test.ts src/pages/admin/PhotosPage.test.tsx src/components/admin/ContextMenu.test.tsx src/components/admin/FolderTree.test.tsx`
+→ 5 files, 54 tests passed.
 
 - `LibraryPage › updates the folder count and target album immediately after a bulk move`
   selects two root photos, drags them onto *Cities*, and asserts without a page reload that
@@ -68,6 +68,9 @@ and covers (the visible album state) stayed stale until the owner pressed Refres
   `role="status"` / `role="alert"` and `aria-atomic`.
 - UI P1: bulk move was unreachable by keyboard/touch; the toolbar `Move selected...` select
   uses the same `movePhotosToPath` path and is tested.
+- UI P1: the longer move submenu could run past the viewport and the folder-tree count was
+  3.9:1 at 10 px. `ContextMenu` is capped and scrolls with the menu kept open; the tree count
+  is 11 px at `text-white/70`. A new ContextMenu test holds the inner-scroll/page-scroll split.
 - UI P2 / security P3: the context-menu labels carry the selection count, the album fetch
   replaces the locally guessed cover state as the source of truth, and the toolbar move
   values are namespaced so an album cannot collide with the "No album" sentinel.

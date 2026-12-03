@@ -28,7 +28,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
     const clampedX = Math.min(x, window.innerWidth - rect.width - 8);
     const clampedY = Math.min(y, window.innerHeight - rect.height - 8);
     setPosition({ x: Math.max(8, clampedX), y: Math.max(8, clampedY) });
-  }, [x, y]);
+  }, [items.length, x, y]);
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -41,19 +41,26 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
       if (event.key === 'Escape') onClose();
     }
 
-    function handleDismiss() {
+    function handleScroll(event: Event) {
+      if (
+        menuRef.current &&
+        event.target instanceof Node &&
+        menuRef.current.contains(event.target)
+      ) {
+        return;
+      }
       onClose();
     }
 
     window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('scroll', handleDismiss, true);
-    window.addEventListener('resize', handleDismiss);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', onClose);
     return () => {
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('scroll', handleDismiss, true);
-      window.removeEventListener('resize', handleDismiss);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', onClose);
     };
   }, [onClose]);
 
@@ -61,7 +68,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
     <div
       ref={menuRef}
       role="menu"
-      className="fixed z-[60] min-w-[180px] rounded-2xl border border-white/10 bg-[#141416] p-1.5 shadow-2xl shadow-black/60"
+      className="fixed z-[60] max-h-[min(70vh,420px)] min-w-[180px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#141416] p-1.5 shadow-2xl shadow-black/60"
       style={{ left: position.x, top: position.y }}
     >
       {items.map((item, index) => (

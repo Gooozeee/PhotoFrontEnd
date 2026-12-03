@@ -71,4 +71,22 @@ describe('ContextMenu', () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('keeps the menu open while its own list scrolls, and closes on page scroll', () => {
+    const onClose = vi.fn();
+    render(
+      <ContextMenu
+        x={0}
+        y={0}
+        onClose={onClose}
+        items={Array.from({ length: 20 }, (_, index) => ({ label: `Folder ${index}` }))}
+      />,
+    );
+
+    fireEvent.scroll(screen.getByRole('menu'));
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.scroll(window);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
