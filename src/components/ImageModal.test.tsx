@@ -108,6 +108,19 @@ describe('ImageModal', () => {
     expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
   });
 
+  it('keeps album navigation on the original', () => {
+    const first = 'https://cdn.example.com/photos/a/full.webp';
+    const second = 'https://cdn.example.com/photos/b/full.webp';
+
+    const { rerender } = render(<ImageModal imageUrl={first} onClose={() => undefined} />);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', first);
+
+    rerender(<ImageModal imageUrl={second} onClose={() => undefined} />);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', second);
+  });
+
   it('falls back to the preview once when the original fails', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
     const preview = 'https://cdn.example.com/photos/abc/preview.webp';

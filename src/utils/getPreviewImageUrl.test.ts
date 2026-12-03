@@ -49,6 +49,14 @@ describe('getPreviewImageUrl', () => {
     expect(getImageVariantUrl(data, 'preview')).toBe(data);
   });
 
+  it('passes through protocol-relative and userinfo URLs unchanged', () => {
+    const protocolRelative = '//cdn.example.com/photos/abc123/full.webp';
+    const userinfo = 'https://user:pw@cdn.example.com/photos/abc123/full.webp';
+
+    expect(getPreviewImageUrl(protocolRelative)).toBe(protocolRelative);
+    expect(getPreviewImageUrl(userinfo)).toBe(userinfo);
+  });
+
   it('returns null for nullish input', () => {
     expect(getPreviewImageUrl(null)).toBeNull();
     expect(getPreviewImageUrl(undefined)).toBeNull();
@@ -106,5 +114,18 @@ describe('getVariantSrcSet', () => {
     expect(getImageVariantUrl('https://cdn.example.com/a,b/full.webp', 'preview')).toBe(
       'https://cdn.example.com/a,b/full.webp',
     );
+  });
+
+  it.each(['\t', '\n', '\r', '\u00a0'])('rejects %j as a srcset separator', (separator) => {
+    expect(
+      getVariantSrcSet(
+        `https://cdn.example.com/a${separator}300w, https://evil.example.com/photos/x/full.webp`,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('falls back to the box widths for zero or negative dimensions', () => {
+    expect(getVariantSrcSet(FULL, ['preview'], 0, 0)).toBe(`${BASE}/preview.webp 800w`);
+    expect(getVariantSrcSet(FULL, ['preview'], -5, 100)).toBe(`${BASE}/preview.webp 800w`);
   });
 });

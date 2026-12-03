@@ -31,7 +31,7 @@ matters for the shipped site is *Transfer on shipped main vs this branch*.
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 baseline warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 49 files, 376 tests; 88.46 lines / 80.38 branches |
+| `npm run test:cov` | 0 | 49 files, 383 tests; 88.50 lines / 80.43 branches |
 | `npm run build` | 0 | 1.95 s; one existing chunk-size warning |
 
 The two lint warnings are the baselined TD-40 findings (`useImageGallery.ts` and
@@ -61,7 +61,11 @@ album 1440 drop is the large-album grid: a 300 px slot on a 1× screen takes the
 thumbnail instead of the 800 px preview. At 390 and 1920 the slot is wider than the
 thumbnail and the browser keeps the preview, so those rows are intentionally unchanged.
 The lightbox row improves because it now loads a thumbnail grid underneath, while the
-lightbox itself still opens the original.
+lightbox still opens the photo that launched it on the original. Album prev/next keeps
+the original; only a similar-photo swap starts on the preview to cap egress.
+
+Request counts in a row can differ by one or two because lazy loading is timing-dependent;
+compare the bytes, not the count.
 
 The series viewer is deliberately untouched: its 1,430 px frame at 1440 would upscale the
 800 px preview 1.79×. A 1280–1600 px display variant is the follow-up. The small request
@@ -93,13 +97,14 @@ Same page, same scroll position, before (main `0471013`) and after (this branch)
 - [Album grid, 1440 before](screenshots/fix-album-before-1440.jpg) /
   [after](screenshots/fix-album-after-1440.jpg)
 - [BestShots, 390 before](screenshots/fix-bestshots-before-390.jpg) /
-  [after](screenshots/fix-bestshots-after-390.jpg)
+  [after](screenshots/fix-bestshots-after-390.jpg) — section crops, because the grid is
+  below the fold
 - [Lightbox, 1440 before](screenshots/fix-lightbox-before-1440.jpg) /
   [after](screenshots/fix-lightbox-after-1440.jpg)
 
 The 390 album grid is identical (both rows already took the preview). The 1440 album grid
-is a 300 px thumbnail in a ~310 px slot, a 3 % upscale that is not visible at this size; the
-comparison images are indistinguishable. BestShots at 390 is identical and slightly sharper
+is a 300 px thumbnail in a ~322 px slot (4 columns: `(1440 − 80 − 72) / 4`), a 1.07×
+upscale that is not visible at this size; the comparison images are indistinguishable. BestShots at 390 is identical and slightly sharper
 because the 300 px file is downscaled into a 195 px tile. The 1440 lightbox is identical:
 it still opens the original, now capped by `max-w: min(900px, 100%)` so a source smaller
 than 900 px is no longer stretched.
@@ -114,9 +119,10 @@ the part this repo can prove.
 
 ## Coverage
 
-This branch: 88.46 lines / 80.38 branches, 376 tests in 49 files. The branch adds six
-tests (the failed-original fallback, the portrait cover descriptors, the thumbnail
-candidate in BestShots and the URL-helper rejection cases). No threshold changed.
+This branch: 88.50 lines / 80.43 branches, 383 tests in 49 files. The branch adds
+coverage for the failed-original fallback, album navigation staying on the original, the
+thumbnail candidate in BestShots, the portrait cover descriptors and the URL-helper
+rejection cases. No threshold changed.
 
 ## Historical #86 numbers
 

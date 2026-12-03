@@ -56,7 +56,8 @@ const ImageModal = ({
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
   // The viewer opens on the original for sharpness; Preview swaps in the 800 px
-  // variant for a lighter load, and a failed original falls back to it.
+  // variant for a lighter load, and a failed original falls back to it. A
+  // similar-photo swap starts on the preview to cap egress.
   const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
   const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
   const hasLargerOriginal = previewUrl !== originalUrl;
@@ -135,10 +136,10 @@ const ImageModal = ({
   if (prevOriginalUrl !== originalUrl) {
     setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
-    // Similar-photo browsing opens on the preview to cap egress; the visitor can
-    // press Original for the 1920 px file. The photo that opened the lightbox
-    // still starts on the original.
-    setShowOriginal(false);
+    // Album navigation and returning from a similar photo start on the original;
+    // only a similar-photo swap opens on the preview to cap egress until the
+    // visitor presses Original.
+    setShowOriginal(!(similarPhoto && similarPhoto.url === originalUrl));
     setImageFailed(false);
   }
 

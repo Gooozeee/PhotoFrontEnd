@@ -51,14 +51,15 @@ Proof: `npx vitest run src/utils/getPreviewImageUrl.test.ts`.
 ### Slice 2 — lightbox quality and the preview control
 
 `ImageModal` opens on the original (the #87 quality decision) and adds a `Preview` control
-in the top bar for a lighter load. Similar-photo swaps open on the preview to cap egress;
-the visitor can press `Original`. The preview stays painted while the original decodes and
-a failed original falls back to it once. The image box is capped at 900 px with
+in the top bar for a lighter load. Album prev/next and returning from a similar photo start
+on the original; only a similar-photo swap opens on the preview to cap egress, and the
+visitor can press `Original`. The preview stays painted while the original decodes and a
+failed original falls back to it once. The image box is capped at 900 px with
 `max-width: min(900px, 100%)` and no forced width, so a source smaller than 900 px is not
 stretched.
 
 The home `SeriesViewer` is deliberately left on `full.webp`: its 1430 px frame at 1440
-would upscale an 800 px preview 1.7×. The ticket's lightbox is the `ImageModal`; a future
+would upscale an 800 px preview 1.79×. The ticket's lightbox is the `ImageModal`; a future
 1280–1600 px display variant is the follow-up for the series frame.
 
 Proof: `npx vitest run src/components/ImageModal.test.tsx src/pages/poc/LightTablePoc.test.tsx`.
@@ -106,9 +107,10 @@ measurements are in `evidence.md`.
 
 - **Quality floor:** the grid is a `srcset`, not a fixed downgrade. The browser takes the
   thumbnail only when the slot has enough physical pixels for it (300 px at 1×), and takes
-  the 800 px preview on a 2× screen or a wider slot, so a thumbnail is never visibly
-  stretched. The lightbox opens the original; `Preview` is the lighter option, and the box
-  is capped at 900 px without upscaling a smaller source. The home series viewer is
+  the 800 px preview on a 2× screen or a wider slot. The 1440 viewport puts the thumb in a
+  ~322 px slot, a 1.07× upscale that is not visible; at 1472 px and above the `24vw` clause
+  takes the preview. The lightbox opens the original; `Preview` is the lighter option, and
+  the box is capped at 900 px without upscaling a smaller source. The home series viewer is
   unchanged: its 1.79× stretch would be visible, so it stays on `full`. A 1280 px display
   variant is the follow-up.
 - **Cache safety:** every stored photo URL contains a random upload id and is never
