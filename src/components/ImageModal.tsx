@@ -232,7 +232,7 @@ const ImageModal = ({
           transition={{ duration: 0.2 }}
           style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}
         >
-          <div className="text-[10px] uppercase tracking-[0.25em] text-white/45">
+          <div className="whitespace-nowrap text-[10px] uppercase tracking-[0.25em] text-white/45">
             {!similarPhoto && totalImages > 1 ? (
               <span className="tabular-nums">
                 {String(imageIndex).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
