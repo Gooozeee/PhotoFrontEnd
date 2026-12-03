@@ -14,7 +14,6 @@ const API_BASE = resolveApiBaseUrl();
 
 /** A limiter window longer than this is surfaced instead of waited out. */
 const MAX_AUTO_RATE_LIMIT_RETRY_SECONDS = 30;
-const DEFAULT_RATE_LIMIT_RETRY_SECONDS = 2;
 
 export class UploadError extends Error {
   readonly retryAfterSeconds: number | null;
@@ -216,7 +215,6 @@ export function uploadPhotoWithProgress(
 ): Promise<AdminPhoto> {
   return new Promise((resolve, reject) => {
     const { redirectOnAuthFailure = true } = options;
-    const token = getAccessToken();
     // A request that never settles would hold one of the upload slots forever.
     // Scale with size so a large photo on a slow link is not cut off: assume at
     // least 50 KB/s, with a two-minute floor.
@@ -226,6 +224,9 @@ export function uploadPhotoWithProgress(
 
     function send(rateLimitRetries: number) {
       const xhr = new XMLHttpRequest();
+      // Read the token per attempt: an automatic retry can run up to 30 s after
+      // the first call, and Supabase may have refreshed it by then.
+      const token = getAccessToken();
       xhr.timeout = timeoutMs;
       xhr.open('POST', `${API_BASE}/api/photos/upload`);
       xhr.setRequestHeader('Accept', 'application/json');
@@ -271,23 +272,27 @@ export function uploadPhotoWithProgress(
         }
 
         if (xhr.status === 429) {
-          const retryAfter = parseRetryAfter(
-            typeof xhr.getResponseHeader === 'function'
-              ? xhr.getResponseHeader('Retry-After')
-              : null,
-          );
-          const waitSeconds = retryAfter ?? DEFAULT_RATE_LIMIT_RETRY_SECONDS;
+          // `Retry-After` is not CORS-safelisted, so cross-origin builds only
+          // see it when the backend exposes it. Never invent a wait: retrying
+          // early would hit the same limiter again.
+          const retryAfter = parseRetryAfter(xhr.getResponseHeader('Retry-After'));
 
           // A short limiter window is worth waiting out inside the same slot:
           // the slot stays occupied, so the retry does not add more pressure.
-          if (rateLimitRetries < 1 && waitSeconds <= MAX_AUTO_RATE_LIMIT_RETRY_SECONDS) {
-            window.setTimeout(() => send(rateLimitRetries + 1), waitSeconds * 1000);
+          if (
+            retryAfter !== null &&
+            retryAfter <= MAX_AUTO_RATE_LIMIT_RETRY_SECONDS &&
+            rateLimitRetries < 1
+          ) {
+            window.setTimeout(() => send(rateLimitRetries + 1), retryAfter * 1000);
             return;
           }
 
-          reject(
-            new UploadError(`Too many uploads at once. Try again in ${waitSeconds}s.`, waitSeconds),
-          );
+          const hint =
+            retryAfter === null
+              ? 'Try again shortly.'
+              : `Try again in ${Math.min(retryAfter, 86_400)}s.`;
+          reject(new UploadError(`Too many uploads at once. ${hint}`, retryAfter));
           return;
         }
 

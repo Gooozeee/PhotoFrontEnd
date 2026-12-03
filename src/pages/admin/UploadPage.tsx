@@ -265,7 +265,10 @@ export default function UploadPage() {
       return;
     }
 
-    const batchError = getUploadBatchError(files);
+    const batchError = getUploadBatchError([
+      ...queueRef.current.map((item) => item.file),
+      ...files,
+    ]);
     if (batchError) {
       setError(batchError);
       return;
@@ -441,7 +444,9 @@ export default function UploadPage() {
       }
       progressUpdatedAtRef.current[id] = now;
       setQueue((current) =>
-        current.map((entry) => (entry.id === id ? { ...entry, progress: percent } : entry)),
+        current.map((entry) =>
+          entry.id === id ? { ...entry, progress: Math.max(entry.progress, percent) } : entry,
+        ),
       );
     };
 

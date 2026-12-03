@@ -461,6 +461,78 @@ describe('UploadPage', () => {
     );
   });
 
+  it('keeps the batch percent monotonic when a retried file reports progress again', async () => {
+    const user = userEvent.setup();
+    const progressCallbacks: Array<(percent: number) => void> = [];
+    uploadPhotoWithProgressMock.mockImplementation(
+      (_formData: unknown, onProgress: (percent: number) => void) => {
+        progressCallbacks.push(onProgress);
+        return new Promise(() => undefined);
+      },
+    );
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'retry-progress.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(1);
+    });
+
+    const batchBar = () => screen.getByRole('progressbar', { name: 'Batch upload progress' });
+
+    await act(async () => {
+      progressCallbacks[0](100);
+    });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
+
+    // A rate-limit retry restarts the request and can report from zero again.
+    await act(async () => {
+      progressCallbacks[0](30);
+    });
+    expect(batchBar()).toHaveAttribute('aria-valuenow', '99');
+  });
+
+  it('counts files already queued against the batch cap', async () => {
+    uploadPhotoWithProgressMock.mockImplementation(() => new Promise(() => undefined));
+
+    await renderUploadPage();
+    const input = screen.getByLabelText('Queue photos') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: MAX_BATCH_UPLOADS - 50 },
+          (_, index) => new File(['x'], `first-${index}.jpg`, { type: 'image/jpeg' }),
+        ),
+      },
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+    });
+
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: 51 },
+          (_, index) => new File(['x'], `second-${index}.jpg`, { type: 'image/jpeg' }),
+        ),
+      },
+    });
+
+    expect(
+      await screen.findByText(
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+      ),
+    ).toBeInTheDocument();
+    expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(3);
+  });
+
   it('never shows 100% while a file is still in flight', async () => {
     const user = userEvent.setup();
     const pending: Array<(value: AdminPhoto) => void> = [];

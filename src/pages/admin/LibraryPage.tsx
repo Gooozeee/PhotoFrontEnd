@@ -55,7 +55,6 @@ type UploadProgressState = {
   total: number;
   completed: number;
   failed: number;
-  inFlight: number;
   inFlightFraction: number;
   currentFileName: string | null;
   currentPercent: number;
@@ -101,6 +100,7 @@ export default function LibraryPage() {
   const selectedPhotoIdsRef = useRef<string[]>([]);
   const selectedPhotoIdRef = useRef('');
   const lastSelectedPhotoIdRef = useRef<string | null>(null);
+  const uploadInFlightRef = useRef(false);
 
   useBeforeUnloadWarning(uploadProgress !== null);
 
@@ -426,12 +426,18 @@ export default function LibraryPage() {
     const fileList = Array.from(files).filter((file) => file.type.startsWith('image/'));
     if (fileList.length === 0) return;
 
+    if (uploadInFlightRef.current) {
+      setError('Wait for the current upload batch to finish before starting another.');
+      return;
+    }
+
     const batchError = getUploadBatchError(fileList);
     if (batchError) {
       setError(batchError);
       return;
     }
 
+    uploadInFlightRef.current = true;
     setSaving(true);
     setError(null);
     setMessage(null);
@@ -439,7 +445,6 @@ export default function LibraryPage() {
       total: fileList.length,
       completed: 0,
       failed: 0,
-      inFlight: 0,
       inFlightFraction: 0,
       currentFileName: fileList.length === 1 ? fileList[0].name : null,
       currentPercent: 0,
@@ -459,7 +464,6 @@ export default function LibraryPage() {
               ...current,
               completed: current.completed + 1,
               failed: current.failed + (didFail ? 1 : 0),
-              inFlight: Math.max(0, current.inFlight - 1),
               inFlightFraction: Math.max(0, current.inFlightFraction - lastPercent / 100),
               currentPercent: current.total === 1 && !didFail ? 100 : current.currentPercent,
             }
@@ -481,7 +485,6 @@ export default function LibraryPage() {
           current
             ? {
                 ...current,
-                inFlight: current.inFlight + 1,
                 currentFileName: current.total === 1 ? file.name : current.currentFileName,
                 currentPercent: current.total === 1 ? 0 : current.currentPercent,
               }
@@ -506,7 +509,10 @@ export default function LibraryPage() {
                       0,
                       current.inFlightFraction + (next - previous) / 100,
                     ),
-                    currentPercent: current.total === 1 ? percent : current.currentPercent,
+                    currentPercent:
+                      current.total === 1
+                        ? Math.max(current.currentPercent, percent)
+                        : current.currentPercent,
                   }
                 : current,
             );
@@ -528,7 +534,6 @@ export default function LibraryPage() {
               ...current,
               completed: fileList.length,
               failed: current.failed + failed,
-              inFlight: 0,
               inFlightFraction: 0,
             }
           : current,
@@ -558,6 +563,7 @@ export default function LibraryPage() {
 
     setSaving(false);
     setUploadProgress(null);
+    uploadInFlightRef.current = false;
   }
 
   function handleFolderDrop(path: string[]) {
