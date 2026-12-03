@@ -29,11 +29,10 @@ Backend facts checked read-only (PersonalBackEnd `main` `362c26c`):
 | `npm run format:check` | 0 | all files formatted (two touched files written with Prettier) |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (ceiling 3) |
-| `npm run test:cov` | 0 | 45 files, 292 tests; **85.98 lines / 78.72 branches** |
-| `npm run build` | 0 | built in 1.96 s; one existing chunk-size warning |
+| `npm run test:cov` | 0 | 48 files, 346 tests; **87.89 lines / 79.65 branches** |
+| `npm run build` | 0 | built in 2.17 s; one existing chunk-size warning |
 
-Baseline before the change: 45 files, 281 tests; 85.48 lines / 78.10 branches; lint
-3 warnings. The branch adds eleven tests and removes one baseline lint warning (the
+Rebase base `origin/main d8c2d82` (includes PHOTO-57 and PHOTO-21). The branch adds ten tests; the shared `verify` baseline after the rebase is 336 tests. Lint stays at 2 warnings under the ceiling of 3. The branch adds eleven tests and removes one baseline lint warning (the
 `UploadPage` effect no longer trips `react-hooks/set-state-in-effect` on its own); it
 adds no warning.
 
@@ -56,10 +55,10 @@ page each run.
 
 | Build | Run 1 | Run 2 | Run 3 | Median |
 |---|---|---|---|---|
-| `main` (one at a time) | 2,317 ms | 2,306 ms | 2,318 ms | **2,317 ms** |
-| This branch (window of 3) | 794 ms | 789 ms | 826 ms | **794 ms** |
+| `main` (one at a time) | 2,313 ms | 2,313 ms | 2,307 ms | **2,313 ms** |
+| This branch (window of 3) | 797 ms | 787 ms | 782 ms | **787 ms** |
 
-**2.92× faster** for the same nine-file batch at the same per-request latency. The
+**2.94× faster** for the same nine-file batch at the same per-request latency. The
 theoretical floor with perfect overlap is 750 ms (three waves of three), and the branch is
 within 6 % of it.
 
@@ -85,8 +84,8 @@ node /tmp/opencode/upload-bench/bench.mjs branch http://127.0.0.1:4174
 Raw output:
 
 ```text
-{"label":"main","files":9,"latencyMs":250,"timingsMs":[2317,2306,2318],"medianMs":2317,"idealMedianMs":750}
-{"label":"branch","files":9,"latencyMs":250,"timingsMs":[794,789,826],"medianMs":794,"idealMedianMs":750}
+{"label":"main","files":9,"latencyMs":250,"timingsMs":[2313,2313,2307],"medianMs":2313,"idealMedianMs":750}
+{"label":"branch","files":9,"latencyMs":250,"timingsMs":[797,787,782],"medianMs":787,"idealMedianMs":750}
 ```
 
 ## Concurrency and reliability tests
@@ -137,6 +136,12 @@ follow-ups, not blockers.
 | Pinned banner static at 0 % during the first wave, then dropping at the last boundary | P2 | overall percent includes partial progress (`done + Σprogress`), capped at 99 until every file settles, so it is monotonic 0→100 |
 | Final message not announced | P2 | message bar is `role=status` / `role=alert`; banner has a milestone-only live region |
 
-The final re-audit ran on the production build at 390 px and 1440 px with empty, in-flight,
-failure, long-name and scrolled states.
+The final re-audit ran on the production build at 390 px and 1440 px with empty, loading,
+in-flight, failure, long-name and scrolled states. Browser path: seeded admin session →
+`/admin/upload` → queue five files → first wave → scroll to the sticky banner → fail one
+file → queue a 61-character filename at 390 and 320 px. Screenshots saved and opened:
+`/tmp/opencode/photo58-inflight-390.png`, `photo58-inflight-1440.png`,
+`photo58-failed-1440.png`, `photo58-longname-390.png`, `photo58-sticky-390.png`,
+`photo58-sticky-1440.png`. After the rebase the same output was recaptured: sticky top
+96 px, `scrollWidth === innerWidth` at 390, no contrast finding below 4.5:1.
 
