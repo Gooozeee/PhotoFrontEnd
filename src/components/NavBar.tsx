@@ -5,7 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { IoSearch } from 'react-icons/io5';
 import { createPortal } from 'react-dom';
 import { usePhotoSearch } from '../hooks/useDiscovery';
-import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
+import { getThumbImageUrl, getVariantSrcSet } from '../utils/getPreviewImageUrl';
 import ImageModal from './ImageModal';
 import { clampCaption } from '../utils/clampCaption';
 
@@ -252,10 +252,15 @@ function NavBar() {
                               >
                                 <img
                                   src={
-                                    getPreviewImageUrl(photo.thumbnailUrl) ??
-                                    photo.thumbnailUrl ??
-                                    photo.url
+                                    photo.thumbnailUrl ?? getThumbImageUrl(photo.url) ?? photo.url
                                   }
+                                  srcSet={getVariantSrcSet(
+                                    photo.url,
+                                    ['thumb', 'preview'],
+                                    photo.width,
+                                    photo.height,
+                                  )}
+                                  sizes="(min-width: 640px) 25vw, 50vw"
                                   alt={clampCaption(photo.caption) ?? photo.fileName}
                                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                   loading="lazy"

@@ -3,10 +3,13 @@ import { IoChevronBack, IoChevronForward, IoExpand, IoContract } from 'react-ico
 import { motion, useReducedMotion } from 'framer-motion';
 import SimilarPhotosRow from './SimilarPhotosRow';
 import { clampCaption } from '../utils/clampCaption';
+import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
 import type { DiscoveryPhoto } from '../lib/discoveryApi';
 
 interface Props {
   imageUrl: string;
+  /** Full-resolution URL when `imageUrl` is already a grid variant. */
+  originalImageUrl?: string;
   imageIndex?: number;
   totalImages?: number;
   caption?: string | null;
@@ -20,6 +23,7 @@ interface Props {
 
 const ImageModal = ({
   imageUrl,
+  originalImageUrl: providedOriginalUrl,
   imageIndex = 1,
   totalImages = 1,
   caption,
@@ -36,6 +40,8 @@ const ImageModal = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(
@@ -49,7 +55,12 @@ const ImageModal = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
-  const currentImageUrl = similarPhoto?.url ?? imageUrl;
+  // The viewer opens on the 800 px preview. The 1920 px original is fetched only
+  // when the visitor asks for it, which keeps ordinary browsing off originals.
+  const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
+  const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
+  const hasLargerOriginal = previewUrl !== originalUrl;
+  const currentImageUrl = showOriginal ? originalUrl : previewUrl;
   const currentCaption = similarPhoto ? similarPhoto.caption : caption;
   const currentTags = showTags ? (similarPhoto ? similarPhoto.tags : tags) : [];
   const currentAlt = similarPhoto
@@ -79,13 +90,18 @@ const ImageModal = ({
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      const isInteractiveTarget =
+        target instanceof Element &&
+        Boolean(target.closest('button, a, input, textarea, select, [role="button"]'));
+
       if (e.key === 'Escape') {
         handleClose();
       } else if (!similarPhotoRef.current && e.key === 'ArrowRight' && onNext) {
         onNext();
       } else if (!similarPhotoRef.current && e.key === 'ArrowLeft' && onPrev) {
         onPrev();
-      } else if (!similarPhotoRef.current && e.key === ' ' && onNext) {
+      } else if (!similarPhotoRef.current && e.key === ' ' && onNext && !isInteractiveTarget) {
         e.preventDefault();
         onNext();
       }
@@ -115,10 +131,12 @@ const ImageModal = ({
     setSimilarPhoto(null);
   }
 
-  const [prevImageUrl, setPrevImageUrl] = useState(currentImageUrl);
-  if (prevImageUrl !== currentImageUrl) {
-    setPrevImageUrl(currentImageUrl);
+  const [prevOriginalUrl, setPrevOriginalUrl] = useState(originalUrl);
+  if (prevOriginalUrl !== originalUrl) {
+    setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
+    setShowOriginal(false);
+    setImageFailed(false);
   }
 
   const handleImageLoad = () => {
@@ -127,6 +145,14 @@ const ImageModal = ({
 
   const toggleZoom = () => {
     setIsZoomed(!isZoomed);
+    setShowControls(true);
+  };
+
+  const toggleOriginal = () => {
+    // Keep the current frame painted while the larger one decodes; the browser
+    // swaps it atomically on load.
+    setShowOriginal((current) => !current);
+    setImageFailed(false);
     setShowControls(true);
   };
 
@@ -154,7 +180,7 @@ const ImageModal = ({
 
         <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 pb-2 pt-20 sm:px-8">
           <motion.div
-            key={currentImageUrl}
+            key={originalUrl}
             initial={{ opacity: 0, scale: 1.02 }}
             animate={{ opacity: imageLoaded ? 1 : 0, scale: isZoomed ? 1.15 : 1 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -172,10 +198,16 @@ const ImageModal = ({
               <img
                 src={currentImageUrl}
                 alt={currentAlt}
-                className={`max-h-full max-w-full object-contain select-none transition-transform duration-300 ${
+                className={`h-full w-full max-w-[900px] object-contain select-none transition-transform duration-300 ${
                   isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}
+                onError={() => {
+                  // Try the other variant once, then stop rather than loop.
+                  if (imageFailed) return;
+                  setImageFailed(true);
+                  setShowOriginal((current) => !current);
+                }}
                 style={{
                   touchAction: 'pinch-zoom',
                   opacity: imageLoaded ? 1 : 0,
@@ -200,14 +232,27 @@ const ImageModal = ({
               <span>Photograph</span>
             )}
           </div>
-          <motion.button
-            className="pointer-events-auto min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            onClick={handleClose}
-            aria-label="Close image"
-            tabIndex={showControls ? 0 : -1}
-          >
-            Close
-          </motion.button>
+          <div className="pointer-events-auto flex items-center gap-5">
+            {hasLargerOriginal ? (
+              <button
+                type="button"
+                className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                onClick={toggleOriginal}
+                aria-label={showOriginal ? 'Show the preview' : 'Open the original photo'}
+                tabIndex={showControls ? 0 : -1}
+              >
+                {showOriginal ? 'Preview' : 'Original'}
+              </button>
+            ) : null}
+            <motion.button
+              className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              onClick={handleClose}
+              aria-label="Close image"
+              tabIndex={showControls ? 0 : -1}
+            >
+              Close
+            </motion.button>
+          </div>
         </motion.div>
 
         {!similarPhoto && onNext && onPrev && totalImages > 1 ? (

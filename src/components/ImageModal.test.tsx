@@ -19,6 +19,20 @@ const similarState = vi.hoisted(() => ({
       height: 800,
       tags: ['x'],
     },
+    {
+      id: 'sim-2',
+      fileName: 'sim2.webp',
+      albumId: null,
+      albumName: null,
+      url: 'https://cdn.example.com/photos/sim2/full.webp',
+      thumbnailUrl: 'https://cdn.example.com/photos/sim2/thumb.webp',
+      caption: 'Second similar frame',
+      description: null,
+      rating: 7,
+      width: 1200,
+      height: 800,
+      tags: ['y'],
+    },
   ],
 }));
 
@@ -52,6 +66,50 @@ describe('ImageModal', () => {
     expect(screen.getByLabelText('Close image')).toBeInTheDocument();
   });
 
+  it('opens on the preview and fetches the original only on demand', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={full} onClose={() => undefined} />);
+
+    const image = screen.getByAltText('Full size view');
+    expect(image).toHaveAttribute('src', preview);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+  });
+
+  it('accepts a grid preview plus the original separately', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={preview} originalImageUrl={full} onClose={() => undefined} />);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+  });
+
+  it('returns to the preview when switching to another photo', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+
+    render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View similar photo sim2.webp' }));
+
+    expect(screen.getByAltText('Second similar frame')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/photos/sim2/preview.webp',
+    );
+    expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
+  });
+
   it('calls close when escape is pressed', () => {
     const onClose = vi.fn();
 
@@ -60,6 +118,27 @@ describe('ImageModal', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     vi.runAllTimers();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not advance when Space activates a control', () => {
+    const onNext = vi.fn();
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+
+    render(
+      <ImageModal
+        imageUrl={full}
+        totalImages={3}
+        onClose={() => undefined}
+        onNext={onNext}
+        onPrev={() => undefined}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Open the original photo' }), {
+      key: ' ',
+    });
+
+    expect(onNext).not.toHaveBeenCalled();
   });
 
   it('calls next and prev navigation handlers', () => {

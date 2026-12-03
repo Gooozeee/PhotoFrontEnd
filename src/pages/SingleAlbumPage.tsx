@@ -5,7 +5,11 @@ import ImageModal from '../components/ImageModal';
 import Footer from '../components/Footer';
 import { useImageGallery } from '../hooks/useImageGallery';
 import { getAlbumGridLayout } from '../utils/getAlbumGridLayout';
-import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
+import {
+  getPreviewImageUrl,
+  getThumbImageUrl,
+  getVariantSrcSet,
+} from '../utils/getPreviewImageUrl';
 
 const SingleAlbumPage = () => {
   const queryParameters = new URLSearchParams(globalThis.location.search);
@@ -42,6 +46,7 @@ const SingleAlbumPage = () => {
 
   const album = albums.find((item) => item.name.toLowerCase() === albumName.toLowerCase()) ?? null;
   const cover = album?.coverUrl ?? images[0]?.url ?? null;
+  const coverPreview = getPreviewImageUrl(cover) ?? cover;
   const { gridClassName, maxWidthClassName } = getAlbumGridLayout(images.length);
   const selectedImage = selectedImageIndex === null ? null : (images[selectedImageIndex] ?? null);
 
@@ -65,6 +70,13 @@ const SingleAlbumPage = () => {
   }, [hasMore, loadMore, loadingMore]);
 
   const imageCount = images.length;
+  // Large albums get four columns on desktop, where a 300 px tile is close to the
+  // 300 px thumbnail's native size. Smaller albums use wider tiles and should stay
+  // on the 800 px preview so nothing is visibly upscaled.
+  const imageSizes =
+    imageCount > 10
+      ? '(min-width: 1024px) and (max-width: 1471px) 300px, (min-width: 1472px) 24vw, (min-width: 640px) 45vw, 90vw'
+      : '(min-width: 640px) 50vw, 100vw';
 
   const handleImageClick = useCallback(
     (index: number) => {
@@ -120,7 +132,10 @@ const SingleAlbumPage = () => {
           className="mb-6 break-inside-avoid"
         >
           <SingleAlbumImage
-            imageSource={getPreviewImageUrl(img.blurPlaceholder) ?? img.blurPlaceholder ?? img.url}
+            imageSource={img.thumbnailUrl ?? getThumbImageUrl(img.url) ?? img.url}
+            imageSrcSet={getVariantSrcSet(img.url, ['thumb', 'preview'], img.width, img.height)}
+            imageSizes={imageSizes}
+            originalImageUrl={img.url}
             imageDescription={img.caption ?? 'Untitled'}
             imageTags={img.tags}
             imageIndex={index}
@@ -138,9 +153,12 @@ const SingleAlbumPage = () => {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0B0B0C] text-[#E9E2D6]">
       <section className="relative min-h-[72vh] overflow-hidden">
-        {cover ? (
+        {coverPreview ? (
           <img
-            src={cover}
+            data-testid="album-cover"
+            src={coverPreview}
+            srcSet={getVariantSrcSet(cover, ['preview', 'full'])}
+            sizes="100vw"
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-60"
             decoding="async"
