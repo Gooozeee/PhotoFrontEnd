@@ -135,9 +135,10 @@ export default function PhotosPage() {
   const reviewKey = reviewTargetIds.join(',');
   const [appliedReviewKey, setAppliedReviewKey] = useState('');
   if (reviewKey && appliedReviewKey !== reviewKey && photos.length > 0) {
+    const photosById = new Map(photos.map((photo) => [photo.id, photo]));
     const firstReviewPhoto =
       reviewTargetIds
-        .map((id) => photos.find((photo) => photo.id === id))
+        .map((id) => photosById.get(id))
         .find((photo): photo is AdminPhoto => Boolean(photo)) ?? null;
     if (firstReviewPhoto) {
       setAppliedReviewKey(reviewKey);

@@ -12,9 +12,34 @@ vi.mock('../../lib/supabase', () => ({
   signOutAdmin: () => signOutAdminMock(),
 }));
 
+class FakeXhr {
+  static instance: FakeXhr | null = null;
+  timeout = 0;
+  upload = { addEventListener: vi.fn() };
+  listeners = new Map<string, () => void>();
+  open = vi.fn();
+  setRequestHeader = vi.fn();
+  send = vi.fn();
+
+  constructor() {
+    FakeXhr.instance = this;
+  }
+
+  addEventListener(event: string, callback: () => void) {
+    this.listeners.set(event, callback);
+  }
+}
+
+function stubXhr() {
+  FakeXhr.instance = null;
+  vi.stubGlobal('XMLHttpRequest', FakeXhr);
+  return FakeXhr;
+}
+
 describe('admin api', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     window.sessionStorage.clear();
     getAccessTokenMock.mockReset();
     signOutAdminMock.mockReset();
@@ -86,6 +111,37 @@ describe('admin api', () => {
     expect(window.sessionStorage.getItem('adminRedirectMessage')).toBe(
       'Your admin session expired. You have been signed out.',
     );
+
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
+  });
+
+  it('signs out once when two requests expire together', async () => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { href: '' },
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 401 }));
+
+    let releaseSignOut: () => void = () => undefined;
+    signOutAdminMock.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseSignOut = resolve;
+        }),
+    );
+
+    const mod = await import('./api');
+    const requests = Promise.allSettled([mod.loadPhotos(), mod.loadAlbums()]);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(signOutAdminMock).toHaveBeenCalledTimes(1);
+
+    releaseSignOut();
+    await requests;
 
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -169,31 +225,29 @@ describe('admin api', () => {
   });
 
   it('times out an upload that never settles', async () => {
-    class FakeXhr {
-      static instance: FakeXhr;
-      timeout = 0;
-      upload = { addEventListener: vi.fn() };
-      listeners = new Map<string, () => void>();
-      open = vi.fn();
-      setRequestHeader = vi.fn();
-      send = vi.fn();
-
-      constructor() {
-        FakeXhr.instance = this;
-      }
-
-      addEventListener(event: string, callback: () => void) {
-        this.listeners.set(event, callback);
-      }
-    }
-
-    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    const Xhr = stubXhr();
     const mod = await import('./api');
 
     const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
-    const xhr = FakeXhr.instance;
+    const xhr = Xhr.instance!;
 
     expect(xhr.timeout).toBe(120_000);
+    xhr.listeners.get('timeout')?.();
+
+    await expect(upload).rejects.toThrow('Upload timed out');
+    vi.unstubAllGlobals();
+  });
+
+  it('scales the upload timeout with the file size', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+    const form = new FormData();
+    form.append('file', new File([new Uint8Array(8_000_000)], 'large.jpg'));
+
+    const upload = mod.uploadPhotoWithProgress(form, () => undefined);
+    const xhr = Xhr.instance!;
+
+    expect(xhr.timeout).toBe(160_000);
     xhr.listeners.get('timeout')?.();
 
     await expect(upload).rejects.toThrow('Upload timed out');

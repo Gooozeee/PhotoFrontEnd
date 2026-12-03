@@ -158,6 +158,11 @@ export default function UploadPage() {
     inFlightUploads.length > 1
       ? `${inFlightUploads.length} photos uploading`
       : (activeUpload?.file.name ?? null);
+  const inFlightFraction = inFlightUploads.reduce((total, item) => total + item.progress, 0) / 100;
+  const batchProgressPercent =
+    runSummary.total === 0
+      ? 0
+      : Math.min(100, Math.round(((runSummary.done + inFlightFraction) / runSummary.total) * 100));
 
   useBeforeUnloadWarning(uploading);
 
@@ -220,22 +225,25 @@ export default function UploadPage() {
     uploadingRef.current = false;
     setUploading(false);
 
+    if (uploadedBatchPhotoIds.length > 0) {
+      // Queue AI metadata immediately instead of waiting for the hourly worker.
+      // This is a no-op for photos that already have a job.
+      void enqueueMetadata().catch(() => undefined);
+    }
+
     // Stay on the page when anything failed: navigating away would unmount the
     // queue and take the only Retry affordance with it.
     if (failed === 0 && uploadedBatchPhotoIds.length > 0) {
       if (!reviewNavigationTriggeredRef.current) {
         reviewNavigationTriggeredRef.current = true;
-        // Queue AI metadata immediately instead of waiting for the hourly worker.
-        // This is a no-op for photos that already have a job.
-        void enqueueMetadata().catch(() => undefined);
         navigate(`/admin/photos?review=${encodeURIComponent(uploadedBatchPhotoIds.join(','))}`);
       }
       return;
     }
 
-    if (failed === 0) {
-      setError(null);
-    }
+    // The per-file error stays on its card; the run summary is the message that
+    // explains what to do next, even when the last file to settle was the failure.
+    setError(null);
     setMessage(
       `Upload complete. ${uploaded} photo${uploaded === 1 ? '' : 's'} uploaded${failed > 0 ? `, ${failed} failed. Retry the failed files below.` : '.'}`,
     );
@@ -502,6 +510,7 @@ export default function UploadPage() {
     >
       {(message || error) && (
         <div
+          role={error ? 'alert' : 'status'}
           className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
         >
           {error ?? message}
@@ -522,6 +531,7 @@ export default function UploadPage() {
           currentFileName={activeUploadLabel}
           currentPercent={activeProgress}
           aggregate={inFlightUploads.length > 1}
+          overallPercent={inFlightUploads.length > 1 ? batchProgressPercent : undefined}
         />
       ) : null}
 
@@ -573,8 +583,8 @@ export default function UploadPage() {
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-white/45 text-xs uppercase tracking-[0.2em]">Batch album</p>
-                <p className="mt-1 text-sm text-white/60">
+                <p className="text-white/60 text-xs uppercase tracking-[0.2em]">Batch album</p>
+                <p className="mt-1 text-sm text-white/60 text-pretty">
                   Need a new album first? Create it here, then queue the files into that draft
                   album.
                 </p>
@@ -638,7 +648,7 @@ export default function UploadPage() {
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-white/45 text-xs uppercase tracking-[0.2em]">Current queue</p>
+                <p className="text-white/60 text-xs uppercase tracking-[0.2em]">Current queue</p>
                 <p className="mt-1 text-sm text-white/60">
                   Batch album:{' '}
                   {currentUpload?.albumName ??
@@ -669,7 +679,7 @@ export default function UploadPage() {
             {runSummary.total > 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-4 text-xs">
-                  <span className="text-white/45 uppercase tracking-[0.2em]">Batch progress</span>
+                  <span className="text-white/60 uppercase tracking-[0.2em]">Batch progress</span>
                   <span className="text-white/70">
                     {runSummary.done} of {runSummary.total} · {runSummary.percent}%
                   </span>
@@ -683,13 +693,13 @@ export default function UploadPage() {
                 {activeUpload ? (
                   inFlightUploads.length > 1 ? (
                     <div className="flex items-center justify-between gap-4 text-xs">
-                      <span className="text-white/45 uppercase tracking-[0.2em]">Uploading</span>
+                      <span className="text-white/60 uppercase tracking-[0.2em]">Uploading</span>
                       <span className="text-white/70">{inFlightUploads.length} photos</span>
                     </div>
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-4 text-xs">
-                        <span className="text-white/45 uppercase tracking-[0.2em]">
+                        <span className="text-white/60 uppercase tracking-[0.2em]">
                           Current file
                         </span>
                         <span className="text-white/70">{activeProgress}%</span>
@@ -719,17 +729,17 @@ export default function UploadPage() {
                 </div>
                 <div className="space-y-3">
                   <div>
-                    <p className="text-white/45 text-xs uppercase tracking-[0.2em]">
-                      {inFlightUploads.length > 1 ? 'First uploading' : 'Current item'}
+                    <p className="text-white/60 text-xs uppercase tracking-[0.2em]">
+                      {inFlightUploads.length > 1 ? 'Uploading first' : 'Current item'}
                     </p>
                     <h3 className="mt-1 text-lg font-medium">{currentUpload.file.name}</h3>
-                    <p className="mt-1 text-sm text-white/60">
+                    <p className="mt-1 text-sm text-white/60 text-pretty">
                       {getStatusLabel(currentUpload)}. Up to {MAX_CONCURRENT_UPLOADS} files are
                       processed at a time.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm space-y-2">
-                    <p className="text-white/45 text-xs uppercase tracking-[0.2em]">
+                    <p className="text-white/60 text-xs uppercase tracking-[0.2em]">
                       Metadata workflow
                     </p>
                     <p className="text-white/70">
@@ -840,19 +850,19 @@ export default function UploadPage() {
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm space-y-1">
               <p className="text-white/70 uppercase tracking-[0.2em] text-xs">Detected metadata</p>
               <p>
-                <span className="text-white/45">Taken:</span>{' '}
+                <span className="text-white/60">Taken:</span>{' '}
                 {new Date(selectedPhoto.takenAt).toLocaleString()}
               </p>
               <p>
-                <span className="text-white/45">Location:</span>{' '}
+                <span className="text-white/60">Location:</span>{' '}
                 {selectedPhoto.location ?? 'Not detected'}
               </p>
               <p>
-                <span className="text-white/45">Camera:</span>{' '}
+                <span className="text-white/60">Camera:</span>{' '}
                 {selectedPhoto.cameraModel ?? 'Not detected'}
               </p>
               <p>
-                <span className="text-white/45">Size:</span> {selectedPhoto.width} ×{' '}
+                <span className="text-white/60">Size:</span> {selectedPhoto.width} ×{' '}
                 {selectedPhoto.height}
               </p>
             </div>

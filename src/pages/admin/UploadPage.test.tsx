@@ -428,7 +428,7 @@ describe('UploadPage', () => {
 
     // A sticky banner makes the upload obvious even when the queue is off-screen.
     expect(screen.getByText('Upload in progress')).toBeInTheDocument();
-    expect(screen.getByText('1 file left · 0 of 1 done')).toBeInTheDocument();
+    expect(screen.getByText('1 photo left · 0 of 1 done')).toBeInTheDocument();
 
     const unloadWhileUploading = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unloadWhileUploading);

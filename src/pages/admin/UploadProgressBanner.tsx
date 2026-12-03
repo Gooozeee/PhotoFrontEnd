@@ -6,6 +6,8 @@ export type UploadProgressBannerProps = {
   currentPercent?: number;
   /** When several files are uploading, the percentage is not a single file's. */
   aggregate?: boolean;
+  /** Monotonic overall progress, including partially uploaded files. */
+  overallPercent?: number;
   label?: string;
 };
 
@@ -25,6 +27,7 @@ export function UploadProgressBanner({
   currentFileName,
   currentPercent = 0,
   aggregate = false,
+  overallPercent,
   label = 'Upload in progress',
 }: UploadProgressBannerProps) {
   if (total <= 0) {
@@ -33,7 +36,10 @@ export function UploadProgressBanner({
 
   const safeCompleted = Math.min(completed, total);
   const remaining = Math.max(total - safeCompleted, 0);
-  const percent = Math.round((safeCompleted / total) * 100);
+  const percent = Math.min(
+    Math.max(overallPercent ?? Math.round((safeCompleted / total) * 100), 0),
+    100,
+  );
   const safeCurrentPercent = Math.min(Math.max(currentPercent, 0), 100);
   const waitingOnServer = !aggregate && Boolean(currentFileName) && safeCurrentPercent >= 100;
 
@@ -48,7 +54,7 @@ export function UploadProgressBanner({
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-sky-200/70">{label}</p>
           <p className="mt-1 text-sm text-white/80">
-            {formatCount(remaining, 'file')} left · {safeCompleted} of {total} done
+            {formatCount(remaining, 'photo')} left · {safeCompleted} of {total} done
             {failed > 0 ? ` · ${formatCount(failed, 'failure')}` : ''}
           </p>
         </div>
@@ -99,7 +105,7 @@ export function UploadProgressBanner({
       ) : null}
 
       <p className="text-xs text-amber-200/80">
-        Keep this tab open. Refreshing or closing it cancels the files that are still uploading or
+        Keep this tab open. Refreshing or closing it cancels the photos that are still uploading or
         waiting.
       </p>
     </div>

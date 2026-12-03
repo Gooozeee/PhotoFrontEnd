@@ -531,7 +531,7 @@ describe('LibraryPage', () => {
     });
 
     expect(await screen.findByText('Uploading to library')).toBeInTheDocument();
-    expect(screen.getByText('2 files left · 0 of 2 done')).toBeInTheDocument();
+    expect(screen.getByText('2 photos left · 0 of 2 done')).toBeInTheDocument();
     expect(screen.getByText('one.jpg')).toBeInTheDocument();
 
     await act(async () => {

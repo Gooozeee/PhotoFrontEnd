@@ -63,7 +63,7 @@ export function AdminShell({ title, subtitle, active, stats, children }: Props) 
               key={item.label}
               className="rounded-2xl border border-white/10 bg-white/5 p-4 md:p-5"
             >
-              <p className="text-white/45 text-sm uppercase tracking-[0.2em] mb-2">{item.label}</p>
+              <p className="text-white/60 text-sm uppercase tracking-[0.2em] mb-2">{item.label}</p>
               <p className="text-3xl font-semibold">{item.value}</p>
             </div>
           ))}

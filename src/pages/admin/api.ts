@@ -59,24 +59,21 @@ function redirectToHomeWithMessage(message: string) {
   window.location.href = '/';
 }
 
-let signOutInFlight = false;
+let signOutPromise: Promise<void> | null = null;
 
 /**
- * Concurrent uploads can receive 401/403 together. One sign-out is enough; the
- * remaining requests fail with their own error without tearing the session down
- * three times.
+ * Concurrent uploads can receive 401/403 together. Share one sign-out promise
+ * so every caller waits for the same teardown before redirecting, and the
+ * session is not torn down three times.
  */
-async function signOutOnce() {
-  if (signOutInFlight) {
-    return;
-  }
+function signOutOnce() {
+  signOutPromise ??= signOutAdmin()
+    .catch(() => undefined)
+    .finally(() => {
+      signOutPromise = null;
+    });
 
-  signOutInFlight = true;
-  try {
-    await signOutAdmin().catch(() => undefined);
-  } finally {
-    signOutInFlight = false;
-  }
+  return signOutPromise;
 }
 
 export async function adminFetch<T>(
@@ -191,7 +188,11 @@ export function uploadPhotoWithProgress(
 
     const xhr = new XMLHttpRequest();
     // A request that never settles would hold one of the upload slots forever.
-    xhr.timeout = 120_000;
+    // Scale with size so a large photo on a slow link is not cut off: assume at
+    // least 50 KB/s, with a two-minute floor.
+    const file = formData.get('file');
+    const fileSizeBytes = file instanceof File ? file.size : 0;
+    xhr.timeout = Math.max(120_000, Math.ceil(fileSizeBytes / 50));
     xhr.open('POST', `${API_BASE}/api/photos/upload`);
     xhr.setRequestHeader('Accept', 'application/json');
     if (token) {
@@ -235,7 +236,7 @@ export function uploadPhotoWithProgress(
         return;
       }
 
-      reject(new Error(`Request failed with ${xhr.status}`));
+      reject(new Error(`Upload failed (${xhr.status}). Retry the file below.`));
     });
 
     xhr.addEventListener('error', () => reject(new Error('Upload failed')));

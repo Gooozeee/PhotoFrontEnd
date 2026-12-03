@@ -114,7 +114,8 @@ time", the queue card gets `min-w-0` so a long filename cannot clip the batch pa
   progress percentages (a shared throttle would drop the second update).
 - `PhotosPage` and `LibraryPage` now select the **first id in the query string**, not the
   first photo in server order, and their tests assert the editor's `File name` value.
-- The API test pins the new 120 s upload timeout and one-shot sign-out.
+- The API test pins the size-scaled upload timeout (2 min floor) and the shared
+  sign-out promise across concurrent 401s.
 
 Proof: `npx vitest run src/pages/admin/UploadPage.test.tsx src/pages/admin/PhotosPage.test.tsx src/pages/admin/LibraryPage.test.tsx src/pages/admin/api.test.ts`.
 
