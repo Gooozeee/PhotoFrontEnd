@@ -15,7 +15,7 @@ npm run verify
 | `format:check` | pass, exit 0 |
 | `typecheck` | pass, exit 0 |
 | `lint` | 0 errors, 3 warnings (the three baselined TD-40 warnings; ceiling unchanged) |
-| `test:cov` | 48 files, 321 tests passed; **87.07 % lines / 78.95 % branches** (thresholds 80/70) |
+| `test:cov` | 48 files, 321 tests passed; **87.07 % lines / 78.96 % branches** (thresholds 80/70) |
 | `build` | exit 0 |
 
 Baseline before the change: 45 files, 281 tests, 85.48 % lines / 78.1 % branches.
@@ -38,8 +38,9 @@ Network calls made by the feature (confirmed in the browser): `/api/albums/publi
 
 ## Security review fixes
 
-- A `/similar` neighbour with `albumId = null` is never surfaced. Album membership is the
-  publication gate, so an unalbumed photo cannot reach the section.
+- A `/similar` neighbour with `albumId = null`, or an album id missing from the published list, is
+  never surfaced. Album membership is the publication gate, so an unalbumed photo cannot reach the
+  section.
 - Missing album names on `/similar` neighbours are filled from the published album list, so a
   cross-album similarity card does not under-report its albums.
 - The advisory loader uses one bounded request per album/seed (no retry storm), gives only the shared
