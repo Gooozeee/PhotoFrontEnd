@@ -15,7 +15,7 @@ npm run verify
 | `format:check` | pass, exit 0 |
 | `typecheck` | pass, exit 0 |
 | `lint` | 0 errors, 3 warnings (the three baselined TD-40 warnings; ceiling unchanged) |
-| `test:cov` | 48 files, 315 tests passed; **86.83 % lines / 78.65 % branches** (thresholds 80/70) |
+| `test:cov` | 48 files, 315 tests passed; **86.85 % lines / 78.65 % branches** (thresholds 80/70) |
 | `build` | exit 0 |
 
 Baseline before the change: 45 files, 281 tests, 85.48 % lines / 78.1 % branches.
