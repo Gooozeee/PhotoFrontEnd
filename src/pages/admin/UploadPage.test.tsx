@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import UploadPage from './UploadPage';
+import { MAX_BATCH_UPLOADS } from './uploadConcurrency';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const loadAlbumsMock = vi.fn();
@@ -184,6 +185,27 @@ describe('UploadPage', () => {
     expect(secondFormData.get('albumId')).toBe('album-1');
 
     expect(await screen.findByText('/admin/photos?review=photo-3%2Cphoto-4')).toBeInTheDocument();
+  });
+
+  it('refuses a batch above the upload limit before queueing anything', async () => {
+    await renderUploadPage();
+    const input = screen.getByLabelText('Queue photos') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: {
+        files: Array.from(
+          { length: MAX_BATCH_UPLOADS + 1 },
+          (_, index) => new File(['x'], `${index}.jpg`, { type: 'image/jpeg' }),
+        ),
+      },
+    });
+
+    expect(
+      await screen.findByText(
+        `Too many photos at once. Upload at most ${MAX_BATCH_UPLOADS} per batch.`,
+      ),
+    ).toBeInTheDocument();
+    expect(uploadPhotoWithProgressMock).not.toHaveBeenCalled();
   });
 
   it('keeps up to three uploads in flight and refills the window as they finish', async () => {
