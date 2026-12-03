@@ -41,6 +41,14 @@ describe('getPreviewImageUrl', () => {
     expect(getPreviewImageUrl('/photos/abc123/full.webp')).toBe('/photos/abc123/full.webp');
   });
 
+  it('does not rewrite non-http(s) schemes', () => {
+    const javascript = 'javascript://cdn.example.com/photos/abc123/full.webp';
+    const data = 'data://cdn.example.com/photos/abc123/full.webp';
+
+    expect(getPreviewImageUrl(javascript)).toBe(javascript);
+    expect(getImageVariantUrl(data, 'preview')).toBe(data);
+  });
+
   it('returns null for nullish input', () => {
     expect(getPreviewImageUrl(null)).toBeNull();
     expect(getPreviewImageUrl(undefined)).toBeNull();
@@ -87,5 +95,16 @@ describe('getVariantSrcSet', () => {
   it('returns undefined for non-variant URLs', () => {
     expect(getVariantSrcSet('/images/alpha.webp')).toBeUndefined();
     expect(getVariantSrcSet(null)).toBeUndefined();
+  });
+
+  it('rejects whitespace and commas so a URL cannot inject a srcset candidate', () => {
+    expect(
+      getVariantSrcSet(
+        'https://cdn.example.com/a 300w, https://evil.example.com/photos/x/full.webp',
+      ),
+    ).toBeUndefined();
+    expect(getImageVariantUrl('https://cdn.example.com/a,b/full.webp', 'preview')).toBe(
+      'https://cdn.example.com/a,b/full.webp',
+    );
   });
 });

@@ -92,7 +92,7 @@ describe('ImageModal', () => {
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
   });
 
-  it('returns to the preview when switching to another photo', () => {
+  it('opens similar photos on the preview to cap egress', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
 
     render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
@@ -106,6 +106,25 @@ describe('ImageModal', () => {
       'https://cdn.example.com/photos/sim2/preview.webp',
     );
     expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
+  });
+
+  it('falls back to the preview once when the original fails', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={full} onClose={() => undefined} />);
+
+    const image = screen.getByAltText('Full size view');
+    expect(image).toHaveAttribute('src', full);
+
+    fireEvent.error(image);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+
+    // A second failure must not bounce back to the known-broken original.
+    fireEvent.error(screen.getByAltText('Full size view'));
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
   });
 
   it('calls close when escape is pressed', () => {

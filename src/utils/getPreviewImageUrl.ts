@@ -1,7 +1,9 @@
 const VARIANT_WIDTHS = { thumb: 300, preview: 800, full: 1920 } as const;
-// Absolute http(s)-style URLs only, with no query or hash in the variant path. The
-// prefix is preserved byte-for-byte, so the host can never change.
-const VARIANT_PATTERN = /^([a-z][a-z0-9+.-]*:\/\/[^?#]+)\/(thumb|preview|full)\.webp$/i;
+// Absolute http(s) URLs only, with no query, hash, whitespace or comma in the
+// variant path. The prefix is preserved byte-for-byte, so the host can never
+// change. Whitespace and commas are rejected because the result is concatenated
+// into a srcset candidate list, where a comma starts another candidate.
+const VARIANT_PATTERN = /^(https?:\/\/[^\s,?#]+)\/(thumb|preview|full)\.webp$/i;
 
 export type ImageVariant = keyof typeof VARIANT_WIDTHS;
 
@@ -31,7 +33,7 @@ export function getPreviewImageUrl(url: string | null | undefined): string | nul
 
 /**
  * Responsive candidate list for a stored photo. Keeping `full` out of grid
- * candidates is deliberate: it is only fetched when the lightbox asks for it.
+ * candidates is deliberate: a grid never fetches the 1920 px original.
  */
 export function getVariantSrcSet(
   url: string | null | undefined,

@@ -55,8 +55,8 @@ const ImageModal = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
-  // The viewer opens on the 800 px preview. The 1920 px original is fetched only
-  // when the visitor asks for it, which keeps ordinary browsing off originals.
+  // The viewer opens on the original for sharpness; Preview swaps in the 800 px
+  // variant for a lighter load, and a failed original falls back to it.
   const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
   const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
   const hasLargerOriginal = previewUrl !== originalUrl;
@@ -135,6 +135,9 @@ const ImageModal = ({
   if (prevOriginalUrl !== originalUrl) {
     setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
+    // Similar-photo browsing opens on the preview to cap egress; the visitor can
+    // press Original for the 1920 px file. The photo that opened the lightbox
+    // still starts on the original.
     setShowOriginal(false);
     setImageFailed(false);
   }
@@ -198,7 +201,7 @@ const ImageModal = ({
               <img
                 src={currentImageUrl}
                 alt={currentAlt}
-                className={`h-full w-full max-w-[900px] object-contain select-none transition-transform duration-300 ${
+                className={`max-h-full w-auto max-w-[min(900px,100%)] object-contain select-none transition-transform duration-300 ${
                   isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}

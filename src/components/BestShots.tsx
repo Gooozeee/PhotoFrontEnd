@@ -130,7 +130,12 @@ function BestShots({ limit = 6 }: { limit?: number }) {
               >
                 <img
                   src={thumbnail}
-                  srcSet={getVariantSrcSet(photo.url, ['preview'], photo.width, photo.height)}
+                  srcSet={getVariantSrcSet(
+                    photo.url,
+                    ['thumb', 'preview'],
+                    photo.width,
+                    photo.height,
+                  )}
                   sizes="(min-width: 768px) 33vw, 50vw"
                   alt={caption}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
