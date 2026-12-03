@@ -23,6 +23,25 @@ describe('UploadProgressBanner', () => {
       'aria-valuenow',
       '25',
     );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Upload progress: 1 of 4 photos done, 1 failed.',
+    );
+  });
+
+  it('shows a count instead of one file percentage while several upload', () => {
+    render(
+      <UploadProgressBanner
+        total={5}
+        completed={0}
+        currentFileName="3 photos uploading"
+        currentPercent={67}
+        aggregate
+      />,
+    );
+
+    expect(screen.getByText('3 photos uploading')).toBeInTheDocument();
+    expect(screen.queryByText('67% sent')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Processing on the server/)).not.toBeInTheDocument();
   });
 
   it('explains that a fully sent file is still processing on the server', () => {

@@ -4,6 +4,8 @@ export type UploadProgressBannerProps = {
   failed?: number;
   currentFileName?: string | null;
   currentPercent?: number;
+  /** When several files are uploading, the percentage is not a single file's. */
+  aggregate?: boolean;
   label?: string;
 };
 
@@ -22,6 +24,7 @@ export function UploadProgressBanner({
   failed = 0,
   currentFileName,
   currentPercent = 0,
+  aggregate = false,
   label = 'Upload in progress',
 }: UploadProgressBannerProps) {
   if (total <= 0) {
@@ -32,14 +35,15 @@ export function UploadProgressBanner({
   const remaining = Math.max(total - safeCompleted, 0);
   const percent = Math.round((safeCompleted / total) * 100);
   const safeCurrentPercent = Math.min(Math.max(currentPercent, 0), 100);
-  const waitingOnServer = Boolean(currentFileName) && safeCurrentPercent >= 100;
+  const waitingOnServer = !aggregate && Boolean(currentFileName) && safeCurrentPercent >= 100;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="sticky top-4 z-40 space-y-3 rounded-2xl border border-sky-500/40 bg-[#0b1a2a]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur"
-    >
+    <div className="sticky top-24 z-40 space-y-3 rounded-2xl border border-sky-500/40 bg-[#0b1a2a]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur">
+      <p className="sr-only" role="status" aria-live="polite">
+        {`Upload progress: ${safeCompleted} of ${total} photos done${
+          failed > 0 ? `, ${failed} failed` : ''
+        }.`}
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-sky-200/70">{label}</p>
@@ -57,6 +61,7 @@ export function UploadProgressBanner({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
+        aria-valuetext={`${safeCompleted} of ${total} photos`}
         className="h-2 overflow-hidden rounded-full bg-white/10"
       >
         <div
@@ -69,22 +74,33 @@ export function UploadProgressBanner({
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="truncate text-white/70">{currentFileName}</span>
-            <span className="shrink-0 tabular-nums text-white/60">{safeCurrentPercent}% sent</span>
+            {aggregate ? null : (
+              <span className="shrink-0 tabular-nums text-white/60">
+                {safeCurrentPercent}% sent
+              </span>
+            )}
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-sky-300 transition-all duration-150"
-              style={{ width: `${safeCurrentPercent}%` }}
-            />
-          </div>
-          {waitingOnServer ? (
-            <p className="text-[11px] text-sky-200/70">Upload sent. Processing on the server…</p>
-          ) : null}
+          {aggregate ? null : (
+            <>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-sky-300 transition-all duration-150"
+                  style={{ width: `${safeCurrentPercent}%` }}
+                />
+              </div>
+              {waitingOnServer ? (
+                <p className="text-[11px] text-sky-200/70">
+                  Upload sent. Processing on the server…
+                </p>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
       <p className="text-xs text-amber-200/80">
-        Keep this tab open. Refreshing or closing it cancels the files that are still queued.
+        Keep this tab open. Refreshing or closing it cancels the files that are still uploading or
+        waiting.
       </p>
     </div>
   );

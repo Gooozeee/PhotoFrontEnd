@@ -221,34 +221,24 @@ describe('UploadPage', () => {
     });
     expect(screen.getAllByText('Uploading').length).toBeGreaterThanOrEqual(3);
 
+    // Finish the third file first: the review link must still follow queue order.
     await act(async () => {
-      pending[0].resolve({
-        ...createPhotos()[0],
-        id: 'photo-3',
-        fileName: 'parallel-1.jpg',
-      });
-    });
-
-    // One slot freed, so exactly one more photo starts.
-    await waitFor(() => {
-      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(4);
-    });
-
-    await act(async () => {
-      pending[1].resolve({
-        ...createPhotos()[0],
-        id: 'photo-4',
-        fileName: 'parallel-2.jpg',
-      });
       pending[2].resolve({
         ...createPhotos()[0],
         id: 'photo-5',
         fileName: 'parallel-3.jpg',
       });
-      pending[3].resolve({
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(4);
+    });
+
+    await act(async () => {
+      pending[0].resolve({
         ...createPhotos()[0],
-        id: 'photo-6',
-        fileName: 'parallel-4.jpg',
+        id: 'photo-3',
+        fileName: 'parallel-1.jpg',
       });
     });
 
@@ -261,6 +251,16 @@ describe('UploadPage', () => {
         ...createPhotos()[0],
         id: 'photo-7',
         fileName: 'parallel-5.jpg',
+      });
+      pending[1].resolve({
+        ...createPhotos()[0],
+        id: 'photo-4',
+        fileName: 'parallel-2.jpg',
+      });
+      pending[3].resolve({
+        ...createPhotos()[0],
+        id: 'photo-6',
+        fileName: 'parallel-4.jpg',
       });
     });
 
@@ -315,7 +315,91 @@ describe('UploadPage', () => {
       });
     });
 
-    expect(await screen.findByText('/admin/photos?review=photo-4%2Cphoto-5')).toBeInTheDocument();
+    // A partial failure stays on the page so the failed file can be retried.
+    expect(
+      await screen.findByText(
+        'Upload complete. 2 photos uploaded, 1 failed. Retry the failed files below.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('/admin/photos?review=photo-4%2Cphoto-5')).not.toBeInTheDocument();
+
+    const retryButton = screen.getByRole('button', { name: 'Retry failed' });
+    expect(retryButton).toBeEnabled();
+
+    await act(async () => {
+      await user.click(retryButton);
+    });
+
+    await act(async () => {
+      pending[2]({
+        ...createPhotos()[0],
+        id: 'photo-6',
+        fileName: 'broken.jpg',
+      });
+    });
+
+    expect(
+      await screen.findByText('/admin/photos?review=photo-6%2Cphoto-4%2Cphoto-5'),
+    ).toBeInTheDocument();
+  });
+
+  it('does not let an uploading file be removed from the queue', async () => {
+    const user = userEvent.setup();
+    uploadPhotoWithProgressMock.mockImplementation(() => new Promise(() => undefined));
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'remove-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'remove-2.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+    });
+
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
+    expect(removeButtons).toHaveLength(2);
+    for (const button of removeButtons) {
+      expect(button).toBeDisabled();
+    }
+    expect(screen.getAllByText('remove-1.jpg').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('remove-2.jpg').length).toBeGreaterThan(0);
+  });
+
+  it('tracks progress independently for each in-flight upload', async () => {
+    const user = userEvent.setup();
+    const progressCallbacks: Array<(percent: number) => void> = [];
+
+    uploadPhotoWithProgressMock.mockImplementation(
+      (_formData: unknown, onProgress: (percent: number) => void) => {
+        progressCallbacks.push(onProgress);
+        return new Promise(() => undefined);
+      },
+    );
+
+    await renderUploadPage();
+
+    await act(async () => {
+      await user.upload(screen.getByLabelText('Queue photos'), [
+        new File(['image-1'], 'progress-1.jpg', { type: 'image/jpeg' }),
+        new File(['image-2'], 'progress-2.jpg', { type: 'image/jpeg' }),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+    });
+
+    await act(async () => {
+      progressCallbacks[0](30);
+      progressCallbacks[1](60);
+    });
+
+    expect(await screen.findByText('30% uploaded')).toBeInTheDocument();
+    expect(await screen.findByText('60% uploaded')).toBeInTheDocument();
   });
 
   it('shows upload progress bars while a file is uploading', async () => {

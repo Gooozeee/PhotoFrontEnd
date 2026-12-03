@@ -59,6 +59,26 @@ function redirectToHomeWithMessage(message: string) {
   window.location.href = '/';
 }
 
+let signOutInFlight = false;
+
+/**
+ * Concurrent uploads can receive 401/403 together. One sign-out is enough; the
+ * remaining requests fail with their own error without tearing the session down
+ * three times.
+ */
+async function signOutOnce() {
+  if (signOutInFlight) {
+    return;
+  }
+
+  signOutInFlight = true;
+  try {
+    await signOutAdmin().catch(() => undefined);
+  } finally {
+    signOutInFlight = false;
+  }
+}
+
 export async function adminFetch<T>(
   path: string,
   init?: RequestInit,
@@ -79,7 +99,7 @@ export async function adminFetch<T>(
   if (!response.ok) {
     if (response.status === 401) {
       const error = new Error('Admin session missing or expired. Sign in again.');
-      await signOutAdmin().catch(() => undefined);
+      await signOutOnce();
       if (redirectOnAuthFailure) {
         redirectToHomeWithMessage(getAdminRedirectMessage(error));
       }
@@ -88,7 +108,7 @@ export async function adminFetch<T>(
 
     if (response.status === 403) {
       const error = new Error('Admin access denied for this account.');
-      await signOutAdmin().catch(() => undefined);
+      await signOutOnce();
       if (redirectOnAuthFailure) {
         redirectToHomeWithMessage(getAdminRedirectMessage(error));
       }
@@ -170,6 +190,8 @@ export function uploadPhotoWithProgress(
     const token = getAccessToken();
 
     const xhr = new XMLHttpRequest();
+    // A request that never settles would hold one of the upload slots forever.
+    xhr.timeout = 120_000;
     xhr.open('POST', `${API_BASE}/api/photos/upload`);
     xhr.setRequestHeader('Accept', 'application/json');
     if (token) {
@@ -195,7 +217,7 @@ export function uploadPhotoWithProgress(
 
       if (xhr.status === 401) {
         const error = new Error('Admin session missing or expired. Sign in again.');
-        void signOutAdmin().catch(() => undefined);
+        void signOutOnce();
         if (redirectOnAuthFailure) {
           redirectToHomeWithMessage(getAdminRedirectMessage(error));
         }
@@ -205,7 +227,7 @@ export function uploadPhotoWithProgress(
 
       if (xhr.status === 403) {
         const error = new Error('Admin access denied for this account.');
-        void signOutAdmin().catch(() => undefined);
+        void signOutOnce();
         if (redirectOnAuthFailure) {
           redirectToHomeWithMessage(getAdminRedirectMessage(error));
         }
@@ -218,6 +240,7 @@ export function uploadPhotoWithProgress(
 
     xhr.addEventListener('error', () => reject(new Error('Upload failed')));
     xhr.addEventListener('abort', () => reject(new Error('Upload aborted')));
+    xhr.addEventListener('timeout', () => reject(new Error('Upload timed out')));
 
     xhr.send(formData);
   });

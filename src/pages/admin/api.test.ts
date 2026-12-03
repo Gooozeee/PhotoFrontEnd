@@ -168,6 +168,38 @@ describe('admin api', () => {
     expect(headers.get('Authorization')).toBe('Bearer token-123');
   });
 
+  it('times out an upload that never settles', async () => {
+    class FakeXhr {
+      static instance: FakeXhr;
+      timeout = 0;
+      upload = { addEventListener: vi.fn() };
+      listeners = new Map<string, () => void>();
+      open = vi.fn();
+      setRequestHeader = vi.fn();
+      send = vi.fn();
+
+      constructor() {
+        FakeXhr.instance = this;
+      }
+
+      addEventListener(event: string, callback: () => void) {
+        this.listeners.set(event, callback);
+      }
+    }
+
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const xhr = FakeXhr.instance;
+
+    expect(xhr.timeout).toBe(120_000);
+    xhr.listeners.get('timeout')?.();
+
+    await expect(upload).rejects.toThrow('Upload timed out');
+    vi.unstubAllGlobals();
+  });
+
   it('omits the authorization header when no access token is available', async () => {
     getAccessTokenMock.mockReturnValue(null);
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(

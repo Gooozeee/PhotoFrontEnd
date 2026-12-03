@@ -59,14 +59,15 @@ stops at the review navigation.
 
 | Queue policy | Batch | Median elapsed |
 |---|---|---|
-| One at a time (`main`) | 9 photos × 250 ms | 2,323 ms |
-| Window of 3 (this branch) | 9 photos × 250 ms | 790 ms |
+| One at a time (`main`) | 9 photos × 250 ms | 2,311 ms |
+| Window of 3 (this branch) | 9 photos × 250 ms | 792 ms |
 
-That is **2.94×** for the scheduler; the ideal with perfect overlap is 750 ms (three
-waves of three), so the branch is within 5 % of the model. The stub makes the test
-deterministic: the difference is scheduler throughput, not the network. A local dev run
-against the live Functions app is the owner's follow-up check; the acceptance is that the
-queue no longer serialises requests.
+That is **2.92×** for the scheduler; the ideal with perfect overlap is 750 ms (three
+waves of three), so the branch is within 6 % of the model. The stub makes the test
+deterministic: the difference is scheduler throughput, not the network. The harness lives
+in `/tmp/opencode/upload-bench` and is not a product dependency, so treat the number as
+indicative of the queue change; a local dev run against the live Functions app is the
+owner's follow-up check.
 
 ## Slices
 
@@ -86,24 +87,36 @@ out to three Supabase Storage writes. Three keeps the request pipeline full with
 turning a large batch into a thundering herd on Functions or Supabase, and without
 exhausting the browser's per-host connection pool.
 
-### Slice 2 — progress and copy
+### Slice 2 — progress, failure handling and copy
 
-The banner shows the average progress of the in-flight files and "N photos in flight"
-when more than one is active. The batch panel keeps per-file bars. Copy that promised
-sequential uploads now states the window ("up to 3 at a time"), and the queue files are
-still a single album batch.
+The banner keeps the batch bar monotonic and, when more than one file is uploading, shows
+"N photos uploading" without a single per-file percentage (an average would move
+backwards as files finish and new ones start). The per-file bars stay on the queue cards.
+The sticky banner is fixed at `top-24` and `html/body` use `overflow-x: clip`, so it
+actually sticks below the fixed nav. The live region announces only completed/failed
+milestones, not every progress tick.
+
+A run with any failure stays on the upload page instead of navigating away, so the failed
+files keep their Retry button. Copy that promised sequential uploads states "up to 3 at a
+time", the queue card gets `min-w-0` so a long filename cannot clip the batch panel at
+390 px, and the queue stat labels move from `text-white/40` to `text-white/60` (3.82:1 →
+≈7:1).
 
 ### Slice 3 — tests
 
 - Existing queue test renamed to match the behaviour.
-- New: a five-file batch starts exactly three uploads, then refills one slot per completion
-  and finishes in queue order (the review query is sorted by queue position, not by which
-  response arrived first).
-- New: one rejected upload does not stop the other in-flight files; the successful ids
-  still reach the review navigation.
-- Existing single-file progress, retry, malformed-response, removal and clear tests stay.
+- New: a five-file batch starts exactly three uploads, refills one slot per completion, and
+  resolves **out of order**; the review query is still sorted by queue position, so
+  removing `orderUploadedPhotoIds` fails the test.
+- New: one rejected upload does not stop the other in-flight files and stays on the page
+  with Retry enabled; the retried file joins the earlier successes in queue order.
+- New: an uploading card cannot be removed, and two in-flight files keep independent
+  progress percentages (a shared throttle would drop the second update).
+- `PhotosPage` and `LibraryPage` now select the **first id in the query string**, not the
+  first photo in server order, and their tests assert the editor's `File name` value.
+- The API test pins the new 120 s upload timeout and one-shot sign-out.
 
-Proof: `npx vitest run src/pages/admin/UploadPage.test.tsx`.
+Proof: `npx vitest run src/pages/admin/UploadPage.test.tsx src/pages/admin/PhotosPage.test.tsx src/pages/admin/LibraryPage.test.tsx src/pages/admin/api.test.ts`.
 
 ### Slice 4 — evidence and handoff
 

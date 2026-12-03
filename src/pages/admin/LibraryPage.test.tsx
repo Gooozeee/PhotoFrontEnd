@@ -203,7 +203,7 @@ describe('LibraryPage', () => {
     await screen.findByRole('button', { name: /loose\.jpg/ });
 
     expect(await screen.findByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'loose.jpg' })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('loose.jpg');
   });
 
   it('opens the photo editor on double click', async () => {
