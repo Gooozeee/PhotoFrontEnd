@@ -15,7 +15,7 @@ npm run verify
 | `format:check` | pass, exit 0 |
 | `typecheck` | pass, exit 0 |
 | `lint` | 0 errors, 3 warnings (the three baselined TD-40 warnings; ceiling unchanged) |
-| `test:cov` | 48 files, 321 tests passed; **87.07 % lines / 78.96 % branches** (thresholds 80/70) |
+| `test:cov` | 48 files, 321 tests passed; **87.04 % lines / 78.97 % branches** (thresholds 80/70) |
 | `build` | exit 0 |
 
 Baseline before the change: 45 files, 281 tests, 85.48 % lines / 78.1 % branches.
@@ -54,9 +54,13 @@ Network calls made by the feature (confirmed in the browser): `/api/albums/publi
 
 - Card markup no longer nests flow content in a `<button>`; the title is the card trigger and the
   footer "View →" is a label, removing a duplicate tab stop.
-- Opening a collection focuses the panel; closing it returns focus to the card, hiding moves focus to
-  "Restore hidden", and restoring returns to the section heading. Verified in Chromium at 390 px:
-  `region → Close → card`, `Hide → Restore hidden`, `Restore → heading`.
+- Opening a collection focuses the panel; closing it returns focus to the card and scrolls it into
+  view, hiding moves focus to "Restore hidden", and restoring returns to the section heading.
+  Verified in Chromium at 390 px: `region → Close → card in view`, `Hide → Restore hidden`,
+  `Restore → heading`.
+- The card footer is click-through except for Hide, so clicking the "View →" label opens the
+  collection like the cover does; the label is a non-interactive hint, not a dead zone.
+- Kind badges are 10 px; the remaining 10 px micro-type is the page's established scale.
 - Controls are 44 px on mobile and 36 px from `sm` up; muted text is `black/60` (5.3:1 on the cream)
   instead of the sub-AA tones.
 - `aria-controls` is only emitted when the panel exists; the hidden count is announced with

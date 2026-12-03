@@ -92,8 +92,12 @@ export default function SmartCollections() {
     if (!targetId) return;
     pendingFocusRef.current = null;
     const target = document.getElementById(targetId) ?? document.getElementById(HEADING_ID);
+    target?.scrollIntoView?.({
+      block: 'center',
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
     target?.focus?.({ preventScroll: true });
-  }, [collections.length, hiddenCount, selectedId]);
+  }, [collections.length, hiddenCount, reduceMotion, selectedId]);
 
   const filtered = useMemo(
     () =>
@@ -189,7 +193,11 @@ export default function SmartCollections() {
       ) : null}
 
       {collections.length > 0 || hiddenCount > 0 ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={`mt-6 flex flex-wrap items-center gap-3 ${
+            collections.length > 0 ? 'justify-between' : ''
+          }`}
+        >
           {collections.length > 0 ? (
             <div
               role="group"
@@ -212,9 +220,7 @@ export default function SmartCollections() {
                 </button>
               ))}
             </div>
-          ) : (
-            <span />
-          )}
+          ) : null}
           {hiddenCount > 0 ? (
             <button
               id={FOCUS_RESTORE_ID}
@@ -278,7 +284,7 @@ export default function SmartCollections() {
                     loading="lazy"
                     decoding="async"
                   />
-                  <span className="absolute left-3 top-3 bg-[#0B0B0C]/75 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-[#E9E2D6]">
+                  <span className="absolute left-3 top-3 bg-[#0B0B0C]/75 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-[#E9E2D6]">
                     {KIND_LABELS[collection.kind]}
                   </span>
                 </div>
@@ -308,11 +314,11 @@ export default function SmartCollections() {
                     ) : null}
                   </p>
                 </div>
-                <div className="relative z-10 flex items-center justify-between border-t border-black/10 px-4 py-1 text-[10px] uppercase tracking-[0.18em] text-black/60">
+                <div className="pointer-events-none relative z-10 flex items-center justify-between border-t border-black/10 px-4 py-1 text-[10px] uppercase tracking-[0.18em] text-black/60">
                   <button
                     type="button"
                     onClick={() => hideCollection(collection)}
-                    className="inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
+                    className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center transition-colors hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-2 sm:min-h-9"
                   >
                     Hide
                   </button>
