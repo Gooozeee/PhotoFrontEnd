@@ -42,4 +42,78 @@ describe('SingleAlbumImage', () => {
     expect(screen.getByRole('button', { name: 'View image 1' })).toBeInTheDocument();
     expect(screen.queryByText('IMG_7886.jpg')).not.toBeInTheDocument();
   });
+
+  it('reserves the print tile from the photo dimensions', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/preview.webp"
+        imageDescription="Test image"
+        imageWidth={900}
+        imageHeight={600}
+        variant="print"
+      />,
+    );
+
+    const frame = screen.getByTestId('album-tile-frame');
+    expect(frame).toHaveClass('album-tile-frame');
+    expect(frame.style.aspectRatio).toBe('900 / 600');
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    expect(image).toHaveClass('absolute', 'h-full', 'w-full');
+    expect(image).toHaveClass('opacity-0');
+    expect(image).toHaveClass('motion-reduce:transition-none');
+  });
+
+  it('fades the print image in once it has loaded', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/preview.webp"
+        imageDescription="Test image"
+        imageWidth={900}
+        imageHeight={600}
+        variant="print"
+      />,
+    );
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    fireEvent.load(image);
+
+    expect(image).toHaveClass('opacity-100');
+    expect(image).not.toHaveClass('opacity-0');
+  });
+
+  it('reveals the print tile when the image fails', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/missing.webp"
+        imageDescription="Test image"
+        imageWidth={900}
+        imageHeight={600}
+        variant="print"
+      />,
+    );
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    fireEvent.error(image);
+
+    expect(image).toHaveClass('opacity-100');
+  });
+
+  it('keeps the natural flow when the photo has no dimensions', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/preview.webp"
+        imageDescription="Test image"
+        variant="print"
+      />,
+    );
+
+    const frame = screen.getByTestId('album-tile-frame');
+    expect(frame.style.aspectRatio).toBe('');
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    expect(image).toHaveClass('h-auto', 'w-full');
+    expect(image).not.toHaveClass('absolute');
+    expect(image).toHaveClass('motion-reduce:transition-none');
+  });
 });

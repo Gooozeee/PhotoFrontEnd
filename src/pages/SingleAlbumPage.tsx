@@ -1,10 +1,15 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import SingleAlbumImage from '../components/SingleAlbumImage';
 import ImageModal from '../components/ImageModal';
 import Footer from '../components/Footer';
 import { useImageGallery } from '../hooks/useImageGallery';
-import { getAlbumGridLayout } from '../utils/getAlbumGridLayout';
+import { useAlbumViewportTier } from '../hooks/useAlbumViewportTier';
+import {
+  distributeAlbumImages,
+  resolveAlbumColumnCount,
+  resolveAlbumMaxWidthClass,
+} from '../utils/albumColumns';
 import {
   getPreviewImageUrl,
   getThumbImageUrl,
@@ -32,6 +37,17 @@ const SingleAlbumPage = () => {
   });
 
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+  const [pendingNextIndex, setPendingNextIndex] = useState<number | null>(null);
+  const [galleryName, setGalleryName] = useState(albumName);
+
+  // A different album is a different gallery: close the viewer and drop any
+  // pending page turn rather than reusing an index that no longer means the same
+  // photo.
+  if (galleryName !== albumName) {
+    setGalleryName(albumName);
+    setSelectedImageIndex(null);
+    setPendingNextIndex(null);
+  }
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const albumSelectionError = missingAlbumName ? 'Album link is missing or invalid.' : error;
@@ -40,19 +56,37 @@ const SingleAlbumPage = () => {
     ? 'Loading album photos...'
     : isAlbumSelectionError
       ? 'Invalid album link'
-      : error
+      : error && images.length === 0
         ? 'Gallery unavailable right now'
         : `${totalCount || images.length} photos`;
 
   const album = albums.find((item) => item.name.toLowerCase() === albumName.toLowerCase()) ?? null;
   const cover = album?.coverUrl ?? images[0]?.url ?? null;
   const coverPreview = getPreviewImageUrl(cover) ?? cover;
-  const { gridClassName, maxWidthClassName } = getAlbumGridLayout(images.length);
+  const photoCount = totalCount || album?.photosCount || images.length;
+  const layoutPhotoCount = photoCount || 12;
+  const maxWidthClassName = resolveAlbumMaxWidthClass(layoutPhotoCount);
+  const viewportTier = useAlbumViewportTier();
+  const columnCount = resolveAlbumColumnCount(layoutPhotoCount, viewportTier);
+  const columns = useMemo(() => distributeAlbumImages(images, columnCount), [columnCount, images]);
   const selectedImage = selectedImageIndex === null ? null : (images[selectedImageIndex] ?? null);
 
+  // The lightbox counter promises the album total, so moving past the last
+  // loaded photo asks for the next page instead of wrapping to the start. This
+  // is adjusted during render (like the admin review link) so no effect has to
+  // write state after the append lands.
+  if (pendingNextIndex !== null && selectedImageIndex !== null) {
+    if (pendingNextIndex < images.length - 1) {
+      setSelectedImageIndex(pendingNextIndex + 1);
+      setPendingNextIndex(null);
+    } else if (!hasMore) {
+      setSelectedImageIndex(0);
+      setPendingNextIndex(null);
+    }
+  }
   useEffect(() => {
     const target = loadMoreRef.current;
-    if (!target || !hasMore || loadingMore) {
+    if (!target || !hasMore || loadingMore || error) {
       return;
     }
 
@@ -62,97 +96,147 @@ const SingleAlbumPage = () => {
           void loadMore();
         }
       },
-      { rootMargin: '300px 0px' },
+      { rootMargin: '900px 0px' },
     );
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, loadMore, loadingMore]);
+  }, [error, hasMore, loadMore, loadingMore]);
 
   const imageCount = images.length;
-  // Large albums get four columns on desktop, where a 300 px tile is close to the
-  // 300 px thumbnail's native size. Smaller albums use wider tiles and should stay
-  // on the 800 px preview so nothing is visibly upscaled.
+  // Albums above ten photos get up to four columns, where a 300 px tile is close
+  // to the 300 px thumbnail's native size. Smaller albums use wider tiles and
+  // stay on the 800 px preview so nothing is visibly upscaled.
   const imageSizes =
-    imageCount > 10
+    photoCount > 10
       ? '(min-width: 1024px) and (max-width: 1471px) 300px, (min-width: 1472px) 24vw, (min-width: 640px) 45vw, 90vw'
       : '(min-width: 640px) 50vw, 100vw';
 
   const handleImageClick = useCallback(
     (index: number) => {
+      setPendingNextIndex(null);
       setSelectedImageIndex(index);
     },
-    [setSelectedImageIndex],
+    [setPendingNextIndex, setSelectedImageIndex],
   );
 
   const handleCloseModal = useCallback(() => {
+    setPendingNextIndex(null);
     setSelectedImageIndex(null);
-  }, [setSelectedImageIndex]);
+  }, [setPendingNextIndex, setSelectedImageIndex]);
 
   const handleNext = useCallback(() => {
-    setSelectedImageIndex((prev) => {
-      if (prev === null) return null;
-      return prev < imageCount - 1 ? prev + 1 : 0;
-    });
-  }, [imageCount, setSelectedImageIndex]);
+    if (selectedImageIndex === null) {
+      return;
+    }
+
+    if (selectedImageIndex < imageCount - 1) {
+      setSelectedImageIndex(selectedImageIndex + 1);
+      return;
+    }
+
+    if (hasMore) {
+      setPendingNextIndex(selectedImageIndex);
+      void loadMore();
+      return;
+    }
+
+    setSelectedImageIndex(0);
+  }, [
+    hasMore,
+    imageCount,
+    loadMore,
+    selectedImageIndex,
+    setPendingNextIndex,
+    setSelectedImageIndex,
+  ]);
 
   const handlePrev = useCallback(() => {
+    setPendingNextIndex(null);
     setSelectedImageIndex((prev) => {
       if (prev === null) return null;
       return prev > 0 ? prev - 1 : imageCount - 1;
     });
-  }, [imageCount, setSelectedImageIndex]);
+  }, [imageCount, setPendingNextIndex, setSelectedImageIndex]);
 
-  const renderLoadingGrid = () => (
-    <div className={`${gridClassName} ${maxWidthClassName} mx-auto w-full`} aria-hidden="true">
-      {Array.from({ length: 12 }, (_, index) => (
-        <div
-          key={index}
-          className="mb-6 break-inside-avoid bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.1)]"
-        >
-          <div className="aspect-[4/3] animate-pulse bg-black/5" />
-        </div>
-      ))}
-    </div>
-  );
+  const renderLoadingGrid = () => {
+    const skeletonColumns = Array.from({ length: columnCount }, (_, columnIndex) =>
+      Array.from({ length: 12 }, (_, index) => index).filter(
+        (index) => index % columnCount === columnIndex,
+      ),
+    );
+
+    return (
+      <div
+        className={`flex items-start gap-6 ${maxWidthClassName} mx-auto w-full`}
+        aria-hidden="true"
+      >
+        {skeletonColumns.map((column, columnIndex) => (
+          <div
+            key={columnIndex}
+            className="flex min-w-0 flex-1 flex-col"
+            data-testid="album-column"
+          >
+            {column.map((index) => (
+              <div key={index} className="mb-6 bg-white p-2 shadow-[0_14px_40px_rgba(18,14,8,0.1)]">
+                <div className="aspect-[3/4] animate-pulse bg-[#E9E2D6]/60" />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   const renderGallery = () => (
-    <div className={`${gridClassName} ${maxWidthClassName} mx-auto w-full`}>
-      {images.map((img, index) => (
-        <motion.div
-          key={img.id}
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-8% 0px' }}
-          transition={{
-            duration: shouldReduceMotion ? 0 : 0.5,
-            delay: Math.min(index * 0.03, 0.2),
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="mb-6 break-inside-avoid"
-        >
-          <SingleAlbumImage
-            imageSource={
-              getPreviewImageUrl(img.url) ??
-              img.thumbnailUrl ??
-              getThumbImageUrl(img.url) ??
-              img.url
-            }
-            imageSrcSet={getVariantSrcSet(img.url, ['preview'], img.width, img.height)}
-            imageSizes={imageSizes}
-            originalImageUrl={img.url}
-            imageDescription={img.caption ?? 'Untitled'}
-            imageTags={img.tags}
-            imageIndex={index}
-            totalImages={images.length}
-            onImageClick={handleImageClick}
-            blurPlaceholder={img.blurPlaceholder}
-            variant="print"
-          />
-        </motion.div>
-      ))}
+    <>
+      <div className={`flex items-start gap-6 ${maxWidthClassName} mx-auto w-full`}>
+        {columns.map((column, columnIndex) => (
+          <div
+            key={columnIndex}
+            className="flex min-w-0 flex-1 flex-col"
+            data-testid="album-column"
+          >
+            {column.map(({ image: img, index }) => (
+              <motion.div
+                key={img.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '600px 0px' }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.5,
+                  delay: Math.min(index * 0.03, 0.2),
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="mb-6"
+              >
+                <SingleAlbumImage
+                  imageSource={
+                    getPreviewImageUrl(img.url) ??
+                    img.thumbnailUrl ??
+                    getThumbImageUrl(img.url) ??
+                    img.url
+                  }
+                  imageSrcSet={getVariantSrcSet(img.url, ['preview'], img.width, img.height)}
+                  imageSizes={imageSizes}
+                  originalImageUrl={img.url}
+                  imageDescription={img.caption ?? 'Untitled'}
+                  imageTags={img.tags}
+                  imageWidth={img.width}
+                  imageHeight={img.height}
+                  imageIndex={index}
+                  totalImages={photoCount}
+                  onImageClick={handleImageClick}
+                  blurPlaceholder={img.blurPlaceholder}
+                  variant="print"
+                />
+              </motion.div>
+            ))}
+          </div>
+        ))}
+      </div>
       {hasMore ? <div ref={loadMoreRef} className="h-12 w-full" /> : null}
-    </div>
+    </>
   );
 
   return (
@@ -209,8 +293,8 @@ const SingleAlbumPage = () => {
             <h2 className="font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
               Photographs
             </h2>
-            <p className="text-xs tabular-nums text-black/45">
-              {loading ? 'Loading' : `${images.length} photographs`}
+            <p className="text-xs tabular-nums text-black/60">
+              {loading ? 'Loading' : `${photoCount} photographs`}
             </p>
           </div>
 
@@ -222,11 +306,11 @@ const SingleAlbumPage = () => {
           ) : loading && images.length === 0 ? (
             <div className="space-y-6">
               <div role="status" className="max-w-3xl py-10">
-                <p className="text-xs uppercase tracking-[0.3em] text-black/40">Loading</p>
+                <p className="text-xs uppercase tracking-[0.3em] text-black/60">Loading</p>
                 <p className="mt-4 font-display text-[clamp(1.5rem,3vw,2.2rem)]">
                   Loading photographs...
                 </p>
-                <p className="mt-3 text-sm text-black/55">
+                <p className="mt-3 text-sm text-black/60">
                   The API may need a few seconds to start.
                 </p>
               </div>
@@ -239,22 +323,42 @@ const SingleAlbumPage = () => {
               <button
                 type="button"
                 onClick={() => void retry()}
-                className="mt-6 cursor-pointer border-b border-black/30 pb-1 font-display text-xl text-black/70 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-4 focus-visible:ring-offset-[#E9E2D6]"
+                className="mt-6 inline-flex min-h-11 cursor-pointer items-center border-b border-black/30 pb-1 font-display text-xl text-black/70 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-4 focus-visible:ring-offset-[#E9E2D6]"
               >
                 Try again
               </button>
             </div>
+          ) : images.length === 0 ? (
+            <p className="border-t border-black/15 py-10 font-display text-2xl">
+              No photographs in this album yet.
+            </p>
           ) : (
             <>
               {renderGallery()}
-              {loadingMore ? renderLoadingGrid() : null}
-              {hasMore ? (
-                <p className="mt-6 text-sm text-black/50">
+              {hasMore && !error ? (
+                <p className="mt-6 text-sm text-black/60">
                   Showing {images.length} of {totalCount} photos. More load as you scroll.
                 </p>
               ) : null}
-              {loadingMore ? (
-                <p className="mt-4 text-sm text-black/50">Loading more photos...</p>
+              {loadingMore && !error ? (
+                <p role="status" className="mt-4 text-sm text-black/60">
+                  Loading more photos...
+                </p>
+              ) : null}
+              {error ? (
+                <div
+                  role="status"
+                  className="mt-6 flex flex-wrap items-center gap-4 border-t border-black/10 pt-4 text-sm text-black/60"
+                >
+                  <span>Could not load the rest of the photos.</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadMore()}
+                    className="inline-flex min-h-11 cursor-pointer items-center border-b border-black/30 pb-0.5 font-medium text-black/70 transition-colors hover:border-black hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-4 focus-visible:ring-offset-[#E9E2D6]"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : null}
             </>
           )}
@@ -267,7 +371,7 @@ const SingleAlbumPage = () => {
         <ImageModal
           imageUrl={selectedImage.url}
           imageIndex={(selectedImageIndex ?? 0) + 1}
-          totalImages={images.length}
+          totalImages={photoCount}
           caption={selectedImage.caption}
           tags={selectedImage.tags}
           photoId={selectedImage.id}

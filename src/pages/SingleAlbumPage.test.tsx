@@ -1,6 +1,33 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import SingleAlbumPage from './SingleAlbumPage';
+
+const originalMatchMedia = window.matchMedia;
+
+function setViewport(matches: (query: string) => boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: matches(query),
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+function makePhoto(index: number): MockGalleryImage {
+  return {
+    id: String(index + 1),
+    url: `/images/photo-${index + 1}.webp`,
+    thumbnailUrl: null,
+    caption: `Photo ${index + 1}`,
+    blurPlaceholder: `blur-${index + 1}`,
+    unitWidth: 1,
+    unitHeight: 1,
+  };
+}
 
 type MockGalleryImage = {
   id: string;
@@ -62,6 +89,9 @@ vi.mock('../components/SingleAlbumImage', () => ({
     imageSizes,
     originalImageUrl,
     imageDescription,
+    imageWidth,
+    imageHeight,
+    totalImages,
     onImageClick,
     imageIndex,
   }: {
@@ -70,6 +100,9 @@ vi.mock('../components/SingleAlbumImage', () => ({
     imageSizes?: string;
     originalImageUrl?: string;
     imageDescription?: string | null;
+    imageWidth?: number;
+    imageHeight?: number;
+    totalImages?: number;
     onImageClick?: (index: number) => void;
     imageIndex?: number;
   }) => (
@@ -81,6 +114,9 @@ vi.mock('../components/SingleAlbumImage', () => ({
         data-srcset={imageSrcSet}
         data-sizes={imageSizes}
         data-original={originalImageUrl}
+        data-width={imageWidth}
+        data-height={imageHeight}
+        data-total={totalImages}
       />
     </button>
   ),
@@ -89,17 +125,20 @@ vi.mock('../components/SingleAlbumImage', () => ({
 vi.mock('../components/ImageModal', () => ({
   default: ({
     imageUrl,
+    totalImages,
     onClose,
     onNext,
     onPrev,
   }: {
     imageUrl: string;
+    totalImages?: number;
     onClose: () => void;
     onNext?: () => void;
     onPrev?: () => void;
   }) => (
     <div>
       <span>{imageUrl}</span>
+      <span data-testid="viewer-total">{totalImages}</span>
       <button onClick={onClose}>close</button>
       <button onClick={onNext}>next</button>
       <button onClick={onPrev}>prev</button>
@@ -138,6 +177,10 @@ describe('SingleAlbumPage', () => {
         unitHeight: 1,
       },
     ];
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
   });
 
   it('renders the album title and photos count', () => {
@@ -300,6 +343,28 @@ describe('SingleAlbumPage', () => {
     );
   });
 
+  it('forwards the photo dimensions so the tile can reserve its box', () => {
+    useImageGalleryMock.images = [
+      {
+        id: '1',
+        url: '/photos/portrait/full.webp',
+        thumbnailUrl: '/photos/portrait/thumb.webp',
+        caption: 'Portrait',
+        blurPlaceholder: '/photos/portrait/thumb.webp',
+        unitWidth: 1,
+        unitHeight: 1,
+        width: 900,
+        height: 1200,
+      },
+    ];
+    useImageGalleryMock.totalCount = 1;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-width', '900');
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-height', '1200');
+  });
+
   it('shows a clear invalid album message for broken album links', () => {
     window.history.pushState({}, '', '/singleAlbum?album=Missing');
     useImageGalleryMock.images = [];
@@ -311,5 +376,198 @@ describe('SingleAlbumPage', () => {
     expect(screen.getByText('Album not found')).toBeInTheDocument();
     expect(screen.getByText('Album "Missing" was not found.')).toBeInTheDocument();
     expect(screen.getByText('Invalid album link')).toBeInTheDocument();
+  });
+
+  it('keeps a two-photo album in two columns on desktop', () => {
+    setViewport(() => true);
+    useImageGalleryMock.images = [makePhoto(0), makePhoto(1)];
+    useImageGalleryMock.totalCount = 2;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getAllByTestId('album-column')).toHaveLength(2);
+  });
+
+  it('deals a large album into four columns on desktop', () => {
+    setViewport(() => true);
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 24;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getAllByTestId('album-column')).toHaveLength(4);
+  });
+
+  it('keeps the same tile nodes when the next page is appended', () => {
+    setViewport(() => true);
+    const firstPage = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.images = firstPage;
+    useImageGalleryMock.totalCount = 30;
+
+    const { rerender } = render(<SingleAlbumPage />);
+    const firstPageTiles = screen.getAllByRole('button', { name: /photo \d+/i });
+
+    useImageGalleryMock.images = [
+      ...firstPage,
+      ...Array.from({ length: 6 }, (_, index) => makePhoto(24 + index)),
+    ];
+    rerender(<SingleAlbumPage />);
+
+    firstPageTiles.forEach((tile) => expect(tile.isConnected).toBe(true));
+    expect(screen.getAllByTestId('album-column')).toHaveLength(4);
+  });
+
+  it('does not insert the skeleton grid while the next page loads', () => {
+    useImageGalleryMock.loadingMore = true;
+    useImageGalleryMock.hasMore = true;
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 30;
+
+    const { container } = render(<SingleAlbumPage />);
+
+    expect(container.querySelector('.animate-pulse')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading more photos...');
+  });
+
+  it('shows survivors and a retry when a later page fails', () => {
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 30;
+    useImageGalleryMock.hasMore = true;
+    useImageGalleryMock.error = 'Failed to load gallery';
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByText('Could not load the rest of the photos.')).toBeInTheDocument();
+    expect(screen.queryByText(/More load as you scroll/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(useImageGalleryMock.loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels the album with the total count, not the loaded page', () => {
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 38;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByText('38 photographs')).toBeInTheDocument();
+    expect(screen.getByTestId('source-0')).toBeInTheDocument();
+  });
+
+  it('renders the skeleton on the same columns as a large album', () => {
+    setViewport(() => true);
+    useImageGalleryMock.loading = true;
+    useImageGalleryMock.images = [];
+    useImageGalleryMock.totalCount = 38;
+
+    const { container } = render(<SingleAlbumPage />);
+
+    expect(screen.getAllByTestId('album-column')).toHaveLength(4);
+    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(12);
+  });
+
+  it('shows an empty state for an album with no photos', () => {
+    useImageGalleryMock.images = [];
+    useImageGalleryMock.totalCount = 0;
+
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByText('No photographs in this album yet.')).toBeInTheDocument();
+  });
+
+  it('opens the lightbox with the album total, not the loaded page', () => {
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 38;
+
+    render(<SingleAlbumPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Photo 1' }));
+
+    expect(screen.getByTestId('viewer-total')).toHaveTextContent('38');
+    expect(screen.getByTestId('source-0')).toHaveAttribute('data-total', '38');
+  });
+
+  it('asks for the next page instead of wrapping at the last loaded photo', () => {
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 38;
+    useImageGalleryMock.hasMore = true;
+
+    const { rerender } = render(<SingleAlbumPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Photo 24' }));
+    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+
+    expect(useImageGalleryMock.loadMore).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('/images/photo-24.webp')).toBeInTheDocument();
+
+    useImageGalleryMock.images = Array.from({ length: 30 }, (_, index) => makePhoto(index));
+    rerender(<SingleAlbumPage />);
+
+    expect(screen.getByText('/images/photo-25.webp')).toBeInTheDocument();
+  });
+
+  it('does not reopen after closing while a page turn is pending', () => {
+    useImageGalleryMock.images = Array.from({ length: 24 }, (_, index) => makePhoto(index));
+    useImageGalleryMock.totalCount = 38;
+    useImageGalleryMock.hasMore = true;
+
+    const { rerender } = render(<SingleAlbumPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Photo 24' }));
+    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+
+    useImageGalleryMock.images = Array.from({ length: 30 }, (_, index) => makePhoto(index));
+    rerender(<SingleAlbumPage />);
+
+    expect(screen.queryByTestId('viewer-total')).not.toBeInTheDocument();
+  });
+
+  it('wraps to the first photo when the album is fully loaded', () => {
+    useImageGalleryMock.images = [makePhoto(0), makePhoto(1)];
+    useImageGalleryMock.totalCount = 2;
+    useImageGalleryMock.hasMore = false;
+
+    render(<SingleAlbumPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Photo 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'next' }));
+
+    expect(screen.getByText('/images/photo-1.webp')).toBeInTheDocument();
+  });
+
+  it('closes the viewer when the album changes', () => {
+    useImageGalleryMock.images = [makePhoto(0), makePhoto(1)];
+    useImageGalleryMock.totalCount = 2;
+
+    const { rerender } = render(<SingleAlbumPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Photo 1' }));
+    expect(screen.getByTestId('viewer-total')).toBeInTheDocument();
+
+    window.history.pushState({}, '', '/singleAlbum?album=Other');
+    rerender(<SingleAlbumPage />);
+
+    expect(screen.queryByTestId('viewer-total')).not.toBeInTheDocument();
+  });
+
+  it('prefetches the next page 900 px before the bottom', () => {
+    const observedOptions: IntersectionObserverInit[] = [];
+    const OriginalObserver = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(_callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        if (options) observedOptions.push(options);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    } as unknown as typeof IntersectionObserver;
+
+    try {
+      useImageGalleryMock.hasMore = true;
+      render(<SingleAlbumPage />);
+    } finally {
+      window.IntersectionObserver = OriginalObserver;
+    }
+
+    expect(observedOptions.some((options) => options.rootMargin === '900px 0px')).toBe(true);
   });
 });
