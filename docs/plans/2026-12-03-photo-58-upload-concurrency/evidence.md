@@ -145,3 +145,68 @@ file → queue a 61-character filename at 390 and 320 px. Screenshots saved and 
 `photo58-sticky-1440.png`. After the rebase the same output was recaptured: sticky top
 96 px, `scrollWidth === innerWidth` at 390, no contrast finding below 4.5:1.
 
+
+## Follow-up slice — Library window, batch guard and 429
+
+**Branch:** `feat/photo-58-library-upload-window` · **Base:** `origin/main 0471013` (PR #91).
+PR #90 already carries the `/admin/upload` window; this slice closes the two upload surfaces
+on one definition.
+
+### Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run format:check` | 0 | all files formatted |
+| `npm run typecheck` | 0 | no output |
+| `npm run lint` | 0 | 0 errors / 2 warnings (the TD-40 baseline, ceiling 3) |
+| `npm run test:cov` | 0 | 50 files, 386 tests; **88.55 lines / 80.56 branches** |
+| `npm run build` | 0 | built in 2.05 s; one existing chunk-size warning |
+
+Baseline on the card was 88.40 / 80.34 at 372 tests; this branch raises both.
+
+### Scheduler throughput, before and after
+
+Method: real timers, the committed `runWithConcurrency` helper over nine items, each worker
+waits 250 ms. Limit 1 reproduces the old Library `for` loop; limit 3 is this branch. Three
+runs per policy, same process.
+
+| Policy | Runs | Median |
+|---|---|---|
+| One at a time (limit 1, old Library loop) | 2,254 / 2,253 / 2,252 ms | **2,253 ms** |
+| Window of 3 (this branch) | 751 / 751 / 750 ms | **751 ms** |
+
+**3.00×** for the same nine-file batch, within 0.1 % of the 750 ms floor. This is the same
+scheduler measurement method as the `/admin/upload` table above; it isolates the window, not
+the network. `/admin/upload` and the Library now call the same helper, so the two surfaces
+cannot drift.
+
+### Tests added
+
+- `uploadConcurrency.test.ts` — count cap, byte cap, accepted batch, window/refill/peak,
+  zero window and empty batch (6 tests).
+- `LibraryPage.test.tsx` — two files start together and the banner is aggregate; a single
+  file keeps its own name/percent; five files start three, refill to four and five; a batch
+  over the count cap is refused before any request; the existing partial-failure path.
+- `UploadPage.test.tsx` — a batch over the count cap is refused before queueing.
+- `api.test.ts` — a 45 s `Retry-After` surfaces as `UploadError` with the wait; a 2 s wait is
+  retried once; a missing header retries after the 2 s default; an HTTP-date further than the
+  30 s window is surfaced.
+
+Negative proof: with `MAX_CONCURRENT_UPLOADS` temporarily set to `1`, the Library window test
+fails (`expected "spy" to be called 3 times, but got 1 times`, exit 1). Restored to 3, the
+same test passes.
+
+### Behaviour added
+
+- **Batch guard:** a drop or queue over 200 files or 2 GiB is refused up front with a clear
+  message, so an accidental folder drop cannot exhaust the tab.
+- **429:** `Retry-After` is parsed as seconds or an HTTP date. A window up to 30 s is waited
+  out and retried once inside the same upload slot (the slot stays occupied, so the retry
+  does not add pressure). A longer window is surfaced as "Too many uploads at once. Try again
+  in Ns." instead of the generic failure.
+- **Library progress:** completed/total plus one monotonic overall percentage built from
+  settled files and each in-flight file's capped progress. A single-file batch still shows
+  its filename and per-file percentage.
+
+No backend, schema or deployment change: variants already upload in parallel, metadata is
+already enqueued behind the hourly throttled drainer, and CI remains GitHub-hosted.
