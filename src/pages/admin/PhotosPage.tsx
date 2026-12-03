@@ -2,6 +2,7 @@ import { FormEvent, KeyboardEvent, MouseEvent, useEffect, useMemo, useRef, useSt
 import { useLocation } from 'react-router-dom';
 import { AdminShell } from './AdminShell';
 import { adminFetch, loadAlbums, loadPhotos } from './api';
+import { applyAlbumPhotoMove } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const bulkMoveUnsetValue = '__unset__';
@@ -434,41 +435,6 @@ export default function PhotosPage() {
     } finally {
       setSaving(false);
     }
-  }
-
-  function applyAlbumPhotoMove(
-    albumsState: AdminAlbum[],
-    previousAlbumId: string | null,
-    nextAlbumId: string | null,
-    movedPhotoId: string,
-  ) {
-    if (previousAlbumId === nextAlbumId) {
-      return albumsState.map((album) =>
-        album.id === nextAlbumId && album.coverPhotoId === null
-          ? { ...album, coverPhotoId: movedPhotoId, photosCount: album.photosCount }
-          : album,
-      );
-    }
-
-    return albumsState.map((album) => {
-      if (album.id === previousAlbumId) {
-        return {
-          ...album,
-          photosCount: Math.max(0, album.photosCount - 1),
-          coverPhotoId: album.coverPhotoId === movedPhotoId ? null : album.coverPhotoId,
-        };
-      }
-
-      if (album.id === nextAlbumId) {
-        return {
-          ...album,
-          photosCount: album.photosCount + 1,
-          coverPhotoId: album.coverPhotoId ?? movedPhotoId,
-        };
-      }
-
-      return album;
-    });
   }
 
   return (

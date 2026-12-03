@@ -76,7 +76,7 @@ export default function FolderTree({
               )}
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
               {photoCount > 0 ? (
-                <span className="text-[10px] text-white/40 tabular-nums">{photoCount}</span>
+                <span className="text-[11px] text-white/70 tabular-nums">{photoCount}</span>
               ) : null}
             </button>
           </div>

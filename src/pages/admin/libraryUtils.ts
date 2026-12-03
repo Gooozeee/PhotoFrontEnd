@@ -1,5 +1,5 @@
 import type { AlbumTreeNode } from '../../utils/buildAlbumTree';
-import type { AdminPhoto, UpdatePhotoPayload } from './types';
+import type { AdminAlbum, AdminPhoto, UpdatePhotoPayload } from './types';
 
 export type DragPayload =
   { kind: 'photos'; ids: string[] } | { kind: 'folder'; albumId: string; path: string[] };
@@ -35,6 +35,41 @@ export function buildPhotoPayload(
     cameraModel: photo.cameraModel,
     tags: photo.tags,
   };
+}
+
+export function applyAlbumPhotoMove(
+  albumsState: AdminAlbum[],
+  previousAlbumId: string | null,
+  nextAlbumId: string | null,
+  movedPhotoId: string,
+): AdminAlbum[] {
+  if (previousAlbumId === nextAlbumId) {
+    return albumsState.map((album) =>
+      album.id === nextAlbumId && album.coverPhotoId === null
+        ? { ...album, coverPhotoId: movedPhotoId }
+        : album,
+    );
+  }
+
+  return albumsState.map((album) => {
+    if (album.id === previousAlbumId) {
+      return {
+        ...album,
+        photosCount: Math.max(0, album.photosCount - 1),
+        coverPhotoId: album.coverPhotoId === movedPhotoId ? null : album.coverPhotoId,
+      };
+    }
+
+    if (album.id === nextAlbumId) {
+      return {
+        ...album,
+        photosCount: album.photosCount + 1,
+        coverPhotoId: album.coverPhotoId ?? movedPhotoId,
+      };
+    }
+
+    return album;
+  });
 }
 
 export function computeReparentNames(
