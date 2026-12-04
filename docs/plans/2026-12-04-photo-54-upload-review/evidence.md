@@ -12,11 +12,11 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (TD-40 ceiling 3; both pre-existing) |
-| `npm run test:cov` | 0 | 51 files, 423 tests; **89.06 lines / 81.18 branches** (gate 80/70) |
+| `npm run test:cov` | 0 | 51 files, 424 tests; **89.09 lines / 81.21 branches** (gate 80/70) |
 | `npm run build` | 0 | built in ~2 s; one existing chunk-size warning |
 
 Baseline on the same checkout before the branch: 50 files, 390 tests, 88.59 / 80.66.
-The branch adds 33 tests (+1 file) and loses no coverage. These numbers are from a clean
+The branch adds 34 tests (+1 file) and loses no coverage. These numbers are from a clean
 detached worktree at the branch head (`/tmp/opencode/photo54-clean`, node_modules shared
 read-only), so the temporary harness files are not in the measurement.
 
@@ -24,7 +24,7 @@ Focused proof:
 
 ```bash
 npx vitest run src/pages/admin/PhotosPage.test.tsx src/components/admin/ReviewProgressBar.test.tsx
-# 30 tests, exit 0
+# 31 tests, exit 0
 ```
 
 ## Negative proof
@@ -83,3 +83,19 @@ touch targets, `text-white/50` metadata labels, and body scroll lock while the d
 open. Re-checked in the browser at 390 and 1440: no dialog control is obscured by the
 sticky row under real focus, the out-of-batch photo shows "Edit photo" with no batch card,
 and the page behind the modal no longer scrolls.
+
+Round 2 found the feedback was still off-screen once the form was scrolled (it sat at the
+top of the scroll container) and that the body-only scroll lock did nothing because
+`index.css` clips `html` overflow. Both are fixed in `c2a5dfa`: while the review editor is
+open the status block lives in the sticky footer, the dialog resets to the top on every
+photo change, `documentElement` is locked alongside `body`, and the panel has
+`overscroll-contain`. Browser check at 390 and 1440: after scrolling to the bottom,
+Save shows "Photo saved" at y=371/503 and it is the hit-tested element; Save and next lands
+at `scrollTop` 0 with the header at the top; a wheel past the dialog leaves `window.scrollY`
+at 0 and it is still 0 after Close. The all-unknown-ids batch now shows "This upload batch
+is no longer available" with *Back to all photos*.
+
+Known follow-ups, not blocking: the sticky footer overlaps the first form row at rest on a
+tall viewport (focus is never obscured), confirm-on-finish/clear and a dirty-form guard,
+"Apply to all 1" wording, and 44 px for the form controls and quick-move buttons (24 px AA
+passes). The 10 px album/tile badges are pre-existing detector findings.
