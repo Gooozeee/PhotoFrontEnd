@@ -391,7 +391,134 @@ describe('PhotosPage', () => {
   it('opens the first reviewed photo from the query string', async () => {
     renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
 
-    expect(await screen.findByText('Edit photo')).toBeInTheDocument();
+    expect(await screen.findByText('Review photo')).toBeInTheDocument();
+    expect(await screen.findByText('Photo 1 of 2 · 0 reviewed')).toBeInTheDocument();
     expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+  });
+
+  it('walks the uploaded batch with next and previous', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    expect(await screen.findByRole('button', { name: 'Previous photo in review' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next photo in review' }));
+
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('landscape.jpg');
+    expect(screen.getByText('Photo 2 of 2 · 0 reviewed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next photo in review' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous photo in review' }));
+
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+    expect(screen.getByText('Photo 1 of 2 · 0 reviewed')).toBeInTheDocument();
+  });
+
+  it('saves the metadata and advances to the next photo in the batch', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    adminFetchMock.mockResolvedValue({
+      ...createPhotos()[1],
+      description: 'Long exposure',
+      tags: ['water'],
+      albumId: 'album-2',
+      albumName: 'Cities',
+    });
+
+    fireEvent.change(await screen.findByLabelText('Description'), {
+      target: { value: 'Long exposure' },
+    });
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'water, long-exposure' } });
+    fireEvent.change(screen.getByLabelText('Album'), { target: { value: 'album-2' } });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save and next' }));
+    });
+
+    await waitFor(() => {
+      expect(adminFetchMock).toHaveBeenCalledTimes(1);
+    });
+    const [path, init] = adminFetchMock.mock.calls[0];
+    expect(path).toBe('/api/photos/photo-2');
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      description: 'Long exposure',
+      tags: ['water', 'long-exposure'],
+      albumId: 'album-2',
+    });
+
+    expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('landscape.jpg');
+    expect(screen.getByText('Photo 2 of 2 · 1 reviewed')).toBeInTheDocument();
+    expect(screen.getByText('Saved. Reviewing photo 2 of 2')).toBeInTheDocument();
+  });
+
+  it('assigns one album to every photo in the uploaded batch', async () => {
+    adminFetchMock.mockImplementation((path: string) => {
+      const photo = createPhotos().find((item) => path.endsWith(item.id));
+      return Promise.resolve({ ...photo, albumId: 'album-2', albumName: 'Cities' });
+    });
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Album for the uploaded batch' }),
+      {
+        target: { value: 'album-2' },
+      },
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Apply to all 2' }));
+    });
+
+    await waitFor(() => {
+      expect(adminFetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(adminFetchMock).toHaveBeenCalledWith('/api/photos/photo-2', expect.any(Object));
+    expect(adminFetchMock).toHaveBeenCalledWith('/api/photos/photo-1', expect.any(Object));
+    expect(await screen.findByText('Album set to Cities for 2 photos')).toBeInTheDocument();
+    expect(screen.getByText('Photo 1 of 2 · 2 reviewed')).toBeInTheDocument();
+  });
+
+  it('keeps the batch available after the editor is closed', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+
+    expect(await screen.findByText('Post-upload review')).toBeInTheDocument();
+    expect(screen.getByText('0 of 2 photos reviewed')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue review' }));
+
+    expect(await screen.findByText('Review photo')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+  });
+
+  it('saves and finishes on the last photo of the batch', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    adminFetchMock.mockResolvedValue({ ...createPhotos()[0], description: 'Done' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Next photo in review' }));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save and finish' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByText('Review photo')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Saved. Review complete.')).toBeInTheDocument();
+    expect(screen.queryByText('Post-upload review')).not.toBeInTheDocument();
+  });
+
+  it('finishes review and clears the review query', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Finish review' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Review photo')).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText('Review complete')).toBeInTheDocument();
+    expect(screen.queryByText('Post-upload review')).not.toBeInTheDocument();
   });
 });

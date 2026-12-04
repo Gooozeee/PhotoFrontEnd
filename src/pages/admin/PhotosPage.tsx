@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import ReviewProgressBar from '../../components/admin/ReviewProgressBar';
 import { AdminShell } from './AdminShell';
 import { adminFetch, loadAlbums, loadPhotos } from './api';
 import { applyAlbumPhotoMove } from './libraryUtils';
@@ -29,6 +30,7 @@ function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.alb
 
 export default function PhotosPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [albums, setAlbums] = useState<AdminAlbum[]>([]);
   const [photos, setPhotos] = useState<AdminPhoto[]>([]);
   const [activeAlbumId, setActiveAlbumId] = useState<string>(allPhotosAlbumId);
@@ -39,6 +41,8 @@ export default function PhotosPage() {
   const [showCreateAlbumForm, setShowCreateAlbumForm] = useState(false);
   const [newAlbumName, setNewAlbumName] = useState('');
   const [newAlbumDescription, setNewAlbumDescription] = useState('');
+  const [reviewedPhotoIds, setReviewedPhotoIds] = useState<string[]>([]);
+  const [batchAlbumId, setBatchAlbumId] = useState<string>(bulkMoveUnsetValue);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,6 +51,7 @@ export default function PhotosPage() {
   const selectedPhotoIdsRef = useRef<string[]>([]);
   const selectedPhotoIdRef = useRef('');
   const lastSelectedPhotoIdRef = useRef<string | null>(null);
+  const saveIntentRef = useRef<'stay' | 'advance'>('stay');
   const reviewTargetIds = useMemo(() => {
     const reviewParam = new URLSearchParams(location.search).get('review');
     return reviewParam
@@ -108,6 +113,22 @@ export default function PhotosPage() {
     () => visiblePhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
     [selectedPhotoIds, visiblePhotos],
   );
+  const reviewBatch = useMemo(() => {
+    if (reviewTargetIds.length === 0) {
+      return [];
+    }
+
+    const photosById = new Map(photos.map((photo) => [photo.id, photo]));
+    return reviewTargetIds
+      .map((id) => photosById.get(id))
+      .filter((photo): photo is AdminPhoto => Boolean(photo));
+  }, [photos, reviewTargetIds]);
+  const inReview = reviewBatch.length > 0;
+  const reviewPosition = inReview
+    ? reviewBatch.findIndex((photo) => photo.id === selectedPhotoId)
+    : -1;
+  const reviewedCount = reviewBatch.filter((photo) => reviewedPhotoIds.includes(photo.id)).length;
+  const hasNextReviewPhoto = reviewPosition >= 0 && reviewPosition < reviewBatch.length - 1;
 
   function commitSelection(
     nextSelectedIds: string[],
@@ -132,17 +153,14 @@ export default function PhotosPage() {
     lastSelectedPhotoIdRef.current = lastSelectedPhotoId;
   }, [lastSelectedPhotoId, selectedPhotoId, selectedPhotoIds]);
 
-  const reviewKey = reviewTargetIds.join(',');
+  const reviewKey = reviewBatch.map((photo) => photo.id).join(',');
   const [appliedReviewKey, setAppliedReviewKey] = useState('');
-  if (reviewKey && appliedReviewKey !== reviewKey && photos.length > 0) {
-    const photosById = new Map(photos.map((photo) => [photo.id, photo]));
-    const firstReviewPhoto =
-      reviewTargetIds
-        .map((id) => photosById.get(id))
-        .find((photo): photo is AdminPhoto => Boolean(photo)) ?? null;
-    if (firstReviewPhoto) {
-      setAppliedReviewKey(reviewKey);
-      setSelectedPhotoId(firstReviewPhoto.id);
+  if (reviewKey !== appliedReviewKey) {
+    setAppliedReviewKey(reviewKey);
+    setReviewedPhotoIds([]);
+    setBatchAlbumId(bulkMoveUnsetValue);
+    if (reviewBatch.length > 0) {
+      setSelectedPhotoId(reviewBatch[0].id);
     }
   }
 
@@ -223,10 +241,101 @@ export default function PhotosPage() {
     clearSelection();
   }
 
+  function markReviewed(photoIds: string[]) {
+    setReviewedPhotoIds((current) => Array.from(new Set([...current, ...photoIds])));
+  }
+
+  function finishReview() {
+    saveIntentRef.current = 'stay';
+    setSelectedPhotoId('');
+    setShowCreateAlbumForm(false);
+    setBatchAlbumId(bulkMoveUnsetValue);
+    setMessage('Review complete');
+    navigate('/admin/photos', { replace: true });
+  }
+
+  function goToReviewOffset(offset: number) {
+    if (!inReview) {
+      return;
+    }
+
+    const base = reviewPosition >= 0 ? reviewPosition : offset > 0 ? -1 : 0;
+    const nextIndex = Math.min(Math.max(base + offset, 0), reviewBatch.length - 1);
+    setSelectedPhotoId(reviewBatch[nextIndex].id);
+  }
+
+  function continueReview() {
+    const nextUnreviewed = reviewBatch.find((photo) => !reviewedPhotoIds.includes(photo.id));
+    const target = nextUnreviewed ?? reviewBatch[0];
+    if (target) {
+      setSelectedPhotoId(target.id);
+    }
+  }
+
+  async function movePhotosToAlbum(targets: AdminPhoto[], albumId: string | null) {
+    const previousAlbums = new Map(targets.map((photo) => [photo.id, photo.albumId]));
+    const updatedPhotos: AdminPhoto[] = [];
+    for (const photo of targets) {
+      const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(buildPhotoPayload(photo, albumId)),
+      });
+      updatedPhotos.push(updated);
+    }
+
+    setPhotos((current) =>
+      current.map((photo) => updatedPhotos.find((item) => item.id === photo.id) ?? photo),
+    );
+    setAlbums((current) => {
+      const movedPhotosById = new Map(updatedPhotos.map((photo) => [photo.id, photo]));
+      return targets.reduce((nextAlbums, originalPhoto) => {
+        const updated = movedPhotosById.get(originalPhoto.id);
+        return updated
+          ? applyAlbumPhotoMove(
+              nextAlbums,
+              previousAlbums.get(originalPhoto.id) ?? null,
+              updated.albumId,
+              updated.id,
+            )
+          : nextAlbums;
+      }, current);
+    });
+
+    return updatedPhotos;
+  }
+
+  async function applyBatchAlbum(albumId: string | null) {
+    if (reviewBatch.length === 0) {
+      return;
+    }
+
+    const targets = [...reviewBatch];
+    setSaving(true);
+    setError(null);
+    try {
+      const updatedPhotos = await movePhotosToAlbum(targets, albumId);
+      markReviewed(updatedPhotos.map((photo) => photo.id));
+      setBatchAlbumId(bulkMoveUnsetValue);
+      const albumName = albums.find((album) => album.id === albumId)?.name;
+      const count = updatedPhotos.length;
+      setMessage(
+        albumId
+          ? `Album set to ${albumName ?? 'the selected album'} for ${count} photo${count === 1 ? '' : 's'}`
+          : `Album cleared for ${count} photo${count === 1 ? '' : 's'}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Album update failed');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function savePhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPhoto) return;
 
+    const intent = saveIntentRef.current;
+    saveIntentRef.current = 'stay';
     const form = new FormData(event.currentTarget);
     const payload = {
       fileName: form.get('fileName')?.toString() ?? selectedPhoto.fileName,
@@ -254,7 +363,25 @@ export default function PhotosPage() {
       });
       setPhotos((current) => current.map((photo) => (photo.id === updated.id ? updated : photo)));
       setSelectedPhotoId(updated.id);
-      setMessage('Photo saved');
+
+      if (!inReview) {
+        setMessage('Photo saved');
+        return;
+      }
+
+      markReviewed([updated.id]);
+      const currentIndex = reviewBatch.findIndex((photo) => photo.id === updated.id);
+      const nextPhoto = currentIndex >= 0 ? reviewBatch[currentIndex + 1] : undefined;
+
+      if (intent === 'advance' && nextPhoto) {
+        setSelectedPhotoId(nextPhoto.id);
+        setMessage(`Saved. Reviewing photo ${currentIndex + 2} of ${reviewBatch.length}`);
+      } else if (intent === 'advance') {
+        finishReview();
+        setMessage('Saved. Review complete.');
+      } else {
+        setMessage('Photo saved');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
     } finally {
@@ -263,19 +390,14 @@ export default function PhotosPage() {
   }
 
   async function movePhoto(photo: AdminPhoto, albumId: string | null) {
-    const previousAlbumId = photo.albumId;
     setSaving(true);
     setError(null);
     try {
-      const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(buildPhotoPayload(photo, albumId)),
-      });
-      setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
-      setAlbums((current) =>
-        applyAlbumPhotoMove(current, previousAlbumId, updated.albumId, updated.id),
-      );
+      const [updated] = await movePhotosToAlbum([photo], albumId);
       setSelectedPhotoId(updated.id);
+      if (inReview) {
+        markReviewed([updated.id]);
+      }
       setMessage('Photo moved');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
@@ -287,36 +409,10 @@ export default function PhotosPage() {
   async function bulkMove(albumId: string | null) {
     if (selectedPhotos.length === 0) return;
     const photosToMove = [...selectedPhotos];
-    const previousAlbums = new Map(photosToMove.map((photo) => [photo.id, photo.albumId]));
     setSaving(true);
     setError(null);
     try {
-      const updatedPhotos: AdminPhoto[] = [];
-      for (const photo of photosToMove) {
-        const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(buildPhotoPayload(photo, albumId)),
-        });
-        updatedPhotos.push(updated);
-      }
-
-      setPhotos((current) =>
-        current.map((photo) => updatedPhotos.find((item) => item.id === photo.id) ?? photo),
-      );
-      setAlbums((current) => {
-        const movedPhotosById = new Map(updatedPhotos.map((photo) => [photo.id, photo]));
-        return photosToMove.reduce((nextAlbums, originalPhoto) => {
-          const updated = movedPhotosById.get(originalPhoto.id);
-          return updated
-            ? applyAlbumPhotoMove(
-                nextAlbums,
-                previousAlbums.get(originalPhoto.id) ?? null,
-                updated.albumId,
-                updated.id,
-              )
-            : nextAlbums;
-        }, current);
-      });
+      await movePhotosToAlbum(photosToMove, albumId);
       setMessage(`Moved ${photosToMove.length} photos`);
       clearSelection();
       setBulkMoveAlbumId(bulkMoveUnsetValue);
@@ -452,13 +548,27 @@ export default function PhotosPage() {
         published: albums.filter((a) => a.isPublished).length,
       }}
     >
-      {(message || error) && (
-        <div
-          className={`rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`}
-        >
-          {error ?? message}
-        </div>
-      )}
+      <div
+        role={error ? 'alert' : 'status'}
+        aria-live={error ? 'assertive' : 'polite'}
+        className={
+          message || error
+            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
+            : 'sr-only'
+        }
+      >
+        {error ?? message}
+      </div>
+
+      {inReview && !selectedPhoto ? (
+        <ReviewProgressBar
+          reviewedCount={reviewedCount}
+          total={reviewBatch.length}
+          saving={saving}
+          onContinue={continueReview}
+          onFinish={finishReview}
+        />
+      ) : null}
 
       <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[140px] xl:self-start">
@@ -687,9 +797,26 @@ export default function PhotosPage() {
         {selectedPhoto ? (
           <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 py-6 md:px-8 md:py-10">
             <div className="mx-auto flex h-full max-w-7xl items-stretch justify-end">
-              <aside className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-xl">Edit photo</h2>
+              <aside
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="photo-editor-title"
+                className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 id="photo-editor-title" className="text-xl">
+                      {inReview ? 'Review photo' : 'Edit photo'}
+                    </h2>
+                    {inReview ? (
+                      <p className="text-sm text-white/60">
+                        {reviewPosition >= 0
+                          ? `Photo ${reviewPosition + 1} of ${reviewBatch.length}`
+                          : `${reviewedCount} of ${reviewBatch.length}`}{' '}
+                        · {reviewedCount} reviewed
+                      </p>
+                    ) : null}
+                  </div>
                   <button
                     type="button"
                     className="text-sm text-white/50"
@@ -701,6 +828,71 @@ export default function PhotosPage() {
                     Close
                   </button>
                 </div>
+
+                {inReview ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      aria-label="Previous photo in review"
+                      onClick={() => goToReviewOffset(-1)}
+                      disabled={saving || reviewPosition < 1}
+                      className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next photo in review"
+                      onClick={() => goToReviewOffset(1)}
+                      disabled={saving || reviewPosition >= reviewBatch.length - 1}
+                      className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                    <button
+                      type="button"
+                      onClick={finishReview}
+                      disabled={saving}
+                      className="ml-auto rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm transition hover:bg-white/5 disabled:opacity-50"
+                    >
+                      Finish review
+                    </button>
+                  </div>
+                ) : null}
+
+                {inReview ? (
+                  <div className="rounded-2xl border border-white/10 bg-black/20 p-3 space-y-2">
+                    <p className="text-sm font-medium">Album for the uploaded batch</p>
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        aria-label="Album for the uploaded batch"
+                        value={batchAlbumId}
+                        onChange={(event) => setBatchAlbumId(event.target.value)}
+                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm"
+                      >
+                        <option value={bulkMoveUnsetValue}>Choose an album...</option>
+                        <option value={bulkMoveClearValue}>No album</option>
+                        {albums.map((album) => (
+                          <option key={album.id} value={album.id}>
+                            {album.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void applyBatchAlbum(
+                            batchAlbumId === bulkMoveClearValue ? null : batchAlbumId,
+                          )
+                        }
+                        disabled={saving || batchAlbumId === bulkMoveUnsetValue}
+                        className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                      >
+                        Apply to all {reviewBatch.length}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <img
                   src={selectedPhoto.url}
                   alt={selectedPhoto.fileName}
@@ -807,12 +999,37 @@ export default function PhotosPage() {
                       className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2"
                     />
                   </label>
-                  <button
-                    disabled={saving}
-                    className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"
-                  >
-                    Save photo
-                  </button>
+                  {inReview ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        onClick={() => {
+                          saveIntentRef.current = 'stay';
+                        }}
+                        disabled={saving}
+                        className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-medium transition hover:bg-white/10 disabled:opacity-50"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="submit"
+                        onClick={() => {
+                          saveIntentRef.current = 'advance';
+                        }}
+                        disabled={saving}
+                        className="flex-1 rounded-xl bg-white px-4 py-2.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-50"
+                      >
+                        {hasNextReviewPhoto ? 'Save and next' : 'Save and finish'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      disabled={saving}
+                      className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"
+                    >
+                      Save photo
+                    </button>
+                  )}
                 </form>
 
                 <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm space-y-1">
