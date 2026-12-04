@@ -32,6 +32,28 @@ describe('AdminShell', () => {
     expect(screen.getByText('content')).toBeInTheDocument();
   });
 
+  it('renders a banner above the stats when one is given', () => {
+    render(
+      <MemoryRouter>
+        <AdminShell
+          title="Photos"
+          active="photos"
+          stats={{ albums: 2, photos: 10, published: 1 }}
+          banner={<div>Post-upload review</div>}
+        >
+          <div>content</div>
+        </AdminShell>
+      </MemoryRouter>,
+    );
+
+    const banner = screen.getByText('Post-upload review');
+    const stats = screen.getByText('Albums').closest('section');
+    expect(banner).toBeInTheDocument();
+    expect(stats).not.toBeNull();
+    // DOCUMENT_POSITION_FOLLOWING: the banner is before the stats in reading order.
+    expect(banner.compareDocumentPosition(stats as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('signs out from the admin shell', async () => {
     const user = userEvent.setup();
     const originalLocation = window.location;
