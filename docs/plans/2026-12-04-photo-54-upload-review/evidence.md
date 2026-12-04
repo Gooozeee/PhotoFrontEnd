@@ -12,11 +12,11 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (TD-40 ceiling 3; both pre-existing) |
-| `npm run test:cov` | 0 | 51 files, 420 tests; **88.99 lines / 80.99 branches** (gate 80/70) |
+| `npm run test:cov` | 0 | 51 files, 423 tests; **89.06 lines / 81.18 branches** (gate 80/70) |
 | `npm run build` | 0 | built in ~2 s; one existing chunk-size warning |
 
 Baseline on the same checkout before the branch: 50 files, 390 tests, 88.59 / 80.66.
-The branch adds 30 tests (+1 file) and loses no coverage. These numbers are from a clean
+The branch adds 33 tests (+1 file) and loses no coverage. These numbers are from a clean
 detached worktree at the branch head (`/tmp/opencode/photo54-clean`, node_modules shared
 read-only), so the temporary harness files are not in the measurement.
 
@@ -24,7 +24,7 @@ Focused proof:
 
 ```bash
 npx vitest run src/pages/admin/PhotosPage.test.tsx src/components/admin/ReviewProgressBar.test.tsx
-# 27 tests, exit 0
+# 30 tests, exit 0
 ```
 
 ## Negative proof
@@ -73,4 +73,13 @@ Exploration path: open the batch → apply one album to the batch → save and n
 close the editor → read the progress bar. Every step was clicked in the browser, not
 only rendered.
 
-UI review findings and their resolution are in the PR conversation (`ui-review`).
+UI review round 1 returned BLOCKED with three P1s, all fixed in `050ffba`:
+feedback moved inside the dialog (it rendered behind the overlay), scroll padding on the
+dialog so a focused field is never under the sticky save row, and review chrome gated on
+batch membership with a "Back to the batch" state for an outside photo. The cheap P2s
+from the same report are in the same commit: Finish becomes primary at 100 %, the applied
+album stays selected, clear is labelled, batch progress and a loading banner exist, 44 px
+touch targets, `text-white/50` metadata labels, and body scroll lock while the dialog is
+open. Re-checked in the browser at 390 and 1440: no dialog control is obscured by the
+sticky row under real focus, the out-of-batch photo shows "Edit photo" with no batch card,
+and the page behind the modal no longer scrolls.
