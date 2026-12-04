@@ -24,7 +24,9 @@ export default function ReviewProgressBar({
           {reviewedCount} of {total} photo{total === 1 ? '' : 's'} reviewed
         </p>
         <p className="text-sm text-white/60">
-          Add a description, tags and an album for the batch you just uploaded.
+          {reviewedCount === total
+            ? 'Every photo in this batch has a review. Finish to close the batch.'
+            : 'Add a description, tags and an album for the batch you just uploaded.'}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -6,10 +6,11 @@ type Props = {
   subtitle?: string;
   active: 'upload' | 'albums' | 'photos' | 'metadata' | 'library';
   stats: { albums: number; photos: number; published: number };
+  banner?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export function AdminShell({ title, subtitle, active, stats, children }: Props) {
+export function AdminShell({ title, subtitle, active, stats, banner, children }: Props) {
   async function handleSignOut() {
     await signOutAdmin();
     window.location.href = '/admin';
@@ -52,6 +53,8 @@ export function AdminShell({ title, subtitle, active, stats, children }: Props) 
             AI Metadata
           </Link>
         </nav>
+
+        {banner}
 
         <section className="grid gap-4 md:grid-cols-3">
           {[

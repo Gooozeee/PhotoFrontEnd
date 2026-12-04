@@ -547,6 +547,17 @@ export default function PhotosPage() {
         photos: photos.length,
         published: albums.filter((a) => a.isPublished).length,
       }}
+      banner={
+        inReview && !selectedPhoto ? (
+          <ReviewProgressBar
+            reviewedCount={reviewedCount}
+            total={reviewBatch.length}
+            saving={saving}
+            onContinue={continueReview}
+            onFinish={finishReview}
+          />
+        ) : null
+      }
     >
       <div
         role={error ? 'alert' : 'status'}
@@ -559,16 +570,6 @@ export default function PhotosPage() {
       >
         {error ?? message}
       </div>
-
-      {inReview && !selectedPhoto ? (
-        <ReviewProgressBar
-          reviewedCount={reviewedCount}
-          total={reviewBatch.length}
-          saving={saving}
-          onContinue={continueReview}
-          onFinish={finishReview}
-        />
-      ) : null}
 
       <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[140px] xl:self-start">
@@ -1000,27 +1001,29 @@ export default function PhotosPage() {
                     />
                   </label>
                   {inReview ? (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="submit"
-                        onClick={() => {
-                          saveIntentRef.current = 'stay';
-                        }}
-                        disabled={saving}
-                        className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-medium transition hover:bg-white/10 disabled:opacity-50"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="submit"
-                        onClick={() => {
-                          saveIntentRef.current = 'advance';
-                        }}
-                        disabled={saving}
-                        className="flex-1 rounded-xl bg-white px-4 py-2.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-50"
-                      >
-                        {hasNextReviewPhoto ? 'Save and next' : 'Save and finish'}
-                      </button>
+                    <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 border-t border-white/10 bg-[#09090B]/95 px-5 py-4 backdrop-blur">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="submit"
+                          onClick={() => {
+                            saveIntentRef.current = 'stay';
+                          }}
+                          disabled={saving}
+                          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-medium transition hover:bg-white/10 disabled:opacity-50"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="submit"
+                          onClick={() => {
+                            saveIntentRef.current = 'advance';
+                          }}
+                          disabled={saving}
+                          className="flex-1 rounded-xl bg-white px-4 py-2.5 font-medium text-black transition hover:bg-white/90 disabled:opacity-50"
+                        >
+                          {hasNextReviewPhoto ? 'Save and next' : 'Save and finish'}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <button

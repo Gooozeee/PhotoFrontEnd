@@ -40,6 +40,22 @@ describe('ReviewProgressBar', () => {
     expect(screen.getByText('0 of 1 photo reviewed')).toBeInTheDocument();
   });
 
+  it('tells the user to finish once every photo is reviewed', () => {
+    render(
+      <ReviewProgressBar
+        reviewedCount={2}
+        total={2}
+        saving={false}
+        onContinue={vi.fn()}
+        onFinish={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText('Every photo in this batch has a review. Finish to close the batch.'),
+    ).toBeInTheDocument();
+  });
+
   it('disables its actions while a batch is saving', () => {
     render(
       <ReviewProgressBar

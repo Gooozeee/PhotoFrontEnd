@@ -1,0 +1,67 @@
+# PHOTO-54 — evidence
+
+**Date:** 2026-12-04
+**Ticket:** `Gooozeee/PersonalKnowledgeBase#54`
+**Branch:** `feat/photo-54-upload-review` (base `origin/main` `02c2949`)
+**Gate:** `npm run verify`
+
+## Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run format:check` | 0 | all files formatted |
+| `npm run typecheck` | 0 | no output |
+| `npm run lint` | 0 | 0 errors / 2 warnings (TD-40 ceiling 3; both pre-existing) |
+| `npm run test:cov` | 0 | 51 files, 413 tests; **88.96 lines / 80.87 branches** (gate 80/70) |
+| `npm run build` | 0 | built in ~2 s; one existing chunk-size warning |
+
+Baseline on the same checkout before the branch: 50 files, 390 tests, 88.59 / 80.66.
+The branch adds 23 tests (+1 file) and loses no coverage.
+
+Focused proof:
+
+```bash
+npx vitest run src/pages/admin/PhotosPage.test.tsx src/components/admin/ReviewProgressBar.test.tsx
+# 21 tests, exit 0
+```
+
+## Negative proof
+
+Review order is the upload order, not server order. Replacing the `reviewBatch`
+mapping (query-id order) with a `photos.filter(...)` pass makes five tests fail with
+`waterfall.jpg` missing where the batch expects it, `Tests 5 failed | 12 passed`. The
+mapping was restored and rerun: 17 passed.
+
+## What changed
+
+- `PhotosPage` derives a `reviewBatch` from `?review=`, tracks position from
+  `selectedPhotoId`, and adds review-only controls: previous/next, finish, a batch album
+  select, save/save-and-next (last photo: save-and-finish), and reviewed progress.
+- `movePhotosToAlbum` is now the single album-placement loop for bulk move, single move
+  and batch review, so album counts/covers reconcile the same way everywhere.
+- `AdminShell` accepts an optional `banner` slot rendered under the nav (above the stats),
+  so the review bar is on screen at 390 px instead of below the stat cards.
+- The review editor's submit row is sticky at the bottom of the scrollable panel, so
+  Save/Save-and-next stay reachable at 390 px on the long metadata form.
+- The page message block is the live region (`status` / `alert`), so saving and advancing
+  announces the new position.
+
+## Rendered result
+
+Screenshots are from a temporary harness page (not committed) that renders `PhotosPage`
+against stubbed `/api/albums`, `/api/admin/photos` and `PUT /api/photos/{id}` responses,
+so no admin session or backend was involved. Playwright 1.65.2 (chromium-1255) at
+390×844 and 1440×900; zero console errors in both runs.
+
+| State | 390 | 1440 |
+|---|---|---|
+| Review editor, photo 1 of 4 | `screenshots/review-editor-390.png` | `screenshots/review-editor-1440.png` |
+| Batch album applied to all 4 | `screenshots/review-batch-album-390.png` | `screenshots/review-batch-album-1440.png` |
+| Save and next advanced to 2 of 4 | `screenshots/review-save-next-390.png` | `screenshots/review-save-next-1440.png` |
+| Editor closed, progress bar 4 of 4 | `screenshots/review-bar-390.png` | `screenshots/review-bar-1440.png` |
+
+Exploration path: open the batch → apply one album to the batch → save and next →
+close the editor → read the progress bar. Every step was clicked in the browser, not
+only rendered.
+
+UI review findings and their resolution are in the PR conversation (`ui-review`).
