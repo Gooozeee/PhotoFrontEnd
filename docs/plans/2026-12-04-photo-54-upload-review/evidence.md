@@ -12,7 +12,7 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (TD-40 ceiling 3; both pre-existing) |
-| `npm run test:cov` | 0 | 51 files, 424 tests; **89.09 lines / 81.21 branches** (gate 80/70) |
+| `npm run test:cov` | 0 | 51 files, 424 tests; **89.10 lines / 81.22 branches** (gate 80/70) |
 | `npm run build` | 0 | built in ~2 s; one existing chunk-size warning |
 
 Baseline on the same checkout before the branch: 50 files, 390 tests, 88.59 / 80.66.
@@ -95,7 +95,12 @@ at `scrollTop` 0 with the header at the top; a wheel past the dialog leaves `win
 at 0 and it is still 0 after Close. The all-unknown-ids batch now shows "This upload batch
 is no longer available" with *Back to all photos*.
 
-Known follow-ups, not blocking: the sticky footer overlaps the first form row at rest on a
-tall viewport (focus is never obscured), confirm-on-finish/clear and a dirty-form guard,
-"Apply to all 1" wording, and 44 px for the form controls and quick-move buttons (24 px AA
-passes). The 10 px album/tile badges are pre-existing detector findings.
+Round 3 passed the two blockers and found two P2s, both fixed in `e3e2b3e`: the
+missing-batch banner was also rendering behind an open review (now gated on an empty batch
+and no open editor), and the out-of-batch save confirmation sat at the top of the scrolled
+form (now next to *Save photo*; browser check at 390/1440 has "Photo saved" at y=401/533,
+hit-tested to itself). Known follow-ups, not blocking: the sticky footer overlaps the first
+form row at rest on a tall viewport (focus is never obscured), confirm-on-finish/clear and
+a dirty-form guard, "Apply to all 1" wording, and 44 px for the form controls and
+quick-move buttons (24 px AA passes). The 10 px album/tile badges are pre-existing detector
+findings.
