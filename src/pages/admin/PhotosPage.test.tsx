@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -438,7 +438,9 @@ describe('PhotosPage', () => {
       target: { value: 'Long exposure' },
     });
     fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'water, long-exposure' } });
-    fireEvent.change(screen.getByLabelText('Album'), { target: { value: 'album-2' } });
+    fireEvent.change(screen.getByLabelText('Album (this photo only)'), {
+      target: { value: 'album-2' },
+    });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save and next' }));
@@ -508,7 +510,7 @@ describe('PhotosPage', () => {
 
     // The editor's own Album select has to follow the batch apply, otherwise the
     // next Save re-sends the old album and undoes it for this photo.
-    expect(screen.getByLabelText('Album')).toHaveValue('album-2');
+    expect(screen.getByLabelText('Album (this photo only)')).toHaveValue('album-2');
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -583,6 +585,55 @@ describe('PhotosPage', () => {
 
     fireEvent.keyDown(document, { key: 'Tab' });
     expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it('shows review feedback inside the dialog, not behind it', async () => {
+    adminFetchMock.mockImplementation((path: string) => {
+      const photo = createPhotos().find((item) => path.endsWith(item.id));
+      return Promise.resolve({ ...photo, albumId: 'album-2', albumName: 'Cities' });
+    });
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: 'Album for the uploaded batch' }),
+      { target: { value: 'album-2' } },
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Apply to all 2' }));
+    });
+
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => {
+      expect(within(dialog).getByText('Album set to Cities for 2 photos')).toBeInTheDocument();
+    });
+  });
+
+  it('does not offer review chrome for a photo outside the batch', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open city.jpg' }));
+
+    expect(await screen.findByText('Edit photo')).toBeInTheDocument();
+    expect(screen.getByText('Not part of this upload batch')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Album for the uploaded batch' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save photo' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the batch' }));
+
+    expect(await screen.findByText('Review photo')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+  });
+
+  it('shows the batch loading state while the review query is loading', () => {
+    loadPhotosMock.mockReturnValue(new Promise(() => undefined));
+    loadAlbumsMock.mockReturnValue(new Promise(() => undefined));
+
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    expect(screen.getByText('Loading the uploaded batch…')).toBeInTheDocument();
   });
 
   it('ignores Escape while a save is in flight', async () => {

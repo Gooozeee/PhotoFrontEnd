@@ -28,6 +28,22 @@ function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.alb
   };
 }
 
+function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
+  return (
+    <div
+      role={error ? 'alert' : 'status'}
+      aria-live={error ? 'assertive' : 'polite'}
+      className={
+        message || error
+          ? `rounded-2xl border p-4 text-sm ${error ? 'border-red-500/40 bg-red-500/10 text-red-100' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'}`
+          : 'sr-only'
+      }
+    >
+      {error ?? message}
+    </div>
+  );
+}
+
 export default function PhotosPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,6 +59,7 @@ export default function PhotosPage() {
   const [newAlbumDescription, setNewAlbumDescription] = useState('');
   const [reviewedPhotoIds, setReviewedPhotoIds] = useState<string[]>([]);
   const [batchAlbumId, setBatchAlbumId] = useState<string>(bulkMoveUnsetValue);
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -136,6 +153,7 @@ export default function PhotosPage() {
     : -1;
   const reviewedCount = reviewBatch.filter((photo) => reviewedPhotoIds.includes(photo.id)).length;
   const hasNextReviewPhoto = reviewPosition >= 0 && reviewPosition < reviewBatch.length - 1;
+  const inReviewPhoto = inReview && reviewPosition >= 0;
 
   function commitSelection(
     nextSelectedIds: string[],
@@ -218,6 +236,18 @@ export default function PhotosPage() {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPhotoId]);
+
+  useEffect(() => {
+    if (!selectedPhotoId) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
   }, [selectedPhotoId]);
 
   const reviewKey = reviewBatch.map((photo) => photo.id).join(',');
@@ -343,16 +373,24 @@ export default function PhotosPage() {
     saveIntentRef.current = 'stay';
     setShowCreateAlbumForm(false);
     setSelectedPhotoId('');
+    setMessage(null);
   }
 
-  async function movePhotosToAlbum(targets: AdminPhoto[], albumId: string | null) {
+  async function movePhotosToAlbum(
+    targets: AdminPhoto[],
+    albumId: string | null,
+    onProgress?: (done: number, total: number) => void,
+  ) {
     const updatedPhotos: AdminPhoto[] = [];
+    let done = 0;
     for (const photo of targets) {
       const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
         method: 'PUT',
         body: JSON.stringify(buildPhotoPayload(photo, albumId)),
       });
       updatedPhotos.push(updated);
+      done += 1;
+      onProgress?.(done, targets.length);
       // Commit each result before the next request: a failure half-way through a
       // batch must leave the photos already moved showing their new album.
       setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
@@ -372,9 +410,14 @@ export default function PhotosPage() {
     const targets = [...reviewBatch];
     setSaving(true);
     setError(null);
+    setMessage(null);
+    setBatchProgress({ done: 0, total: targets.length });
     try {
-      const updatedPhotos = await movePhotosToAlbum(targets, albumId);
-      setBatchAlbumId(bulkMoveUnsetValue);
+      const updatedPhotos = await movePhotosToAlbum(targets, albumId, (done, total) =>
+        setBatchProgress({ done, total }),
+      );
+      // Keep the applied album visible in the select instead of resetting it.
+      setBatchAlbumId(albumId ?? bulkMoveClearValue);
       const albumName = albums.find((album) => album.id === albumId)?.name;
       const count = updatedPhotos.length;
       setMessage(
@@ -385,6 +428,7 @@ export default function PhotosPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Album update failed');
     } finally {
+      setBatchProgress(null);
       setSaving(false);
     }
   }
@@ -426,7 +470,7 @@ export default function PhotosPage() {
       );
       setSelectedPhotoId(updated.id);
 
-      if (!inReview) {
+      if (!inReviewPhoto) {
         setMessage('Photo saved');
         return;
       }
@@ -457,7 +501,7 @@ export default function PhotosPage() {
     try {
       const [updated] = await movePhotosToAlbum([photo], albumId);
       setSelectedPhotoId(updated.id);
-      if (inReview) {
+      if (inReviewPhoto) {
         markReviewed([updated.id]);
       }
       setMessage('Photo moved');
@@ -618,20 +662,18 @@ export default function PhotosPage() {
             onContinue={continueReview}
             onFinish={finishReview}
           />
+        ) : reviewTargetIds.length > 0 && loading ? (
+          <section
+            aria-label="Upload review"
+            className="rounded-3xl border border-white/15 bg-white/10 p-4"
+          >
+            <p className="text-xs text-white/60 uppercase tracking-[0.2em]">Post-upload review</p>
+            <p className="text-lg">Loading the uploaded batch…</p>
+          </section>
         ) : null
       }
     >
-      <div
-        role={error ? 'alert' : 'status'}
-        aria-live={error ? 'assertive' : 'polite'}
-        className={
-          message || error
-            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
-            : 'sr-only'
-        }
-      >
-        {error ?? message}
-      </div>
+      {selectedPhoto ? null : <StatusMessage error={error} message={message} />}
 
       <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[140px] xl:self-start">
@@ -866,35 +908,43 @@ export default function PhotosPage() {
                 aria-labelledby="photo-editor-title"
                 ref={dialogRef}
                 tabIndex={-1}
+                style={{ scrollPaddingBottom: '7rem' }}
                 className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30 outline-none"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 id="photo-editor-title" className="text-xl">
-                      {inReview ? 'Review photo' : 'Edit photo'}
+                      {inReviewPhoto ? 'Review photo' : 'Edit photo'}
                     </h2>
-                    {inReview ? (
+                    {inReviewPhoto ? (
                       <p className="text-sm text-white/60">
-                        {reviewPosition >= 0
-                          ? `Photo ${reviewPosition + 1} of ${reviewBatch.length}`
-                          : `${reviewedCount} of ${reviewBatch.length}`}{' '}
-                        · {reviewedCount} reviewed
+                        Photo {reviewPosition + 1} of {reviewBatch.length} · {reviewedCount}{' '}
+                        reviewed
                       </p>
                     ) : null}
+                    {inReview && !inReviewPhoto ? (
+                      <p className="text-sm text-white/60">Not part of this upload batch</p>
+                    ) : null}
                   </div>
-                  <button type="button" className="text-sm text-white/50" onClick={closeEditor}>
+                  <button
+                    type="button"
+                    className="min-h-[44px] px-3 text-sm text-white/50"
+                    onClick={closeEditor}
+                  >
                     Close
                   </button>
                 </div>
 
-                {inReview ? (
+                <StatusMessage error={error} message={message} />
+
+                {inReviewPhoto ? (
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       aria-label="Previous photo in review"
                       onClick={() => goToReviewOffset(-1)}
                       disabled={saving || reviewPosition < 1}
-                      className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                      className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
                     >
                       Previous
                     </button>
@@ -903,7 +953,7 @@ export default function PhotosPage() {
                       aria-label="Next photo in review"
                       onClick={() => goToReviewOffset(1)}
                       disabled={saving || reviewPosition >= reviewBatch.length - 1}
-                      className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                      className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
                     >
                       Next
                     </button>
@@ -911,14 +961,30 @@ export default function PhotosPage() {
                       type="button"
                       onClick={finishReview}
                       disabled={saving}
-                      className="ml-auto rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm transition hover:bg-white/5 disabled:opacity-50"
+                      className="ml-auto min-h-[44px] rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm transition hover:bg-white/5 disabled:opacity-50"
                     >
                       Finish review
                     </button>
                   </div>
                 ) : null}
 
-                {inReview ? (
+                {inReview && !inReviewPhoto ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+                    <p className="text-sm text-white/60">
+                      This photo is outside the uploaded batch.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={continueReview}
+                      disabled={saving}
+                      className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                    >
+                      Back to the batch
+                    </button>
+                  </div>
+                ) : null}
+
+                {inReviewPhoto ? (
                   <div className="rounded-2xl border border-white/10 bg-black/20 p-3 space-y-2">
                     <p className="text-sm font-medium">Album for the uploaded batch</p>
                     <div className="flex flex-wrap gap-2">
@@ -926,7 +992,7 @@ export default function PhotosPage() {
                         aria-label="Album for the uploaded batch"
                         value={batchAlbumId}
                         onChange={(event) => setBatchAlbumId(event.target.value)}
-                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm"
+                        className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm"
                       >
                         <option value={bulkMoveUnsetValue}>Choose an album...</option>
                         <option value={bulkMoveClearValue}>No album</option>
@@ -944,11 +1010,18 @@ export default function PhotosPage() {
                           )
                         }
                         disabled={saving || batchAlbumId === bulkMoveUnsetValue}
-                        className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
+                        className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition hover:bg-white/10 disabled:opacity-50"
                       >
-                        Apply to all {reviewBatch.length}
+                        {batchAlbumId === bulkMoveClearValue
+                          ? `Clear album for all ${reviewBatch.length}`
+                          : `Apply to all ${reviewBatch.length}`}
                       </button>
                     </div>
+                    {batchProgress ? (
+                      <p className="text-sm text-white/60" role="status">
+                        Applying… {batchProgress.done} of {batchProgress.total}
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
                 <img
@@ -1006,7 +1079,9 @@ export default function PhotosPage() {
                     />
                   </label>
                   <label className="block text-sm text-white/70">
-                    <span className="mb-1 block">Album</span>
+                    <span className="mb-1 block">
+                      {inReviewPhoto ? 'Album (this photo only)' : 'Album'}
+                    </span>
                     <select
                       key={`album-${selectedPhoto.id}-${selectedPhoto.albumId ?? 'none'}`}
                       name="albumId"
@@ -1058,7 +1133,7 @@ export default function PhotosPage() {
                       className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2"
                     />
                   </label>
-                  {inReview ? (
+                  {inReviewPhoto ? (
                     <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 border-t border-white/10 bg-[#09090B]/95 px-5 py-4 backdrop-blur">
                       <div className="flex flex-wrap gap-2">
                         <button
@@ -1098,19 +1173,19 @@ export default function PhotosPage() {
                     Detected metadata
                   </p>
                   <p>
-                    <span className="text-white/45">Taken:</span>{' '}
+                    <span className="text-white/50">Taken:</span>{' '}
                     {new Date(selectedPhoto.takenAt).toLocaleString()}
                   </p>
                   <p>
-                    <span className="text-white/45">Location:</span>{' '}
+                    <span className="text-white/50">Location:</span>{' '}
                     {selectedPhoto.location ?? 'Not detected'}
                   </p>
                   <p>
-                    <span className="text-white/45">Camera:</span>{' '}
+                    <span className="text-white/50">Camera:</span>{' '}
                     {selectedPhoto.cameraModel ?? 'Not detected'}
                   </p>
                   <p>
-                    <span className="text-white/45">Size:</span> {selectedPhoto.width} ×{' '}
+                    <span className="text-white/50">Size:</span> {selectedPhoto.width} ×{' '}
                     {selectedPhoto.height}
                   </p>
                 </div>

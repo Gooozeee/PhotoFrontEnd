@@ -54,6 +54,8 @@ describe('ReviewProgressBar', () => {
     expect(
       screen.getByText('Every photo in this batch has a review. Finish to close the batch.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue review' })).not.toBeInTheDocument();
   });
 
   it('disables its actions while a batch is saving', () => {
