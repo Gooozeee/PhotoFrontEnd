@@ -238,15 +238,29 @@ export default function PhotosPage() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [selectedPhotoId]);
 
+  // Advancing to the next photo must start at its top, not wherever the previous
+  // photo was scrolled to.
+  useEffect(() => {
+    if (!selectedPhotoId) {
+      return;
+    }
+    dialogRef.current?.scrollTo?.({ top: 0 });
+  }, [selectedPhotoId]);
+
+  // index.css puts overflow-x: clip on html and body, so locking body alone does not
+  // propagate to the viewport; the document element has to be locked too.
   useEffect(() => {
     if (!selectedPhotoId) {
       return;
     }
 
-    const previousOverflow = document.body.style.overflow;
+    const previousBody = document.body.style.overflow;
+    const previousRoot = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousBody;
+      document.documentElement.style.overflow = previousRoot;
     };
   }, [selectedPhotoId]);
 
@@ -340,6 +354,12 @@ export default function PhotosPage() {
 
   function markReviewed(photoIds: string[]) {
     setReviewedPhotoIds((current) => Array.from(new Set([...current, ...photoIds])));
+  }
+
+  function dismissMissingReview() {
+    setSelectedPhotoId('');
+    setMessage(null);
+    navigate('/admin/photos', { replace: true });
   }
 
   function finishReview() {
@@ -670,6 +690,23 @@ export default function PhotosPage() {
             <p className="text-xs text-white/60 uppercase tracking-[0.2em]">Post-upload review</p>
             <p className="text-lg">Loading the uploaded batch…</p>
           </section>
+        ) : reviewTargetIds.length > 0 && photos.length > 0 ? (
+          <section
+            aria-label="Upload review"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/15 bg-white/10 p-4"
+          >
+            <div>
+              <p className="text-xs text-white/60 uppercase tracking-[0.2em]">Post-upload review</p>
+              <p className="text-lg">This upload batch is no longer available.</p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissMissingReview}
+              className="min-h-[44px] rounded-xl bg-white px-4 py-2 font-medium text-black transition hover:bg-white/90"
+            >
+              Back to all photos
+            </button>
+          </section>
         ) : null
       }
     >
@@ -909,7 +946,7 @@ export default function PhotosPage() {
                 ref={dialogRef}
                 tabIndex={-1}
                 style={{ scrollPaddingBottom: '7rem' }}
-                className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30 outline-none"
+                className="flex h-full w-full max-w-2xl flex-col overflow-auto overscroll-contain rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30 outline-none"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -935,7 +972,7 @@ export default function PhotosPage() {
                   </button>
                 </div>
 
-                <StatusMessage error={error} message={message} />
+                {inReviewPhoto ? null : <StatusMessage error={error} message={message} />}
 
                 {inReviewPhoto ? (
                   <div className="flex flex-wrap gap-2">
@@ -971,7 +1008,7 @@ export default function PhotosPage() {
                 {inReview && !inReviewPhoto ? (
                   <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
                     <p className="text-sm text-white/60">
-                      This photo is outside the uploaded batch.
+                      Continue with the uploaded batch when you are done here.
                     </p>
                     <button
                       type="button"
@@ -1134,7 +1171,8 @@ export default function PhotosPage() {
                     />
                   </label>
                   {inReviewPhoto ? (
-                    <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 border-t border-white/10 bg-[#09090B]/95 px-5 py-4 backdrop-blur">
+                    <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 space-y-3 border-t border-white/10 bg-[#09090B]/95 px-5 py-4 backdrop-blur">
+                      <StatusMessage error={error} message={message} />
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="submit"

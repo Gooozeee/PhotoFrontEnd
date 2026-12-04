@@ -636,6 +636,23 @@ describe('PhotosPage', () => {
     expect(screen.getByText('Loading the uploaded batch…')).toBeInTheDocument();
   });
 
+  it('explains a review batch whose photos are gone and lets the user leave it', async () => {
+    renderPhotosPage(['/admin/photos?review=deleted-1,deleted-2']);
+
+    expect(
+      await screen.findByText('This upload batch is no longer available.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue review' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to all photos' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText('This upload batch is no longer available.'),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it('ignores Escape while a save is in flight', async () => {
     interface PendingSave {
       resolve: (photo: AdminPhoto) => void;
