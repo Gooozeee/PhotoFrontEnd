@@ -403,6 +403,7 @@ describe('PhotosPage', () => {
     expect(await screen.findByText('Review photo')).toBeInTheDocument();
     expect(await screen.findByText('Photo 1 of 2 · 0 reviewed')).toBeInTheDocument();
     expect(await screen.findByRole('textbox', { name: 'File name' })).toHaveValue('waterfall.jpg');
+    expect(screen.queryByText('This upload batch is no longer available.')).not.toBeInTheDocument();
   });
 
   it('walks the uploaded batch with next and previous', async () => {

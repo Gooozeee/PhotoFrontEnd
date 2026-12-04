@@ -690,7 +690,11 @@ export default function PhotosPage() {
             <p className="text-xs text-white/60 uppercase tracking-[0.2em]">Post-upload review</p>
             <p className="text-lg">Loading the uploaded batch…</p>
           </section>
-        ) : reviewTargetIds.length > 0 && photos.length > 0 ? (
+        ) : reviewTargetIds.length > 0 &&
+          !loading &&
+          reviewBatch.length === 0 &&
+          photos.length > 0 &&
+          !selectedPhoto ? (
           <section
             aria-label="Upload review"
             className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/15 bg-white/10 p-4"
@@ -972,8 +976,6 @@ export default function PhotosPage() {
                   </button>
                 </div>
 
-                {inReviewPhoto ? null : <StatusMessage error={error} message={message} />}
-
                 {inReviewPhoto ? (
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -1197,12 +1199,15 @@ export default function PhotosPage() {
                       </div>
                     </div>
                   ) : (
-                    <button
-                      disabled={saving}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"
-                    >
-                      Save photo
-                    </button>
+                    <>
+                      <StatusMessage error={error} message={message} />
+                      <button
+                        disabled={saving}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"
+                      >
+                        Save photo
+                      </button>
+                    </>
                   )}
                 </form>
 
