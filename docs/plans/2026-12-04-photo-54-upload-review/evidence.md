@@ -34,9 +34,10 @@ mapping was restored and rerun: 17 passed.
 
 ## What changed
 
-- `PhotosPage` derives a `reviewBatch` from `?review=`, tracks position from
-  `selectedPhotoId`, and adds review-only controls: previous/next, finish, a batch album
-  select, save/save-and-next (last photo: save-and-finish), and reviewed progress.
+- `PhotosPage` derives a `reviewBatch` from `?review=` (de-duplicated), tracks position
+  from `selectedPhotoId`, and adds review-only controls: previous/next, finish, a batch
+  album select, save/save-and-next (last photo: save-and-finish), and reviewed progress.
+  Reviewed means the photo was saved or moved; a batch album is album cleanup only.
 - `movePhotosToAlbum` is now the single album-placement loop for bulk move, single move
   and batch review (album creation still has its own create-then-move path), so those
   three reconcile album counts and covers the same way, and each result is committed as it
@@ -47,6 +48,8 @@ mapping was restored and rerun: 17 passed.
   Save/Save-and-next stay reachable at 390 px on the long metadata form.
 - The page message block is the live region (`status` / `alert`), so saving and advancing
   announces the new position.
+- The editor is now genuinely modal: it takes focus when it opens, keeps Tab inside,
+  closes on Escape, and reconciles album counts when a save changes the album.
 
 ## Rendered result
 
@@ -58,9 +61,9 @@ so no admin session or backend was involved. Playwright 1.65.2 (chromium-1255) a
 | State | 390 | 1440 |
 |---|---|---|
 | Review editor, photo 1 of 4 | `screenshots/review-editor-390.png` | `screenshots/review-editor-1440.png` |
-| Batch album applied to all 4 | `screenshots/review-batch-album-390.png` | `screenshots/review-batch-album-1440.png` |
+| Batch album applied to all 4 (still 0 reviewed) | `screenshots/review-batch-album-390.png` | `screenshots/review-batch-album-1440.png` |
 | Save and next advanced to 2 of 4 | `screenshots/review-save-next-390.png` | `screenshots/review-save-next-1440.png` |
-| Editor closed, progress bar 4 of 4 | `screenshots/review-bar-390.png` | `screenshots/review-bar-1440.png` |
+| Editor closed, progress bar 1 of 4 reviewed | `screenshots/review-bar-390.png` | `screenshots/review-bar-1440.png` |
 
 Exploration path: open the batch → apply one album to the batch → save and next →
 close the editor → read the progress bar. Every step was clicked in the browser, not

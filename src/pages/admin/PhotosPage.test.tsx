@@ -570,6 +570,50 @@ describe('PhotosPage', () => {
     expect(screen.getByText('Post-upload review')).toBeInTheDocument();
   });
 
+  it('keeps Tab inside the dialog from the focused container', async () => {
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => {
+      expect(dialog).toHaveFocus();
+    });
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it('ignores Escape while a save is in flight', async () => {
+    interface PendingSave {
+      resolve: (photo: AdminPhoto) => void;
+    }
+    const pending: PendingSave = { resolve: () => undefined };
+    adminFetchMock.mockImplementation(
+      () =>
+        new Promise<AdminPhoto>((resolve) => {
+          pending.resolve = resolve;
+        }),
+    );
+
+    renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
+
+    const saveButton = await screen.findByRole('button', { name: 'Save and next' });
+    await act(async () => {
+      fireEvent.click(saveButton);
+    });
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await act(async () => {
+      pending.resolve({ ...createPhotos()[1], description: 'Saved' });
+    });
+
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveValue('landscape.jpg');
+  });
+
   it('keeps the batch available after the editor is closed', async () => {
     renderPhotosPage(['/admin/photos?review=photo-2,photo-1']);
 

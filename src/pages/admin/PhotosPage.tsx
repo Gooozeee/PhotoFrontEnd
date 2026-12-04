@@ -161,6 +161,8 @@ export default function PhotosPage() {
   }, [lastSelectedPhotoId, selectedPhotoId, selectedPhotoIds]);
 
   const dialogRef = useRef<HTMLElement | null>(null);
+  const savingRef = useRef(false);
+  savingRef.current = saving;
   useEffect(() => {
     if (!selectedPhotoId) {
       return;
@@ -170,6 +172,9 @@ export default function PhotosPage() {
 
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
+        if (savingRef.current) {
+          return;
+        }
         event.stopPropagation();
         saveIntentRef.current = 'stay';
         setShowCreateAlbumForm(false);
@@ -197,7 +202,12 @@ export default function PhotosPage() {
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      // Focus starts on the dialog container (tabIndex -1), which is not one of the
+      // focusables; wrap on both ends so Tab cannot leave the overlay.
+      if (!dialog.contains(document.activeElement) || document.activeElement === dialog) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -856,7 +866,7 @@ export default function PhotosPage() {
                 aria-labelledby="photo-editor-title"
                 ref={dialogRef}
                 tabIndex={-1}
-                className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30"
+                className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30 outline-none"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
