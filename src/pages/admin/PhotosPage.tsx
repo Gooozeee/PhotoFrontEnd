@@ -54,12 +54,19 @@ export default function PhotosPage() {
   const saveIntentRef = useRef<'stay' | 'advance'>('stay');
   const reviewTargetIds = useMemo(() => {
     const reviewParam = new URLSearchParams(location.search).get('review');
-    return reviewParam
-      ? reviewParam
+    if (!reviewParam) {
+      return [];
+    }
+    // De-duplicate: a repeated id would otherwise inflate the batch, repeat the
+    // same PUT for the batch album, and stall Next on one photo.
+    return Array.from(
+      new Set(
+        reviewParam
           .split(',')
           .map((item) => item.trim())
-          .filter(Boolean)
-      : [];
+          .filter(Boolean),
+      ),
+    );
   }, [location.search]);
 
   const selectedPhoto = useMemo(
@@ -152,6 +159,56 @@ export default function PhotosPage() {
     selectedPhotoIdRef.current = selectedPhotoId;
     lastSelectedPhotoIdRef.current = lastSelectedPhotoId;
   }, [lastSelectedPhotoId, selectedPhotoId, selectedPhotoIds]);
+
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!selectedPhotoId) {
+      return;
+    }
+
+    dialogRef.current?.focus();
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        saveIntentRef.current = 'stay';
+        setShowCreateAlbumForm(false);
+        setSelectedPhotoId('');
+        return;
+      }
+
+      if (event.key !== 'Tab') {
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      if (!dialog) {
+        return;
+      }
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) {
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPhotoId]);
 
   const reviewKey = reviewBatch.map((photo) => photo.id).join(',');
   const [appliedReviewKey, setAppliedReviewKey] = useState('');
@@ -272,8 +329,13 @@ export default function PhotosPage() {
     }
   }
 
+  function closeEditor() {
+    saveIntentRef.current = 'stay';
+    setShowCreateAlbumForm(false);
+    setSelectedPhotoId('');
+  }
+
   async function movePhotosToAlbum(targets: AdminPhoto[], albumId: string | null) {
-    const previousAlbums = new Map(targets.map((photo) => [photo.id, photo.albumId]));
     const updatedPhotos: AdminPhoto[] = [];
     for (const photo of targets) {
       const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
@@ -281,25 +343,13 @@ export default function PhotosPage() {
         body: JSON.stringify(buildPhotoPayload(photo, albumId)),
       });
       updatedPhotos.push(updated);
+      // Commit each result before the next request: a failure half-way through a
+      // batch must leave the photos already moved showing their new album.
+      setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      setAlbums((current) =>
+        applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
+      );
     }
-
-    setPhotos((current) =>
-      current.map((photo) => updatedPhotos.find((item) => item.id === photo.id) ?? photo),
-    );
-    setAlbums((current) => {
-      const movedPhotosById = new Map(updatedPhotos.map((photo) => [photo.id, photo]));
-      return targets.reduce((nextAlbums, originalPhoto) => {
-        const updated = movedPhotosById.get(originalPhoto.id);
-        return updated
-          ? applyAlbumPhotoMove(
-              nextAlbums,
-              previousAlbums.get(originalPhoto.id) ?? null,
-              updated.albumId,
-              updated.id,
-            )
-          : nextAlbums;
-      }, current);
-    });
 
     return updatedPhotos;
   }
@@ -314,7 +364,6 @@ export default function PhotosPage() {
     setError(null);
     try {
       const updatedPhotos = await movePhotosToAlbum(targets, albumId);
-      markReviewed(updatedPhotos.map((photo) => photo.id));
       setBatchAlbumId(bulkMoveUnsetValue);
       const albumName = albums.find((album) => album.id === albumId)?.name;
       const count = updatedPhotos.length;
@@ -332,10 +381,10 @@ export default function PhotosPage() {
 
   async function savePhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedPhoto) return;
-
     const intent = saveIntentRef.current;
     saveIntentRef.current = 'stay';
+    if (!selectedPhoto) return;
+
     const form = new FormData(event.currentTarget);
     const payload = {
       fileName: form.get('fileName')?.toString() ?? selectedPhoto.fileName,
@@ -362,6 +411,9 @@ export default function PhotosPage() {
         body: JSON.stringify(payload),
       });
       setPhotos((current) => current.map((photo) => (photo.id === updated.id ? updated : photo)));
+      setAlbums((current) =>
+        applyAlbumPhotoMove(current, selectedPhoto.albumId, updated.albumId, updated.id),
+      );
       setSelectedPhotoId(updated.id);
 
       if (!inReview) {
@@ -802,6 +854,8 @@ export default function PhotosPage() {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="photo-editor-title"
+                ref={dialogRef}
+                tabIndex={-1}
                 className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -818,14 +872,7 @@ export default function PhotosPage() {
                       </p>
                     ) : null}
                   </div>
-                  <button
-                    type="button"
-                    className="text-sm text-white/50"
-                    onClick={() => {
-                      setShowCreateAlbumForm(false);
-                      setSelectedPhotoId('');
-                    }}
-                  >
+                  <button type="button" className="text-sm text-white/50" onClick={closeEditor}>
                     Close
                   </button>
                 </div>
@@ -951,6 +998,7 @@ export default function PhotosPage() {
                   <label className="block text-sm text-white/70">
                     <span className="mb-1 block">Album</span>
                     <select
+                      key={`album-${selectedPhoto.id}-${selectedPhoto.albumId ?? 'none'}`}
                       name="albumId"
                       defaultValue={selectedPhoto.albumId ?? ''}
                       className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2"

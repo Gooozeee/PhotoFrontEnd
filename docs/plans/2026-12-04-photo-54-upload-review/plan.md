@@ -53,8 +53,15 @@ allowed and does not change the batch.
 - The submit row becomes *Save* plus *Save and next* (last photo: *Save and finish*).
   Save keeps the position; Save-and-next marks the photo reviewed and advances; on the
   last photo it saves and leaves review mode.
+- Reviewed progress means "handled": saved, moved, or cleared for that photo. The batch
+  album select is album cleanup only and deliberately does **not** mark the batch
+  reviewed, because descriptions and tags may still be untouched.
 - *Finish review* clears the query (`navigate('/admin/photos', { replace: true })`) so a
-  refresh does not reopen the batch, and closes the editor.
+  refresh does not reopen the batch, and closes the editor. The editor takes focus when
+  it opens, traps Tab, and closes on Escape, so the dialog is genuinely modal.
+- After a batch album is applied, the open editor's Album field follows the photo's new
+  album (the field is keyed on the photo and its album), and a later Save reconciles the
+  album counts from the value it replaced.
 
 ### Slice 3 — tests and evidence
 
@@ -78,8 +85,9 @@ stubbed `/api` responses).
 - **Batch moved by a concurrent tab:** the batch is a list of ids from the query; a photo
   deleted elsewhere is skipped by the `reviewBatch` filter, and the counts come from the
   filtered list.
-- **Partial failure on batch album:** the move loop is sequential like `bulkMove`; the
-  first failure stops the loop and surfaces the API error, with the already-moved photos
-  kept in state (same behaviour as bulk move, TD-58 tracks progress/undo).
+- **Partial failure on batch album:** the move loop commits each photo as its `PUT`
+  resolves, so a failure half-way leaves the photos already moved showing their new album
+  and the rest untouched. The first failure stops the loop and surfaces the API error;
+  retrying is idempotent (full payload). Progress and undo for long batches are TD-58.
 - **Rollback:** revert the branch; `/admin/photos?review=` still opens the first photo,
   which is the shipped behaviour.

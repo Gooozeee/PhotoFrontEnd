@@ -38,7 +38,9 @@ mapping was restored and rerun: 17 passed.
   `selectedPhotoId`, and adds review-only controls: previous/next, finish, a batch album
   select, save/save-and-next (last photo: save-and-finish), and reviewed progress.
 - `movePhotosToAlbum` is now the single album-placement loop for bulk move, single move
-  and batch review, so album counts/covers reconcile the same way everywhere.
+  and batch review (album creation still has its own create-then-move path), so those
+  three reconcile album counts and covers the same way, and each result is committed as it
+  resolves.
 - `AdminShell` accepts an optional `banner` slot rendered under the nav (above the stats),
   so the review bar is on screen at 390 px instead of below the stat cards.
 - The review editor's submit row is sticky at the bottom of the scrollable panel, so
