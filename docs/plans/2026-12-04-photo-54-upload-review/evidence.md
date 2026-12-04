@@ -12,17 +12,19 @@
 | `npm run format:check` | 0 | all files formatted |
 | `npm run typecheck` | 0 | no output |
 | `npm run lint` | 0 | 0 errors / 2 warnings (TD-40 ceiling 3; both pre-existing) |
-| `npm run test:cov` | 0 | 51 files, 413 tests; **88.96 lines / 80.87 branches** (gate 80/70) |
+| `npm run test:cov` | 0 | 51 files, 420 tests; **88.99 lines / 80.99 branches** (gate 80/70) |
 | `npm run build` | 0 | built in ~2 s; one existing chunk-size warning |
 
 Baseline on the same checkout before the branch: 50 files, 390 tests, 88.59 / 80.66.
-The branch adds 23 tests (+1 file) and loses no coverage.
+The branch adds 30 tests (+1 file) and loses no coverage. These numbers are from a clean
+detached worktree at the branch head (`/tmp/opencode/photo54-clean`, node_modules shared
+read-only), so the temporary harness files are not in the measurement.
 
 Focused proof:
 
 ```bash
 npx vitest run src/pages/admin/PhotosPage.test.tsx src/components/admin/ReviewProgressBar.test.tsx
-# 21 tests, exit 0
+# 27 tests, exit 0
 ```
 
 ## Negative proof
@@ -30,7 +32,9 @@ npx vitest run src/pages/admin/PhotosPage.test.tsx src/components/admin/ReviewPr
 Review order is the upload order, not server order. Replacing the `reviewBatch`
 mapping (query-id order) with a `photos.filter(...)` pass makes five tests fail with
 `waterfall.jpg` missing where the batch expects it, `Tests 5 failed | 12 passed`. The
-mapping was restored and rerun: 17 passed.
+mapping was restored and rerun: 17 passed. In the review round a second negative proof
+came from the reviewer's scratch test: with the Album field unkeyed, applying a batch
+album and then saving sent `albumId: album-1`; it now sends `album-2`.
 
 ## What changed
 
