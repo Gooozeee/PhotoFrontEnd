@@ -95,7 +95,7 @@ at `scrollTop` 0 with the header at the top; a wheel past the dialog leaves `win
 at 0 and it is still 0 after Close. The all-unknown-ids batch now shows "This upload batch
 is no longer available" with *Back to all photos*.
 
-Round 3 passed the two blockers and found two P2s, both fixed in `e3e2b3e`: the
+Round 3 passed the two blockers and found two P2s, both fixed in `a36ed35`: the
 missing-batch banner was also rendering behind an open review (now gated on an empty batch
 and no open editor), and the out-of-batch save confirmation sat at the top of the scrolled
 form (now next to *Save photo*; browser check at 390/1440 has "Photo saved" at y=401/533,
