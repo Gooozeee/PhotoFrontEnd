@@ -168,6 +168,23 @@ describe('BestShots', () => {
     expect(screen.getByTestId('position')).toHaveTextContent('2 / 2');
   });
 
+  it('offers the thumbnail and preview so small tiles take the lighter file', () => {
+    const base = 'https://cdn.example.com/photos/abc';
+    highlightsState.photos = [
+      makePhoto({
+        caption: 'Variant shot',
+        url: `${base}/full.webp`,
+        thumbnailUrl: `${base}/thumb.webp`,
+      }),
+    ];
+
+    render(<BestShots limit={1} />);
+
+    const image = screen.getByAltText('Variant shot');
+    expect(image).toHaveAttribute('src', `${base}/preview.webp`);
+    expect(image).toHaveAttribute('srcSet', `${base}/thumb.webp 300w, ${base}/preview.webp 800w`);
+  });
+
   it('closes the modal', () => {
     render(<BestShots limit={2} />);
 

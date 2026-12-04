@@ -42,6 +42,7 @@ const ImageModal = ({
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
   const [showOriginal, setShowOriginal] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
+  const [originalFailed, setOriginalFailed] = useState(false);
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(
@@ -55,8 +56,9 @@ const ImageModal = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
-  // The viewer opens on the 800 px preview. The 1920 px original is fetched only
-  // when the visitor asks for it, which keeps ordinary browsing off originals.
+  // The viewer opens on the original for sharpness; Preview swaps in the 800 px
+  // variant for a lighter load, and a failed original falls back to it. A
+  // similar-photo swap starts on the preview to cap egress.
   const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
   const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
   const hasLargerOriginal = previewUrl !== originalUrl;
@@ -135,8 +137,12 @@ const ImageModal = ({
   if (prevOriginalUrl !== originalUrl) {
     setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
-    setShowOriginal(false);
+    // Album navigation and returning from a similar photo start on the original;
+    // only a similar-photo swap opens on the preview to cap egress until the
+    // visitor presses Original.
+    setShowOriginal(!(similarPhoto && similarPhoto.url === originalUrl));
     setImageFailed(false);
+    setOriginalFailed(false);
   }
 
   const handleImageLoad = () => {
@@ -198,12 +204,15 @@ const ImageModal = ({
               <img
                 src={currentImageUrl}
                 alt={currentAlt}
-                className={`h-full w-full max-w-[900px] object-contain select-none transition-transform duration-300 ${
+                className={`max-h-full w-auto max-w-[min(900px,100%)] object-contain select-none transition-transform duration-300 ${
                   isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
                 }`}
                 onLoad={handleImageLoad}
                 onError={() => {
-                  // Try the other variant once, then stop rather than loop.
+                  // Try the other variant once, then stop rather than loop. If
+                  // the original itself failed, the control stops inviting a
+                  // retry of a file that is not there.
+                  if (showOriginal) setOriginalFailed(true);
                   if (imageFailed) return;
                   setImageFailed(true);
                   setShowOriginal((current) => !current);
@@ -223,7 +232,7 @@ const ImageModal = ({
           transition={{ duration: 0.2 }}
           style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}
         >
-          <div className="text-[10px] uppercase tracking-[0.25em] text-white/45">
+          <div className="whitespace-nowrap text-[10px] uppercase tracking-[0.25em] text-white/45">
             {!similarPhoto && totalImages > 1 ? (
               <span className="tabular-nums">
                 {String(imageIndex).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
@@ -233,7 +242,7 @@ const ImageModal = ({
             )}
           </div>
           <div className="pointer-events-auto flex items-center gap-5">
-            {hasLargerOriginal ? (
+            {hasLargerOriginal && !originalFailed ? (
               <button
                 type="button"
                 className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
@@ -243,6 +252,11 @@ const ImageModal = ({
               >
                 {showOriginal ? 'Preview' : 'Original'}
               </button>
+            ) : null}
+            {hasLargerOriginal && originalFailed ? (
+              <span className="min-h-11 border-b border-white/10 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/35">
+                Original unavailable
+              </span>
             ) : null}
             <motion.button
               className="min-h-11 cursor-pointer border-b border-white/20 pb-1 text-[10px] uppercase tracking-[0.25em] text-white/55 transition-colors hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"

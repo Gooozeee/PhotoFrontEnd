@@ -30,6 +30,29 @@ describe('SingleAlbumImage', () => {
     expect(image).toHaveAttribute('sizes', '300px');
   });
 
+  it('drops the candidate list when a thumbnail fails so the preview can load', () => {
+    render(
+      <SingleAlbumImage
+        imageSource="/preview.webp"
+        imageSrcSet="/thumb.webp 300w, /preview.webp 800w"
+        imageSizes="300px"
+        imageDescription="Test image"
+      />,
+    );
+
+    const image = screen.getByRole('img', { name: 'Test image' });
+    expect(image).toHaveAttribute('srcSet', '/thumb.webp 300w, /preview.webp 800w');
+
+    fireEvent.error(image);
+
+    expect(image).not.toHaveAttribute('srcSet');
+    expect(image).toHaveAttribute('src', '/preview.webp');
+
+    // If the preview also fails, reveal the tile instead of looping.
+    fireEvent.error(image);
+    expect(image).toHaveClass('opacity-100');
+  });
+
   it('hides the visible caption when no description is provided', () => {
     render(
       <SingleAlbumImage

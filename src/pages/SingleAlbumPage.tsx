@@ -62,6 +62,9 @@ const SingleAlbumPage = () => {
 
   const album = albums.find((item) => item.name.toLowerCase() === albumName.toLowerCase()) ?? null;
   const cover = album?.coverUrl ?? images[0]?.url ?? null;
+  // The cover is often one of the loaded photos; its dimensions make the hero
+  // descriptors honest for portrait covers instead of claiming the 800/1920 box.
+  const coverPhoto = cover ? images.find((photo) => photo.url === cover) : undefined;
   const coverPreview = getPreviewImageUrl(cover) ?? cover;
   const photoCount = totalCount || album?.photosCount || images.length;
   const layoutPhotoCount = photoCount || 12;
@@ -105,8 +108,9 @@ const SingleAlbumPage = () => {
 
   const imageCount = images.length;
   // Albums above ten photos get up to four columns, where a 300 px tile is close
-  // to the 300 px thumbnail's native size. Smaller albums use wider tiles and
-  // stay on the 800 px preview so nothing is visibly upscaled.
+  // to the 300 px thumbnail's native size. The candidate list below still offers
+  // the preview, so wider tiles and high-DPR screens take the 800 px file instead
+  // of upscaling the thumbnail.
   const imageSizes =
     photoCount > 10
       ? '(min-width: 1024px) and (max-width: 1471px) 300px, (min-width: 1472px) 24vw, (min-width: 640px) 45vw, 90vw'
@@ -217,7 +221,12 @@ const SingleAlbumPage = () => {
                     getThumbImageUrl(img.url) ??
                     img.url
                   }
-                  imageSrcSet={getVariantSrcSet(img.url, ['preview'], img.width, img.height)}
+                  imageSrcSet={getVariantSrcSet(
+                    img.url,
+                    ['thumb', 'preview'],
+                    img.width,
+                    img.height,
+                  )}
                   imageSizes={imageSizes}
                   originalImageUrl={img.url}
                   imageDescription={img.caption ?? 'Untitled'}
@@ -246,7 +255,12 @@ const SingleAlbumPage = () => {
           <img
             data-testid="album-cover"
             src={coverPreview}
-            srcSet={getVariantSrcSet(cover, ['preview', 'full'])}
+            srcSet={getVariantSrcSet(
+              cover,
+              ['preview', 'full'],
+              coverPhoto?.width,
+              coverPhoto?.height,
+            )}
             sizes="100vw"
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-60"
