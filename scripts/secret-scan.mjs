@@ -1,5 +1,5 @@
-/* global process, console */
 #!/usr/bin/env node
+/* global process, console */
 // Fail a CI run when a tracked source file contains a credential.
 //
 // This is deliberately narrow: it scans the code we ship, not tests or docs, and it prints
