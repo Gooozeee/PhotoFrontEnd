@@ -1,3 +1,4 @@
+/* global process, console */
 #!/usr/bin/env node
 // Fail a CI run when a tracked source file contains a credential.
 //
