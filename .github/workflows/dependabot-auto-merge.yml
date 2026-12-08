@@ -246,29 +246,43 @@ jobs:
               # would otherwise carry no checks at all and every later pass would
               # skip the PR as "no checks reported". The dispatch is the same list
               # a human push would have run.
+              # A branch rule that wants an up-to-date branch answers 405
+              # "Required status check <name> is expected" even when that check
+              # passed on the PR's own head: it has to run against current main.
+              #
+              # Rebasing is not enough. `update-branch` pushes with GITHUB_TOKEN,
+              # which starts no workflow, and a `workflow_dispatch` run does not
+              # count either: its check suite has no link to the pull request, so
+              # the head's statusCheckRollup stays null and the rule refuses the
+              # merge with a green check on screen. Closing and reopening starts a
+              # real `pull_request` run on that head, the only kind the rule counts.
               case "$merge_error" in
                 *"Required status check"*)
-                  branch="$(gh api "repos/$REPO/pulls/$number" --jq .head.ref)"
+                  rebased="no"
                   if gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
                        -f expected_head_sha="$head" >/dev/null 2>&1; then
-                    rebase_dispatch_failed=""
-                    for workflow in quality.yml; do
-                      gh api -X POST "repos/$REPO/actions/workflows/$workflow/dispatches" \
-                        -f "ref=$branch" >/dev/null 2>&1 \
-                        || rebase_dispatch_failed="$workflow"
-                    done
-                    if [ -n "$rebase_dispatch_failed" ]; then
-                      # The rebased head carries no checks (the rebase pushed with
-                      # GITHUB_TOKEN), so later passes would skip this PR as "no
-                      # checks reported" and say nothing. Fail loudly instead.
-                      echo "::error::rebased PR #$number but could not start $rebase_dispatch_failed for $branch; its head has no checks."
-                      exit 1
-                    fi
-                    echo "PR #$number was behind main; rebased it and started its checks."
-                    exit 0
+                    rebased="yes"
                   fi
-                  echo "::warning::PR #$number is behind main and could not be rebased; checking the next candidate."
-                  continue
+                  gh api -X PATCH "repos/$REPO/pulls/$number" -f state=closed >/dev/null 2>&1 || true
+                  sleep 2
+                  reopened="no"
+                  for attempt in 1 2 3; do
+                    if gh api -X PATCH "repos/$REPO/pulls/$number" -f state=open >/dev/null 2>&1; then
+                      reopened="yes"
+                      break
+                    fi
+                    sleep 3
+                  done
+                  if [ "$reopened" != "yes" ]; then
+                    echo "::error::PR #$number could not be reopened after a rebase; it is CLOSED and needs a human."
+                    exit 1
+                  fi
+                  if [ "$rebased" = "yes" ]; then
+                    echo "PR #$number was behind main; rebased and reopened it so its check counts as a pull request check."
+                  else
+                    echo "PR #$number's rule wants a pull_request check; reopened it so one runs on its head."
+                  fi
+                  exit 0
                   ;;
               esac
               echo "::warning::the merge call failed for PR #$number; the next pass will retry."
