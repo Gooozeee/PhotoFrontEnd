@@ -16,9 +16,11 @@ name: Dependabot auto-merge
 # There is no `pull_request_target` job: the sweep itself labels a new PR (a
 # Dependabot PR opened now, or one from before this file existed), so the label
 # cannot go stale and no job runs in the context of the PR. The sweep merges at
-# most ONE pull request per pass. That merge pushes main, whose CI completion
-# triggers the next pass, so every update is checked against the main it lands
-# on; a red or still-building main stops the sweep.
+# most ONE pull request per pass. A merge made with `GITHUB_TOKEN` starts no
+# workflow on main - not the checks, not the deploy - so the sweep dispatches the
+# post-merge workflows itself after merging. Those runs make the next pass wait,
+# so every update is checked against the main it lands on, and a red or
+# still-building main stops the sweep.
 
 on:
   workflow_run:
@@ -33,6 +35,7 @@ permissions:
   pull-requests: write
   issues: write
   checks: read
+  actions: write
 
 concurrency:
   group: dependabot-auto-merge
@@ -83,18 +86,34 @@ jobs:
             if [ "$major" -eq 1 ]; then echo major; else echo minor; fi
           }
 
-          # 1. Never stack updates onto a main that is red or still building.
-          main="$(latest_checks main)"
-          if [ -n "$main" ]; then
-            if [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$2 != "completed"')" ]; then
-              echo "main is still building; the next completed run sweeping will try again."
-              exit 0
-            fi
-            if [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"')" ]; then
-              echo "::error::main is red; not merging any update onto it."
-              printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"'
-              exit 1
-            fi
+          # 1. Never stack updates onto a main that is red, and never merge a second
+          #    update while the first one's CI is still running. This reads workflow
+          #    runs, not check runs: the finance Azure pipeline publishes no check
+          #    run for a main push, so a check-run-only guard passed silently there
+          #    and three updates landed minutes apart.
+          #
+          #    `event != "dynamic"` skips Dependabot's own update jobs: they run
+          #    against the base branch, so they report the main commit as theirs and
+          #    would otherwise keep main "building" for the length of every update.
+          own='.event != "dynamic" and .name != "Dependabot auto-merge"'
+          main_sha="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          main="$(gh api "repos/$REPO/actions/runs?head_sha=$main_sha&per_page=100" \
+            --jq "[.workflow_runs[] | select($own)] | group_by(.name) | map(sort_by(.id) | last) | .[] | [.name, .status, .conclusion] | @tsv")"
+          building="$(gh api "repos/$REPO/actions/runs?branch=main&per_page=20" \
+            --jq "[.workflow_runs[] | select($own) | select(.status == \"queued\" or .status == \"in_progress\")] | length")"
+          if [ "$building" != "0" ]; then
+            echo "a run for main is still building; the next completed run sweeping will try again."
+            exit 0
+          fi
+          if [ -z "$main" ]; then
+            echo "::notice::no CI run is recorded on main ($main_sha); gating on each PR's own checks."
+          elif [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$2 != "completed"')" ]; then
+            echo "main is still building; the next completed run sweeping will try again."
+            exit 0
+          elif [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"')" ]; then
+            echo "::error::main is red; not merging any update onto it."
+            printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"'
+            exit 1
           fi
 
           # 2. Look at every open Dependabot PR and label the ones we have not seen.
@@ -157,7 +176,12 @@ jobs:
               *",automerge:major,"*) echo "PR #$number is a major; leaving it for manual review."; continue ;;
             esac
             if [ "$(update_type "$number")" != "minor" ]; then
-              echo "PR #$number no longer reads as a patch/minor update; leaving it open."
+              # It still carries `automerge:ready` but no longer reads as a
+              # patch/minor update (a major, or wording that cannot be parsed).
+              # Move it to the major label so nobody reads it as ready to merge.
+              gh api -X POST "repos/$REPO/issues/$number/labels" -f "labels[]=automerge:major" >/dev/null
+              gh api -X DELETE "repos/$REPO/issues/$number/labels/automerge:ready" >/dev/null 2>&1 || true
+              echo "PR #$number no longer reads as a patch/minor update; left open as automerge:major."
               continue
             fi
 
@@ -203,7 +227,18 @@ jobs:
             fi
             # The head branch may already be gone because of repository settings.
             gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" >/dev/null 2>&1 || true
-            echo "Merged PR #$number. The push to main triggers the next sweep."
+
+            # A merge made with `GITHUB_TOKEN` triggers no workflow, so main would
+            # never be verified and the app never deployed. Dispatch what a human
+            # push would have started; their completion wakes the next pass.
+            for workflow in quality.yml azure-static-web-apps-thankful-bush-0f4dc5c03.yml; do
+              if gh api -X POST "repos/$REPO/actions/workflows/$workflow/dispatches" -f ref=main >/dev/null; then
+                echo "Requested $workflow on main."
+              else
+                echo "::warning::could not request $workflow on main after merging PR #$number."
+              fi
+            done
+            echo "Merged PR #$number; the dispatched runs wake the next sweep when they finish."
             exit 0
           done <<< "$candidates"
 
