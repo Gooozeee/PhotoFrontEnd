@@ -51,18 +51,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           open="$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
-            --jq '.[] | select(.draft == false) | [.number, .user.login, .created_at, .head.sha, ([.labels[].name] | join(","))] | @tsv')"
+            --jq '.[] | select(.draft == false) | [.number, .user.login, .created_at, .updated_at, .head.sha, ([.labels[].name] | join(","))] | @tsv')"
 
           if [ -z "$open" ]; then
             echo "No open pull request." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          while IFS=$'\t' read -r number author created sha labels; do
+          while IFS=$'\t' read -r number author created updated sha labels; do
             [ -n "$number" ] || continue
             born="$(date -u -d "$created" +%s)"
             days=$(( (now - born) / 86400 ))
-            quiet=$(( (now - born) / 3600 ))
+            # Fallback clock: the last update. `head_date` replaces it when the
+            # commit read works, because a label or a comment moves `updated_at`
+            # without CI having tested anything new.
+            quiet=$(( (now - $(date -u -d "$updated" +%s)) / 3600 ))
             state="n/a"
             verdict="ok"
 
@@ -95,7 +98,7 @@ jobs:
                     # stall this job exists to find.
                     checks=""
                     checks_error=""
-                    checks="$(gh api "repos/$repo/commits/$sha/check-runs" \
+                    checks="$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
                       --jq '[.check_runs[] | [.name, .status, .conclusion] | @tsv] | .[]' 2>&1)" \
                       || checks_error="$checks"
                     if [ -n "$checks_error" ]; then
