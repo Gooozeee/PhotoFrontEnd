@@ -6,9 +6,10 @@ name: Pull request hygiene
 # merged. Silence must not look like success, so this job is the alarm:
 #
 #   - any open pull request older than 14 days;
-#   - a Dependabot update whose checks are green but which nobody has touched for
-#     a day (the sweep stopped seeing it);
+#   - a Dependabot update whose checks are green but whose head commit has not
+#     moved for a day (the sweep stopped seeing it);
 #   - a rebased head that never got a single check run;
+#   - check runs it cannot read at all - a 403 must not read as "running";
 #   - no Dependabot merge on main for a day while updates are waiting.
 
 on:
@@ -21,6 +22,7 @@ permissions:
   pull-requests: read
   issues: read
   actions: read
+  checks: read
 
 jobs:
   hygiene:
@@ -39,30 +41,28 @@ jobs:
           stale_days=14
           quiet_hours=24
           problems="$(mktemp)"
-          ready_seen=""
           dependabot_pending=""
 
           {
             echo "## Open pull requests"
             echo ""
-            echo "| # | author | age | last touched | check | verdict |"
+            echo "| # | author | age | head commit | check | verdict |"
             echo "|---|---|---|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
           open="$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
-            --jq '.[] | select(.draft == false) | [.number, .user.login, .created_at, .updated_at, .head.sha, ([.labels[].name] | join(","))] | @tsv')"
+            --jq '.[] | select(.draft == false) | [.number, .user.login, .created_at, .head.sha, ([.labels[].name] | join(","))] | @tsv')"
 
           if [ -z "$open" ]; then
             echo "No open pull request." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          while IFS=$'\t' read -r number author created updated sha labels; do
+          while IFS=$'\t' read -r number author created sha labels; do
             [ -n "$number" ] || continue
             born="$(date -u -d "$created" +%s)"
-            touched="$(date -u -d "$updated" +%s)"
             days=$(( (now - born) / 86400 ))
-            quiet=$(( (now - touched) / 3600 ))
+            quiet=$(( (now - born) / 3600 ))
             state="n/a"
             verdict="ok"
 
@@ -80,13 +80,33 @@ jobs:
                     ;;
                   *)
                     dependabot_pending="yes"
+                    # `updated_at` moves on a comment or a label, so it is not a
+                    # stall clock: a bot chattering in a PR would keep it young.
+                    # The head commit's own date is when CI last had something new
+                    # to test.
+                    head_date="$(gh api "repos/$repo/commits/$sha" --jq '.commit.committer.date' 2>/dev/null || true)"
+                    if [ -n "$head_date" ]; then
+                      quiet=$(( (now - $(date -u -d "$head_date" +%s)) / 3600 ))
+                    fi
+
+                    # A failed read must be loud. `gh` prints its error JSON on
+                    # stdout, so swallowing the status turns a 403 into a body
+                    # with no tabs, which classifies as "running" and hides the
+                    # stall this job exists to find.
+                    checks=""
+                    checks_error=""
                     checks="$(gh api "repos/$repo/commits/$sha/check-runs" \
-                      --jq '[.check_runs[] | [.name, .status, .conclusion] | @tsv] | .[]' 2>/dev/null || true)"
-                    if [ -z "$checks" ]; then
+                      --jq '[.check_runs[] | [.name, .status, .conclusion] | @tsv] | .[]' 2>&1)" \
+                      || checks_error="$checks"
+                    if [ -n "$checks_error" ]; then
+                      state="error"
+                      verdict="$verdict **cannot read checks**"
+                      echo "PR #$number by $author: cannot read check runs for ${sha:0:7}: $(printf '%s' "$checks_error" | head -c 200)" >> "$problems"
+                    elif [ -z "$checks" ]; then
                       state="none"
                       if [ "$quiet" -ge 2 ]; then
                         verdict="$verdict **no checks ever ran**"
-                        echo "PR #$number by $author: head ${sha:0:7} has no check runs. The rebase or the dispatch did not start CI." >> "$problems"
+                        echo "PR #$number by $author: head ${sha:0:7} has no check runs. The rebase or the reopen did not start CI." >> "$problems"
                       fi
                     elif [ -n "$(printf '%s\n' "$checks" | awk -F'\t' '$2 != "completed"')" ]; then
                       state="running"
@@ -94,10 +114,9 @@ jobs:
                       state="red"
                     else
                       state="green"
-                      ready_seen="yes"
                       if [ "$quiet" -ge "$quiet_hours" ]; then
-                        verdict="$verdict **green, untouched for ${quiet}h**"
-                        echo "PR #$number by $author has green checks but nobody has touched it for ${quiet}h: the sweep stopped seeing it." >> "$problems"
+                        verdict="$verdict **green, head untouched for ${quiet}h**"
+                        echo "PR #$number by $author has green checks but its head has not moved for ${quiet}h: the sweep stopped seeing it." >> "$problems"
                       fi
                     fi
                     ;;
@@ -110,13 +129,17 @@ jobs:
           done <<< "$open"
 
           # The global stall: updates are waiting and nothing has merged for a day.
-          if [ -n "$dependabot_pending" ] && [ -n "$ready_seen" ]; then
+          # `last_merge` empty means main's recent history holds no Dependabot
+          # merge at all, which is a stall too - not a reason to stay quiet.
+          if [ -n "$dependabot_pending" ]; then
             last_merge="$(gh api "repos/$repo/commits?sha=main&per_page=30" \
               --jq '[.[] | select(.commit.message | test("^chore\\(deps")) | .commit.committer.date] | .[0] // empty')"
-            if [ -n "$last_merge" ]; then
-              merged_at="$(date -u -d "$last_merge" +%s)"
-              idle=$(( (now - merged_at) / 3600 ))
-              echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$last_merge" ]; then
+              echo "No Dependabot merge in the last 30 commits on main." >> "$GITHUB_STEP_SUMMARY"
+              echo "No Dependabot update has merged in the last 30 commits on main while ready ones wait: the sweep is not progressing." >> "$problems"
+            else
+              idle=$(( (now - $(date -u -d "$last_merge" +%s)) / 3600 ))
               echo "Last Dependabot merge on main: ${last_merge} (${idle}h ago)." >> "$GITHUB_STEP_SUMMARY"
               if [ "$idle" -ge "$quiet_hours" ]; then
                 echo "No Dependabot update has merged on main for ${idle}h while ready ones wait: the sweep is not progressing." >> "$problems"
