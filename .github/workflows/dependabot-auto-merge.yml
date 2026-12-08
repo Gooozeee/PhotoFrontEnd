@@ -87,22 +87,34 @@ jobs:
           }
 
           # 1. Never stack updates onto a main that is red, and never merge a second
-          #    update while the first one's CI is still running. This reads workflow
-          #    runs, not check runs: the finance Azure pipeline publishes no check
-          #    run for a main push, so a check-run-only guard passed silently there
-          #    and three updates landed minutes apart.
+          #    update while the run the last merge started is still going. This reads
+          #    workflow runs, not check runs: the finance Azure pipeline publishes no
+          #    check run for a main push, so a check-run-only guard passed silently
+          #    there and three updates landed minutes apart.
           #
-          #    `event != "dynamic"` skips Dependabot's own update jobs: they run
-          #    against the base branch, so they report the main commit as theirs and
-          #    would otherwise keep main "building" for the length of every update.
-          own='.event != "dynamic" and .name != "Dependabot auto-merge"'
+          #    Three bounds keep this gate from stalling silently:
+          #    - only the workflows this repository's CI actually runs are consulted,
+          #      so an unrelated manual run cannot block merges forever;
+          #    - a run still queued or running after 90 minutes is treated as
+          #      abandoned, because a self-hosted runner that went offline leaves one
+          #      behind and would otherwise stop every pass for good. The same bound
+          #      applies to the group-by query: an abandoned run on the current main
+          #      commit would otherwise hold every later pass forever, and no new
+          #      commit can arrive to escape it. The trade is stated: a deploy that
+          #      legitimately runs past 90 minutes is no longer waited for, so a
+          #      second update may land on a main whose deploy is still going;
+          #    - `event != "dynamic"` skips Dependabot's own update jobs, which run
+          #      against the base branch and would report main's commit as theirs.
           main_sha="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          # A run that is still not completed after 90 minutes is dropped here too:
+          # an abandoned job would otherwise pin this to "main is still building"
+          # forever, and no new commit can arrive to clear it.
           main="$(gh api "repos/$REPO/actions/runs?head_sha=$main_sha&per_page=100" \
-            --jq "[.workflow_runs[] | select($own)] | group_by(.name) | map(sort_by(.id) | last) | .[] | [.name, .status, .conclusion] | @tsv")"
-          building="$(gh api "repos/$REPO/actions/runs?branch=main&per_page=20" \
-            --jq "[.workflow_runs[] | select($own) | select(.status == \"queued\" or .status == \"in_progress\")] | length")"
+            --jq '[.workflow_runs[] | select(.event != "dynamic") | select(.name == "Quality gates" or .name == "Azure Static Web Apps CI/CD")] | group_by(.name) | map(sort_by(.id) | last) | map(select(.status == "completed" or (now - (.created_at | fromdateiso8601) < 5400))) | .[] | [.name, .status, .conclusion] | @tsv')"
+          building="$(gh api "repos/$REPO/actions/runs?branch=main&per_page=50" \
+            --jq '[.workflow_runs[] | select(.event != "dynamic") | select(.name == "Quality gates" or .name == "Azure Static Web Apps CI/CD") | select((.status == "queued" or .status == "in_progress") and (now - (.created_at | fromdateiso8601) < 5400))] | length')"
           if [ "$building" != "0" ]; then
-            echo "a run for main is still building; the next completed run sweeping will try again."
+            echo "a run for main is still going; the next completed run sweeping will try again."
             exit 0
           fi
           if [ -z "$main" ]; then
@@ -219,10 +231,14 @@ jobs:
             fi
 
             echo "All checks are green for PR #$number; merging one update."
+            # `sha` makes GitHub refuse the merge if the head moved under us (a
+            # Dependabot rebase between the check read and this call): a 409 is the
+            # honest answer, and the next pass checks the new commit.
             if ! gh api -X PUT "repos/$REPO/pulls/$number/merge" \
               -f merge_method=squash \
+              -f sha="$head" \
               -f "commit_title=$(gh api "repos/$REPO/pulls/$number" --jq '.title') (#$number)"; then
-              echo "::warning::the merge call failed for PR #$number; the next pass will retry."
+              echo "::warning::the merge call failed for PR #$number (head moved?); the next pass will retry."
               continue
             fi
             # The head branch may already be gone because of repository settings.
@@ -231,13 +247,24 @@ jobs:
             # A merge made with `GITHUB_TOKEN` triggers no workflow, so main would
             # never be verified and the app never deployed. Dispatch what a human
             # push would have started; their completion wakes the next pass.
+            # A missing `workflow_dispatch:` trigger answers 422 here; keep going so
+            # the remaining workflows are still requested, and fail the pass at the
+            # end so the red job is visible. The next pass is unaffected: the branch
+            # guard reads main, not this run.
+            dispatch_failed=""
             for workflow in quality.yml azure-static-web-apps-thankful-bush-0f4dc5c03.yml; do
               if gh api -X POST "repos/$REPO/actions/workflows/$workflow/dispatches" -f ref=main >/dev/null; then
                 echo "Requested $workflow on main."
               else
-                echo "::warning::could not request $workflow on main after merging PR #$number."
+                # Nothing else will verify main or ship it. Say so loudly rather than
+                # leaving a green pass behind a merge nobody deployed.
+                echo "::error::could not request $workflow on main after merging PR #$number."
+                dispatch_failed="$workflow"
               fi
             done
+            if [ -n "$dispatch_failed" ]; then
+              exit 1
+            fi
             echo "Merged PR #$number; the dispatched runs wake the next sweep when they finish."
             exit 0
           done <<< "$candidates"
