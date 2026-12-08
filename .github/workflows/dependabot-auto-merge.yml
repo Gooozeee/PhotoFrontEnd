@@ -257,37 +257,74 @@ jobs:
               -f merge_method=squash \
               -f sha="$head" \
               -f "commit_title=$(gh api "repos/$REPO/pulls/$number" --jq '.title') (#$number)" 2>&1)"; then
-              # A branch rule that requires an up-to-date branch answers 405
+              # A branch rule that wants an up-to-date branch answers 405
               # "Required status check <name> is expected" even when that check
               # passed on the PR's own head: it has to run against current main.
-              # Rebase, then start the check the rule wants. `update-branch` pushes
-              # with GITHUB_TOKEN, which starts no workflow, so the rebased head
-              # would otherwise carry no checks at all and every later pass would
-              # skip the PR as "no checks reported". The dispatch is the same list
-              # a human push would have run.
+              #
+              # `update-branch` pushes with GITHUB_TOKEN, which starts no workflow,
+              # and a `workflow_dispatch` run does not count either: its check
+              # suite is not linked to the pull request, so the head's
+              # statusCheckRollup stays null and the rule refuses the merge with a
+              # green check on screen (photo #72). Rebase, then close and reopen,
+              # which makes GitHub start a real `pull_request` run on that head.
+              #
+              # One head is repushed once. The marker comment is written only
+              # after the reopen succeeded: written earlier, a pass that died or
+              # whose close was refused would leave a marker with no repush, and
+              # every later pass would skip that head for good.
               case "$merge_error" in
                 *"Required status check"*)
-                  branch="$(gh api "repos/$REPO/pulls/$number" --jq .head.ref)"
+                  marker="<!-- sweep-reopened:$head -->"
+                  if ! bodies="$(gh api --paginate "repos/$REPO/issues/$number/comments?per_page=100" \
+                       --jq '.[].body' 2>/dev/null)"; then
+                    # A failed read is not "no marker": repushing here could
+                    # repush a head that is already marked, and that is the
+                    # amplification this marker exists to stop. The next
+                    # scheduled pass reads again.
+                    echo "::warning::PR #$number: could not read its comments; skipping this pass."
+                    continue
+                  fi
+                  case "$bodies" in
+                    *"$marker"*)
+                      echo "PR #$number: $head was already repushed once; waiting for its pull request check."
+                      continue
+                      ;;
+                  esac
                   if gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
                        -f expected_head_sha="$head" >/dev/null 2>&1; then
-                    rebase_dispatch_failed=""
-                    for workflow in quality.yml; do
-                      gh api -X POST "repos/$REPO/actions/workflows/$workflow/dispatches" \
-                        -f "ref=$branch" >/dev/null 2>&1 \
-                        || rebase_dispatch_failed="$workflow"
-                    done
-                    if [ -n "$rebase_dispatch_failed" ]; then
-                      # The rebased head carries no checks (the rebase pushed with
-                      # GITHUB_TOKEN), so later passes would skip this PR as "no
-                      # checks reported" and say nothing. Fail loudly instead.
-                      echo "::error::rebased PR #$number but could not start $rebase_dispatch_failed for $branch; its head has no checks."
-                      exit 1
-                    fi
-                    echo "PR #$number was behind main; rebased it and started its checks."
-                    exit 0
+                    echo "PR #$number was behind main; rebased it."
+                  else
+                    echo "::warning::PR #$number could not be rebased; reopening it anyway so a pull request check runs."
                   fi
-                  echo "::warning::PR #$number is behind main and could not be rebased; checking the next candidate."
-                  continue
+                  closed="$(gh api -X PATCH "repos/$REPO/pulls/$number" -f state=closed --jq .state 2>/dev/null || true)"
+                  if [ "$closed" != "closed" ]; then
+                    # The PATCH can answer without a state while still applying.
+                    closed="$(gh api "repos/$REPO/pulls/$number" --jq .state 2>/dev/null || true)"
+                  fi
+                  if [ "$closed" != "closed" ]; then
+                    echo "::warning::PR #$number could not be closed for the repush; checking the next candidate."
+                    continue
+                  fi
+                  sleep 2
+                  reopened="no"
+                  for attempt in 1 2 3; do
+                    if gh api -X PATCH "repos/$REPO/pulls/$number" -f state=open >/dev/null 2>&1; then
+                      reopened="yes"
+                      break
+                    fi
+                    sleep 3
+                  done
+                  if [ "$reopened" != "yes" ]; then
+                    # A closed PR is worse than a stale one: fail the run so it is seen.
+                    echo "::error::PR #$number is CLOSED and could not be reopened; reopen it by hand."
+                    exit 1
+                  fi
+                  if ! gh api -X POST "repos/$REPO/issues/$number/comments" \
+                       -f body="$marker" >/dev/null 2>&1; then
+                    echo "::warning::PR #$number was repushed but the marker comment failed; a later pass may repush it once more."
+                  fi
+                  echo "PR #$number: reopened so its check counts as a pull request check, and marked."
+                  exit 0
                   ;;
               esac
               echo "::warning::the merge call failed for PR #$number; the next pass will retry."
