@@ -8,6 +8,10 @@ name: Dependabot auto-merge
 # Everything is REST (`gh api`). `gh pr view` / `gh pr edit` ask GraphQL for
 # `repository.pullRequest.projectCards`, which fails for this owner, so an
 # earlier copy of this file died at its first step and never merged anything.
+# Nothing here needs a local git remote either: a `gh` subcommand that resolves
+# the repository from the checkout (for example `gh label create`) fails with
+# "fatal: not a git repository" in a job that has no checkout, which is why the
+# labels are created through the REST API.
 #
 # There is no `pull_request_target` job: the sweep itself labels a new PR (a
 # Dependabot PR opened now, or one from before this file existed), so the label
@@ -102,12 +106,19 @@ jobs:
             exit 0
           fi
 
-          gh label create "automerge:ready" --color 0e8a16 \
-            --description "Patch/minor Dependabot update; merge once every check is green" --force >/dev/null
-          gh label create "automerge:major" --color b60205 \
-            --description "Major Dependabot update; needs manual review" --force >/dev/null
-          gh label create "automerge:hold" --color fbca04 \
-            --description "Do not merge this Dependabot update automatically" --force >/dev/null
+          # `gh label create` needs a local git remote, and this job deliberately
+          # has no checkout (no PR code is ever run), so the sweep died there with
+          # "fatal: not a git repository" before it merged anything. Create the
+          # labels over REST; an existing label answers 422, which is not a failure.
+          ensure_label() {
+            gh api -X POST "repos/$REPO/labels" \
+              -f "name=$1" -f "color=$2" -f "description=$3" >/dev/null 2>&1 ||
+              gh api "repos/$REPO/labels/$1" >/dev/null 2>&1 ||
+              { echo "::error::cannot create or read label $1"; return 1; }
+          }
+          ensure_label "automerge:ready" 0e8a16 "Patch/minor Dependabot update; merge once every check is green"
+          ensure_label "automerge:major" b60205 "Major Dependabot update; needs manual review"
+          ensure_label "automerge:hold" fbca04 "Do not merge this Dependabot update automatically"
 
           while IFS=$'\t' read -r number labels; do
             [ -n "$number" ] || continue
