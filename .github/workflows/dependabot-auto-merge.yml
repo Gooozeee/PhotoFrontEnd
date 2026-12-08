@@ -106,11 +106,11 @@ jobs:
           #    - `event != "dynamic"` skips Dependabot's own update jobs, which run
           #      against the base branch and would report main's commit as theirs.
           main_sha="$(gh api "repos/$REPO/commits/main" --jq .sha)"
-          # A run that is still not completed after 90 minutes is dropped here too:
-          # an abandoned job would otherwise pin this to "main is still building"
-          # forever, and no new commit can arrive to clear it.
+          # A run that is still not completed after 90 minutes is dropped *inside* each
+          # workflow group, before the newest is taken: dropping it afterwards would hide
+          # an older completed red run behind an abandoned one and read as "no CI on main".
           main="$(gh api "repos/$REPO/actions/runs?head_sha=$main_sha&per_page=100" \
-            --jq '[.workflow_runs[] | select(.event != "dynamic") | select(.name == "Quality gates" or .name == "Azure Static Web Apps CI/CD")] | group_by(.name) | map(sort_by(.id) | last) | map(select(.status == "completed" or (now - (.created_at | fromdateiso8601) < 5400))) | .[] | [.name, .status, .conclusion] | @tsv')"
+            --jq '[.workflow_runs[] | select(.event != "dynamic") | select(.name == "Quality gates" or .name == "Azure Static Web Apps CI/CD")] | group_by(.name) | map(map(select(.status == "completed" or (now - (.created_at | fromdateiso8601) < 5400)))) | map(sort_by(.id) | last) | map(select(. != null)) | .[] | [.name, .status, .conclusion] | @tsv')"
           building="$(gh api "repos/$REPO/actions/runs?branch=main&per_page=50" \
             --jq '[.workflow_runs[] | select(.event != "dynamic") | select(.name == "Quality gates" or .name == "Azure Static Web Apps CI/CD") | select((.status == "queued" or .status == "in_progress") and (now - (.created_at | fromdateiso8601) < 5400))] | length')"
           if [ "$building" != "0" ]; then
@@ -259,7 +259,7 @@ jobs:
                 # Nothing else will verify main or ship it. Say so loudly rather than
                 # leaving a green pass behind a merge nobody deployed.
                 echo "::error::could not request $workflow on main after merging PR #$number."
-                dispatch_failed="$workflow"
+                dispatch_failed="${dispatch_failed:+$dispatch_failed }$workflow"
               fi
             done
             if [ -n "$dispatch_failed" ]; then
