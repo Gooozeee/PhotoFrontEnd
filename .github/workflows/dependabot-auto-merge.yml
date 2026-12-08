@@ -199,6 +199,25 @@ jobs:
 
             pr="$(gh api "repos/$REPO/pulls/$number" --jq '[.mergeable, .mergeable_state, .head.sha, .head.ref] | @tsv')"
             IFS=$'\t' read -r mergeable state head branch <<< "$pr"
+
+            # The candidate list already filtered on the author, but the merge below is
+            # the one irreversible act in this workflow: re-read it here and refuse
+            # anything that is not Dependabot, and anything whose head is a fork. A
+            # human PR that carries `automerge:ready` is somebody else's review, not
+            # ours to merge.
+            author="$(gh api "repos/$REPO/pulls/$number" --jq '[.user.login, .head.repo.full_name] | @tsv')"
+            IFS=$'\t' read -r author_login head_repo <<< "$author"
+            case "$author_login" in
+              "dependabot[bot]"|"app/dependabot") ;;
+              *)
+                echo "::error::PR #$number is authored by '$author_login', not Dependabot; refusing to merge it."
+                continue
+                ;;
+            esac
+            if [ "$head_repo" != "$REPO" ]; then
+              echo "::error::PR #$number comes from a fork ($head_repo); refusing to merge it."
+              continue
+            fi
             if [ "$mergeable" = "null" ] || [ "$mergeable" = "unknown" ]; then
               # GitHub computes mergeability lazily: the first read after a push says
               # "unknown". Ask once more before giving up on this PR.
