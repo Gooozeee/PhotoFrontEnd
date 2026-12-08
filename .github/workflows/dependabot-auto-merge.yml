@@ -1,0 +1,192 @@
+name: Dependabot auto-merge
+
+# Safe pattern: this workflow never checks out or runs PR code. It reads the
+# open Dependabot PRs through the REST API, labels a patch/minor update, and
+# squash-merges it once every other check on its head commit is green. Majors
+# and `automerge:hold` PRs are left for manual review.
+#
+# Everything is REST (`gh api`). `gh pr view` / `gh pr edit` ask GraphQL for
+# `repository.pullRequest.projectCards`, which fails for this owner, so an
+# earlier copy of this file died at its first step and never merged anything.
+#
+# There is no `pull_request_target` job: the sweep itself labels a new PR (a
+# Dependabot PR opened now, or one from before this file existed), so the label
+# cannot go stale and no job runs in the context of the PR. The sweep merges at
+# most ONE pull request per pass. That merge pushes main, whose CI completion
+# triggers the next pass, so every update is checked against the main it lands
+# on; a red or still-building main stops the sweep.
+
+on:
+  workflow_run:
+    workflows: ["Quality gates", "Azure Static Web Apps CI/CD"]
+    types: [completed]
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+
+concurrency:
+  group: dependabot-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Merge one green patch/minor update
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Latest run per check name: a check that failed and was re-run green
+          # leaves the old `failure` row on the commit, and treating every row as
+          # current would keep main red forever.
+          latest_checks() {
+            gh api "repos/$REPO/commits/$1/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name != "sweep")] | group_by(.name) | map(sort_by(.id) | last) | .[] | [.name, .status, .conclusion] | @tsv'
+          }
+
+          # The update type comes from Dependabot's own wording, not from a label:
+          # a stale or hand-added `automerge:ready` must not merge a major. If the
+          # wording cannot be read, the PR is left alone rather than guessed at.
+          update_type() {
+            local body pairs from_version to_version from_major to_major major=0
+            body="$(gh api "repos/$REPO/pulls/$1" --jq '.title + "\n" + (.body // "")')"
+            pairs="$(printf '%s\n' "$body" | grep -oE 'from v?[0-9][^ ]* to v?[0-9][^ ]*' || true)"
+            if [ -z "$pairs" ]; then
+              echo unknown
+              return
+            fi
+            while read -r _ from_version _ to_version; do
+              from_major="${from_version#v}"
+              to_major="${to_version#v}"
+              from_major="${from_major%%.*}"
+              to_major="${to_major%%.*}"
+              if [ "$from_major" != "$to_major" ]; then
+                major=1
+              fi
+            done <<< "$pairs"
+            if [ "$major" -eq 1 ]; then echo major; else echo minor; fi
+          }
+
+          # 1. Never stack updates onto a main that is red or still building.
+          main="$(latest_checks main)"
+          if [ -n "$main" ]; then
+            if [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$2 != "completed"')" ]; then
+              echo "main is still building; the next completed run sweeping will try again."
+              exit 0
+            fi
+            if [ -n "$(printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"')" ]; then
+              echo "::error::main is red; not merging any update onto it."
+              printf '%s\n' "$main" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"'
+              exit 1
+            fi
+          fi
+
+          # 2. Look at every open Dependabot PR and label the ones we have not seen.
+          candidates="$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.user.login == "dependabot[bot]" or .user.login == "app/dependabot") | select(.draft == false) | [.number, ([.labels[].name] | join(","))] | @tsv')"
+
+          if [ -z "$candidates" ]; then
+            echo "No open Dependabot update; nothing to do."
+            exit 0
+          fi
+
+          gh label create "automerge:ready" --color 0e8a16 \
+            --description "Patch/minor Dependabot update; merge once every check is green" --force >/dev/null
+          gh label create "automerge:major" --color b60205 \
+            --description "Major Dependabot update; needs manual review" --force >/dev/null
+          gh label create "automerge:hold" --color fbca04 \
+            --description "Do not merge this Dependabot update automatically" --force >/dev/null
+
+          while IFS=$'\t' read -r number labels; do
+            [ -n "$number" ] || continue
+            case ",$labels," in
+              *",automerge:ready,"*|*",automerge:major,"*) continue ;;
+            esac
+            type="$(update_type "$number")"
+            case "$type" in
+              major)
+                gh api -X POST "repos/$REPO/issues/$number/labels" -f "labels[]=automerge:major" >/dev/null
+                echo "PR #$number bumps a major; labelled automerge:major."
+                ;;
+              minor)
+                gh api -X POST "repos/$REPO/issues/$number/labels" -f "labels[]=automerge:ready" >/dev/null
+                echo "PR #$number is a patch/minor update; labelled automerge:ready."
+                ;;
+              *)
+                echo "PR #$number: cannot read the version change; leaving it unlabelled."
+                ;;
+            esac
+          done <<< "$candidates"
+
+          # 3. Merge at most one green, labelled, patch/minor update. The label is
+          #    re-read and the update type re-derived, so a stale label cannot merge
+          #    a major that was relabelled by hand.
+          while IFS=$'\t' read -r number _labels; do
+            [ -n "$number" ] || continue
+
+            labels="$(gh api "repos/$REPO/issues/$number" --jq '[.labels[].name] | join(",")')"
+            case ",$labels," in
+              *",automerge:hold,"*) echo "PR #$number is held; leaving it open."; continue ;;
+              *",automerge:ready,"*) ;;
+              *) continue ;;
+            esac
+            case ",$labels," in
+              *",automerge:major,"*) echo "PR #$number is a major; leaving it for manual review."; continue ;;
+            esac
+            if [ "$(update_type "$number")" != "minor" ]; then
+              echo "PR #$number no longer reads as a patch/minor update; leaving it open."
+              continue
+            fi
+
+            pr="$(gh api "repos/$REPO/pulls/$number" --jq '[.mergeable, .mergeable_state, .head.sha, .head.ref] | @tsv')"
+            IFS=$'\t' read -r mergeable state head branch <<< "$pr"
+            if [ "$mergeable" != "true" ]; then
+              echo "PR #$number is not mergeable ($state); leaving it open."
+              continue
+            fi
+
+            checks="$(latest_checks "$head")"
+            if [ -z "$checks" ]; then
+              echo "No checks reported yet for PR #$number; the next completed run will try again."
+              continue
+            fi
+            if [ -n "$(printf '%s\n' "$checks" | awk -F'\t' '$2 != "completed"')" ]; then
+              echo "Checks still running for PR #$number; the next completed run will try again."
+              continue
+            fi
+            if [ -n "$(printf '%s\n' "$checks" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"')" ]; then
+              echo "::warning::A check did not succeed on PR #$number; leaving it open for review."
+              printf '%s\n' "$checks" | awk -F'\t' '$3 != "success" && $3 != "neutral" && $3 != "skipped"'
+              continue
+            fi
+            if [ -z "$(printf '%s\n' "$checks" | awk -F'\t' '$3 == "success"')" ]; then
+              echo "No successful checks reported; refusing to merge PR #$number."
+              continue
+            fi
+
+            echo "All checks are green for PR #$number; merging one update."
+            if ! gh api -X PUT "repos/$REPO/pulls/$number/merge" \
+              -f merge_method=squash \
+              -f "commit_title=$(gh api "repos/$REPO/pulls/$number" --jq '.title') (#$number)"; then
+              echo "::warning::the merge call failed for PR #$number; the next pass will retry."
+              continue
+            fi
+            # The head branch may already be gone because of repository settings.
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" >/dev/null 2>&1 || true
+            echo "Merged PR #$number. The push to main triggers the next sweep."
+            exit 0
+          done <<< "$candidates"
+
+          echo "No Dependabot update is ready to merge in this pass."
