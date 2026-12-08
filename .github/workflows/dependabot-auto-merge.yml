@@ -53,7 +53,7 @@ jobs:
           # current would keep main red forever.
           latest_checks() {
             gh api "repos/$REPO/commits/$1/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.name != "sweep")] | group_by(.name) | map(sort_by(.id) | last) | .[] | [.name, .status, .conclusion] | @tsv'
+              --jq '[.check_runs[] | select(.name != "sweep" and .name != "classify" and .name != "merge")] | group_by(.name) | map(sort_by(.id) | last) | .[] | [.name, .status, .conclusion] | @tsv'
           }
 
           # The update type comes from Dependabot's own wording, not from a label:
@@ -152,6 +152,13 @@ jobs:
 
             pr="$(gh api "repos/$REPO/pulls/$number" --jq '[.mergeable, .mergeable_state, .head.sha, .head.ref] | @tsv')"
             IFS=$'\t' read -r mergeable state head branch <<< "$pr"
+            if [ "$mergeable" = "null" ] || [ "$mergeable" = "unknown" ]; then
+              # GitHub computes mergeability lazily: the first read after a push says
+              # "unknown". Ask once more before giving up on this PR.
+              sleep 3
+              pr="$(gh api "repos/$REPO/pulls/$number" --jq '[.mergeable, .mergeable_state, .head.sha, .head.ref] | @tsv')"
+              IFS=$'\t' read -r mergeable state head branch <<< "$pr"
+            fi
             if [ "$mergeable" != "true" ]; then
               echo "PR #$number is not mergeable ($state); leaving it open."
               continue
