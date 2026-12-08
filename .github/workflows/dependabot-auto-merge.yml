@@ -248,22 +248,29 @@ jobs:
               # statusCheckRollup stays null and the rule refuses the merge with a
               # green check on screen (photo #72). Rebase, then close and reopen,
               # which makes GitHub start a real `pull_request` run on that head.
-              # One head is repushed once: the marker comment stops a second pass,
-              # and because a rebase moves the head there is real progress behind
-              # every repeat.
+              #
+              # One head is repushed once. The marker comment is written only
+              # after the reopen succeeded: written earlier, a pass that died or
+              # whose close was refused would leave a marker with no repush, and
+              # every later pass would skip that head for good.
               case "$merge_error" in
                 *"Required status check"*)
                   marker="<!-- sweep-reopened:$head -->"
-                  if gh api --paginate "repos/$REPO/issues/$number/comments?per_page=100" \
-                       --jq '.[].body' 2>/dev/null | grep -qF "$marker"; then
-                    echo "PR #$number: $head was already repushed once; waiting for its pull request check."
+                  if ! bodies="$(gh api --paginate "repos/$REPO/issues/$number/comments?per_page=100" \
+                       --jq '.[].body' 2>/dev/null)"; then
+                    # A failed read is not "no marker": repushing here could
+                    # repush a head that is already marked, and that is the
+                    # amplification this marker exists to stop. The next
+                    # scheduled pass reads again.
+                    echo "::warning::PR #$number: could not read its comments; skipping this pass."
                     continue
                   fi
-                  if ! gh api -X POST "repos/$REPO/issues/$number/comments" \
-                       -f body="$marker" >/dev/null 2>&1; then
-                    echo "::warning::PR #$number could not be marked for a repush; the next pass will retry."
-                    continue
-                  fi
+                  case "$bodies" in
+                    *"$marker"*)
+                      echo "PR #$number: $head was already repushed once; waiting for its pull request check."
+                      continue
+                      ;;
+                  esac
                   if gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
                        -f expected_head_sha="$head" >/dev/null 2>&1; then
                     echo "PR #$number was behind main; rebased it."
@@ -272,7 +279,11 @@ jobs:
                   fi
                   closed="$(gh api -X PATCH "repos/$REPO/pulls/$number" -f state=closed --jq .state 2>/dev/null || true)"
                   if [ "$closed" != "closed" ]; then
-                    echo "::warning::PR #$number could not be closed for the repush; the next pass will retry."
+                    # The PATCH can answer without a state while still applying.
+                    closed="$(gh api "repos/$REPO/pulls/$number" --jq .state 2>/dev/null || true)"
+                  fi
+                  if [ "$closed" != "closed" ]; then
+                    echo "::warning::PR #$number could not be closed for the repush; checking the next candidate."
                     continue
                   fi
                   sleep 2
@@ -289,7 +300,11 @@ jobs:
                     echo "::error::PR #$number is CLOSED and could not be reopened; reopen it by hand."
                     exit 1
                   fi
-                  echo "PR #$number: reopened so its check counts as a pull request check."
+                  if ! gh api -X POST "repos/$REPO/issues/$number/comments" \
+                       -f body="$marker" >/dev/null 2>&1; then
+                    echo "::warning::PR #$number was repushed but the marker comment failed; a later pass may repush it once more."
+                  fi
+                  echo "PR #$number: reopened so its check counts as a pull request check, and marked."
                   exit 0
                   ;;
               esac
