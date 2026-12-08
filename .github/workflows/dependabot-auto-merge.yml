@@ -251,11 +251,19 @@ jobs:
                   branch="$(gh api "repos/$REPO/pulls/$number" --jq .head.ref)"
                   if gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
                        -f expected_head_sha="$head" >/dev/null 2>&1; then
+                    rebase_dispatch_failed=""
                     for workflow in quality.yml; do
                       gh api -X POST "repos/$REPO/actions/workflows/$workflow/dispatches" \
                         -f "ref=$branch" >/dev/null 2>&1 \
-                        || echo "::warning::could not start $workflow for PR #$number's rebased head."
+                        || rebase_dispatch_failed="$workflow"
                     done
+                    if [ -n "$rebase_dispatch_failed" ]; then
+                      # The rebased head carries no checks (the rebase pushed with
+                      # GITHUB_TOKEN), so later passes would skip this PR as "no
+                      # checks reported" and say nothing. Fail loudly instead.
+                      echo "::error::rebased PR #$number but could not start $rebase_dispatch_failed for $branch; its head has no checks."
+                      exit 1
+                    fi
                     echo "PR #$number was behind main; rebased it and started its checks."
                     exit 0
                   fi
