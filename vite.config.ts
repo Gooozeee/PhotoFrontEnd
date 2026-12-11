@@ -9,7 +9,9 @@ const apiProxyTarget =
 export default defineConfig({
   base: '/',
   plugins: [react()],
-  publicDir: resolve(__dirname, 'public'),
+  // Vite 8's native config loader (default in a future major) has no `__dirname`;
+  // Node >=22 provides `import.meta.dirname` instead (engines: >=22).
+  publicDir: resolve(import.meta.dirname, 'public'),
   server: {
     proxy: {
       // The deployed API does not allow localhost CORS. The dev server proxies
