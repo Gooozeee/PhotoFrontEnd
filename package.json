@@ -18,7 +18,7 @@
     "lint": "eslint . --max-warnings=3",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "npm run format:check && npm run typecheck && npm run lint && npm run test:cov && npm run build && node scripts/secret-scan.mjs"
+    "verify": "npm run format:check && npm run typecheck && npm run lint && npm run test:cov && npm run build && node scripts/secret-scan.mjs && if command -v actionlint >/dev/null; then actionlint; else echo 'actionlint not installed, skipping'; fi"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
