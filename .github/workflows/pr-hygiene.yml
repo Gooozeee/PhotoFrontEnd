@@ -127,6 +127,9 @@ jobs:
                 ;;
             esac
 
+            # The backticks are literal Markdown in the summary table, not
+            # command substitution, so the format string stays single-quoted.
+            # shellcheck disable=SC2016
             printf '| #%s | %s | %sd | %sh ago | `%s` | %s |\n' \
               "$number" "$author" "$days" "$quiet" "$state" "$verdict" >> "$GITHUB_STEP_SUMMARY"
           done <<< "$open"
