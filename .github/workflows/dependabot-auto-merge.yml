@@ -307,7 +307,7 @@ jobs:
                   fi
                   sleep 2
                   reopened="no"
-                  for attempt in 1 2 3; do
+                  for _ in 1 2 3; do
                     if gh api -X PATCH "repos/$REPO/pulls/$number" -f state=open >/dev/null 2>&1; then
                       reopened="yes"
                       break
