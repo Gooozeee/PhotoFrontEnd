@@ -47,6 +47,9 @@ jobs:
       - name: Resolve the dependency tree the way the deploy does
         run: npm install --package-lock-only --dry-run --no-audit --no-fund
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Typecheck
         run: npm run typecheck
 
