@@ -2,10 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import UnderConstructionPage from './UnderConstructionPage';
 
-vi.mock('../components/NavBar', () => ({
-  default: () => <nav>nav bar</nav>,
-}));
-
 vi.mock('../components/Footer', () => ({
   default: () => <footer>footer</footer>,
 }));
@@ -23,7 +19,8 @@ describe('UnderConstructionPage', () => {
   it('renders the construction placeholder content', () => {
     render(<UnderConstructionPage />);
 
-    expect(screen.getByText('nav bar')).toBeInTheDocument();
+    // Layout already renders the NavBar: the page must not add a second one.
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.getByText('Page Under Construction')).toBeInTheDocument();
     expect(screen.getByText('Come back for more information')).toBeInTheDocument();
     expect(screen.getByText('footer')).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -43,6 +43,15 @@ function buildPrintPositions(count: number) {
 
 const MOBILE_PRINT_ROTATIONS = [-2.4, 1.8, -1.2, 2.2];
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusable(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => element.tabIndex >= 0,
+  );
+}
+
 type PrintPosition = { left: string; top: string; width: string; rotate: number };
 
 function Print({
@@ -56,12 +65,12 @@ function Print({
   position: PrintPosition;
   isFeature: boolean;
   loading?: boolean;
-  onOpen: () => void;
+  onOpen: (trigger: HTMLElement) => void;
 }) {
   return (
     <motion.button
       type="button"
-      onClick={onOpen}
+      onClick={(event) => onOpen(event.currentTarget)}
       aria-label={`Open ${series.title} series`}
       className={`group absolute cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-8 focus-visible:ring-offset-[#E9E2D6] ${
         isFeature ? 'z-20' : 'z-10 hover:z-30'
@@ -104,12 +113,12 @@ function MobilePrint({
 }: {
   series: Series;
   index: number;
-  onOpen: () => void;
+  onOpen: (trigger: HTMLElement) => void;
 }) {
   return (
     <motion.button
       type="button"
-      onClick={onOpen}
+      onClick={(event) => onOpen(event.currentTarget)}
       aria-label={`Open ${series.title} series`}
       className="group w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-8 focus-visible:ring-offset-[#E9E2D6]"
       initial={{ rotate: MOBILE_PRINT_ROTATIONS[index % MOBILE_PRINT_ROTATIONS.length] }}
@@ -136,21 +145,66 @@ function MobilePrint({
   );
 }
 
-function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void }) {
+function SeriesViewer({
+  series,
+  onClose,
+  restoreFocusTo,
+}: {
+  series: Series;
+  onClose: () => void;
+  restoreFocusTo?: HTMLElement | null;
+}) {
   const [index, setIndex] = useState(0);
   const images = series.images;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(restoreFocusTo);
+  const isPresent = useIsPresent();
+
+  useEffect(() => {
+    closeButtonRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    // The dialog stays mounted through its exit animation; hand focus back as
+    // soon as it starts leaving so nothing behind it is still locked out.
+    if (!isPresent) restoreFocusRef.current?.focus();
+  }, [isPresent]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // While the dialog is exiting it no longer owns the keyboard.
+      if (!isPresent) return;
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowRight') setIndex((current) => (current + 1) % images.length);
       if (event.key === 'ArrowLeft')
         setIndex((current) => (current - 1 + images.length) % images.length);
+      if (event.key === 'Tab') {
+        // aria-modal only hides the background from assistive tech: keep Tab
+        // cycling inside the dialog so the prints behind it stay unreachable.
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusable = getFocusable(dialog);
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || !dialog.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [images.length, onClose]);
+  }, [images.length, isPresent, onClose]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -158,12 +212,6 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
     return () => {
       document.body.style.overflow = previous;
     };
-  }, []);
-
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    closeButtonRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -179,6 +227,7 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
 
   return (
     <motion.div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${series.title} series`}
@@ -235,7 +284,8 @@ function SeriesViewer({ series, onClose }: { series: Series; onClose: () => void
                 type="button"
                 onClick={() => setIndex(imageIndex)}
                 aria-label={`Go to frame ${imageIndex + 1}`}
-                className={`h-14 w-20 shrink-0 cursor-pointer overflow-hidden border transition ${
+                aria-current={imageIndex === index ? 'true' : undefined}
+                className={`h-14 w-20 shrink-0 cursor-pointer overflow-hidden border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] ${
                   imageIndex === index
                     ? 'border-white opacity-100'
                     : 'border-white/15 opacity-45 hover:opacity-100'
@@ -261,10 +311,12 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
   const reduceMotion = Boolean(useReducedMotion());
   const [activeSeries, setActiveSeries] = useState<Series | null>(null);
   const [openingSeriesId, setOpeningSeriesId] = useState<string | null>(null);
+  const [returnFocusTo, setReturnFocusTo] = useState<HTMLElement | null>(null);
   const { series, loading: archiveLoading, error: archiveError, retry } = useArchiveSeries();
   const printPositions = useMemo(() => buildPrintPositions(series.length), [series.length]);
 
-  async function openSeries(item: Series) {
+  async function openSeries(item: Series, trigger?: HTMLElement) {
+    setReturnFocusTo(trigger ?? null);
     if (item.images.length > 0) {
       setActiveSeries(item);
       return;
@@ -394,7 +446,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
             </h2>
             <a
               href="#full-archive"
-              className="pb-2 text-[11px] uppercase tracking-[0.25em] text-black/35 transition-colors hover:text-black/70"
+              className="pb-2 text-[11px] uppercase tracking-[0.25em] text-black/60 transition-colors hover:text-black/70"
             >
               All images ↓
             </a>
@@ -404,9 +456,9 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
               Hover a print to pick it up. Click to open the sequence.
             </p>
             {archiveLoading ? (
-              <p className="mt-3 text-xs text-black/45">Fetching the live archive…</p>
+              <p className="mt-3 text-xs text-black/60">Fetching the live archive…</p>
             ) : archiveError ? (
-              <p className="mt-3 text-xs text-black/45">{archiveError}</p>
+              <p className="mt-3 text-xs text-black/60">{archiveError}</p>
             ) : null}
           </div>
 
@@ -423,11 +475,11 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
                   position={printPositions[index]}
                   isFeature={index === 0}
                   loading={openingSeriesId === item.id}
-                  onOpen={() => void openSeries(item)}
+                  onOpen={(trigger) => void openSeries(item, trigger)}
                 />
               ))}
             </div>
-            <p className="absolute bottom-0 left-0 text-[11px] text-black/35">Hover a print</p>
+            <p className="absolute bottom-0 left-0 text-[11px] text-black/60">Hover a print</p>
           </div>
 
           <div className="mt-10 grid gap-8 md:hidden">
@@ -436,7 +488,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
                 key={item.id}
                 series={item}
                 index={index}
-                onOpen={() => void openSeries(item)}
+                onOpen={(trigger) => void openSeries(item, trigger)}
               />
             ))}
           </div>
@@ -448,14 +500,14 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
           <div id="full-archive" className="mt-16 scroll-mt-24 border-t border-black/10 pt-8">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.25em] text-black/35">
+                <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">
                   Full archive
                 </p>
                 <h3 className="mt-3 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
                   All images.
                 </h3>
               </div>
-              <p className="max-w-sm text-sm leading-6 text-black/55">
+              <p className="max-w-sm text-sm leading-6 text-black/60">
                 The light table is the short edit. Open an album below for the full set.
               </p>
             </div>
@@ -469,7 +521,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
                   <span className="font-display text-xl tracking-[-0.02em]">{item.title}</span>
                   <span
                     aria-hidden
-                    className="text-black/35 transition-transform duration-300 group-hover:translate-x-1"
+                    className="text-black/60 transition-transform duration-300 group-hover:translate-x-1"
                   >
                     →
                   </span>
@@ -557,7 +609,11 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
 
       <AnimatePresence>
         {activeSeries ? (
-          <SeriesViewer series={activeSeries} onClose={() => setActiveSeries(null)} />
+          <SeriesViewer
+            series={activeSeries}
+            onClose={() => setActiveSeries(null)}
+            restoreFocusTo={returnFocusTo}
+          />
         ) : null}
       </AnimatePresence>
     </main>

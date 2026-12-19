@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightTablePoc from './LightTablePoc';
@@ -115,6 +115,46 @@ describe('LightTablePoc', () => {
     });
   });
 
+  it('traps Tab inside the series dialog and returns focus to the trigger on close', async () => {
+    const series = SERIES[0];
+    renderPoc();
+
+    const trigger = screen.getAllByRole('button', { name: `Open ${series.title} series` })[0];
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog', { name: `${series.title} series` });
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(close).toHaveFocus();
+
+    const focusable = within(dialog).getAllByRole('button');
+    const last = focusable[focusable.length - 1];
+
+    last.focus();
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(false);
+    expect(close).toHaveFocus();
+
+    close.focus();
+    expect(fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })).toBe(false);
+    expect(last).toHaveFocus();
+
+    fireEvent.click(close);
+    // The dialog is still animating out, but it no longer owns focus or Tab.
+    expect(trigger).toHaveFocus();
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
+    expect(trigger).toHaveFocus();
+  });
+
+  it('keeps the cream-side labels readable', () => {
+    renderPoc();
+
+    expect(screen.getByRole('link', { name: /All images/ })).toHaveClass('text-black/60');
+    expect(screen.getByText('Hover a print')).toHaveClass('text-black/60');
+    expect(screen.getByText('Full archive')).toHaveClass('text-black/60');
+  });
+
   it('opens a series from the mobile list and jumps to a frame', async () => {
     const series = SERIES[1];
     renderPoc();
@@ -125,9 +165,20 @@ describe('LightTablePoc', () => {
     expect(
       await screen.findByRole('dialog', { name: `${series.title} series` }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to frame 1' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Go to frame 3' }));
 
     expect(await screen.findByText(`3 / ${series.images.length}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to frame 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Go to frame 1' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('renders the static hero and light table', () => {
