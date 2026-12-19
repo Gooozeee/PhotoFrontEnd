@@ -8,6 +8,7 @@ const archiveState = vi.hoisted(() => ({
   series: [] as import('./useArchiveSeries').ArchiveSeries[],
   loading: false,
   error: null as string | null,
+  empty: false,
   retry: vi.fn(),
 }));
 
@@ -38,6 +39,7 @@ describe('LightTablePoc', () => {
     archiveState.series = SERIES;
     archiveState.loading = false;
     archiveState.error = null;
+    archiveState.empty = false;
     archiveState.retry.mockClear();
   });
 
@@ -59,6 +61,18 @@ describe('LightTablePoc', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(archiveState.retry).toHaveBeenCalled();
+  });
+
+  it('shows an empty-archive message instead of a connection error', () => {
+    archiveState.series = [];
+    archiveState.empty = true;
+    renderPoc();
+
+    expect(screen.getByRole('heading', { name: 'No published albums yet.' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Could not reach the archive.' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   it('renders the hero, light table and every series', async () => {

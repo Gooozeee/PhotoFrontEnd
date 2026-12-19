@@ -166,6 +166,17 @@ describe('archive series', () => {
     expect(failed.result.current.series).toEqual([]);
   });
 
+  it('reports a successful but empty archive as empty, not as an error', async () => {
+    fetchWithRetryMock.mockResolvedValue([]);
+
+    const hook = renderHook(() => useArchiveSeries());
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+
+    expect(hook.result.current.empty).toBe(true);
+    expect(hook.result.current.error).toBeNull();
+    expect(hook.result.current.series).toEqual([]);
+  });
+
   it('retries after a failed connection', async () => {
     fetchWithRetryMock
       .mockRejectedValueOnce(new TypeError('network'))

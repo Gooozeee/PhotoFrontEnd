@@ -26,9 +26,14 @@ describe('AdminShell', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Albums' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Library' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Upload' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'AI Metadata' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/admin/library');
+    expect(screen.getByRole('link', { name: 'Upload' })).toHaveAttribute('href', '/admin/upload');
+    expect(screen.getByRole('link', { name: 'Albums' })).toHaveAttribute('href', '/admin/albums');
+    expect(screen.getByRole('link', { name: 'Photos' })).toHaveAttribute('href', '/admin/photos');
+    expect(screen.getByRole('link', { name: 'AI Metadata' })).toHaveAttribute(
+      'href',
+      '/admin/metadata',
+    );
     expect(screen.getByText('content')).toBeInTheDocument();
   });
 
@@ -47,7 +52,7 @@ describe('AdminShell', () => {
     );
 
     const banner = screen.getByText('Post-upload review');
-    const stats = screen.getByText('Albums').closest('section');
+    const stats = screen.getByText('Published').closest('section');
     expect(banner).toBeInTheDocument();
     expect(stats).not.toBeNull();
     // DOCUMENT_POSITION_FOLLOWING: the banner is before the stats in reading order.

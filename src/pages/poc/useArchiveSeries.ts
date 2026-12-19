@@ -79,11 +79,13 @@ export function useArchiveSeries() {
   const [series, setSeries] = useState<ArchiveSeries[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [empty, setEmpty] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const retry = useCallback(() => {
     setLoading(true);
     setError(null);
+    setEmpty(false);
     setReloadToken((token) => token + 1);
   }, []);
 
@@ -97,12 +99,15 @@ export function useArchiveSeries() {
 
         if (liveSeries.length > 0) {
           setSeries(liveSeries);
+          setEmpty(false);
         } else {
-          setError('No published albums were found.');
+          // A successful response with nothing in it is not a failure.
+          setEmpty(true);
         }
       } catch (err) {
         console.warn('archive: live series failed', err);
         if (!cancelled) {
+          setEmpty(false);
           setError(
             isNetworkError(err)
               ? 'Could not reach the archive.'
@@ -119,5 +124,5 @@ export function useArchiveSeries() {
     };
   }, [reloadToken]);
 
-  return { series, loading, error, retry };
+  return { series, loading, error, empty, retry };
 }

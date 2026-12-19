@@ -47,6 +47,18 @@ export function AdminShell({ title, subtitle, active, stats, banner, children }:
             Upload
           </Link>
           <Link
+            to="/admin/albums"
+            className={`px-4 py-2 rounded-xl text-sm transition ${active === 'albums' ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
+          >
+            Albums
+          </Link>
+          <Link
+            to="/admin/photos"
+            className={`px-4 py-2 rounded-xl text-sm transition ${active === 'photos' ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
+          >
+            Photos
+          </Link>
+          <Link
             to="/admin/metadata"
             className={`px-4 py-2 rounded-xl text-sm transition ${active === 'metadata' ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
           >

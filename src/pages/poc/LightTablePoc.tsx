@@ -312,7 +312,13 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
   const [activeSeries, setActiveSeries] = useState<Series | null>(null);
   const [openingSeriesId, setOpeningSeriesId] = useState<string | null>(null);
   const [returnFocusTo, setReturnFocusTo] = useState<HTMLElement | null>(null);
-  const { series, loading: archiveLoading, error: archiveError, retry } = useArchiveSeries();
+  const {
+    series,
+    loading: archiveLoading,
+    error: archiveError,
+    empty: archiveEmpty,
+    retry,
+  } = useArchiveSeries();
   const printPositions = useMemo(() => buildPrintPositions(series.length), [series.length]);
 
   async function openSeries(item: Series, trigger?: HTMLElement) {
@@ -359,6 +365,15 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
         title="Could not reach the archive."
         message="The API may still be waking up. Try again in a moment."
         onRetry={retry}
+      />
+    );
+  }
+
+  if (archiveEmpty && series.length === 0) {
+    return (
+      <ArchiveState
+        title="No published albums yet."
+        message="New work appears here as soon as an album is published."
       />
     );
   }

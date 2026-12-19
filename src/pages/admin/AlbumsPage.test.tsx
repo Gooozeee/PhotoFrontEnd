@@ -161,6 +161,17 @@ describe('AlbumsPage', () => {
     expect(await screen.findByText('Album saved')).toBeInTheDocument();
   });
 
+  it('keeps the set cover shortcut visible when it receives focus', async () => {
+    render(<AlbumsPage />);
+
+    const buttons = await screen.findAllByRole('button', { name: 'Set cover' });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      expect(button).toHaveClass('group-focus-within:opacity-100');
+      expect(button).toHaveClass('focus-visible:opacity-100');
+    }
+  });
+
   it('uses the set cover shortcut for the selected album without a separate save', async () => {
     render(<AlbumsPage />);
 
