@@ -14,11 +14,11 @@ export default function ArchiveState({
   return (
     <main className="min-h-screen bg-[#E9E2D6] px-5 py-24 text-[#0B0B0C] md:px-10 md:py-32">
       <div className="mx-auto max-w-[1500px]">
-        <p className="text-[11px] uppercase tracking-[0.25em] text-black/35">The archive</p>
+        <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">The archive</p>
         <h1 className="mt-5 max-w-3xl font-display text-[clamp(2.8rem,7vw,6rem)] leading-[0.92] tracking-[-0.05em]">
           {title}
         </h1>
-        <p className="mt-5 max-w-md text-sm leading-6 text-black/55">{message}</p>
+        <p className="mt-5 max-w-md text-sm leading-6 text-black/65">{message}</p>
 
         {loading ? (
           <>
