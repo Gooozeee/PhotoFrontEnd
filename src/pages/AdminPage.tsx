@@ -80,7 +80,7 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[#09090B] text-white pt-[140px] px-4">
       <div className="max-w-xl mx-auto rounded-3xl border border-white/10 bg-white/5 p-8 text-center space-y-4">
-        <p className="uppercase tracking-[0.25em] text-xs text-white/40">Admin</p>
+        <p className="uppercase tracking-[0.25em] text-xs text-white/60">Admin</p>
         <h1 className="text-3xl font-semibold">Sign in with GitHub</h1>
         <p className="text-white/60">
           Use the configured Supabase GitHub provider to access the asset manager.

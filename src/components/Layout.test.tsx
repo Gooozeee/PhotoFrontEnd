@@ -4,6 +4,7 @@ import Layout from './Layout';
 
 const routerState = vi.hoisted(() => ({
   pathname: '/',
+  key: 'default',
   navigationType: 'PUSH' as 'POP' | 'PUSH' | 'REPLACE',
 }));
 
@@ -13,7 +14,7 @@ vi.mock('./NavBar', () => ({
 
 vi.mock('react-router-dom', () => ({
   Outlet: () => <main>outlet content</main>,
-  useLocation: () => ({ pathname: routerState.pathname }),
+  useLocation: () => ({ pathname: routerState.pathname, key: routerState.key }),
   useNavigationType: () => routerState.navigationType,
 }));
 

@@ -191,6 +191,15 @@ describe('SingleAlbumPage', () => {
     expect(screen.getByRole('button', { name: /alpha/i })).toBeInTheDocument();
   });
 
+  it('says one photo, not 1 photos, for a single-image album', () => {
+    useImageGalleryMock.images = [makePhoto(0)];
+    useImageGalleryMock.totalCount = 1;
+    render(<SingleAlbumPage />);
+
+    expect(screen.getByText('1 photo')).toBeInTheDocument();
+    expect(screen.getByText('1 photograph')).toBeInTheDocument();
+  });
+
   it('opens the modal when an image is clicked', () => {
     render(<SingleAlbumPage />);
 
