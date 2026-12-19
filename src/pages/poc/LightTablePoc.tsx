@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -159,17 +159,22 @@ function SeriesViewer({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(restoreFocusTo);
+  const isPresent = useIsPresent();
 
   useEffect(() => {
-    const trigger = restoreFocusRef.current;
     closeButtonRef.current?.focus();
-    return () => {
-      trigger?.focus();
-    };
   }, []);
 
   useEffect(() => {
+    // The dialog stays mounted through its exit animation; hand focus back as
+    // soon as it starts leaving so nothing behind it is still locked out.
+    if (!isPresent) restoreFocusRef.current?.focus();
+  }, [isPresent]);
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // While the dialog is exiting it no longer owns the keyboard.
+      if (!isPresent) return;
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowRight') setIndex((current) => (current + 1) % images.length);
       if (event.key === 'ArrowLeft')
@@ -199,7 +204,7 @@ function SeriesViewer({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [images.length, onClose]);
+  }, [images.length, isPresent, onClose]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -279,6 +284,7 @@ function SeriesViewer({
                 type="button"
                 onClick={() => setIndex(imageIndex)}
                 aria-label={`Go to frame ${imageIndex + 1}`}
+                aria-current={imageIndex === index ? 'true' : undefined}
                 className={`h-14 w-20 shrink-0 cursor-pointer overflow-hidden border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] ${
                   imageIndex === index
                     ? 'border-white opacity-100'

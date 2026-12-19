@@ -130,14 +130,17 @@ describe('LightTablePoc', () => {
     const last = focusable[focusable.length - 1];
 
     last.focus();
-    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(false);
     expect(close).toHaveFocus();
 
     close.focus();
-    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(fireEvent.keyDown(window, { key: 'Tab', shiftKey: true })).toBe(false);
     expect(last).toHaveFocus();
 
     fireEvent.click(close);
+    // The dialog is still animating out, but it no longer owns focus or Tab.
+    expect(trigger).toHaveFocus();
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
       timeout: 3000,
     });
@@ -162,9 +165,20 @@ describe('LightTablePoc', () => {
     expect(
       await screen.findByRole('dialog', { name: `${series.title} series` }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to frame 1' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Go to frame 3' }));
 
     expect(await screen.findByText(`3 / ${series.images.length}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to frame 3' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Go to frame 1' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('renders the static hero and light table', () => {

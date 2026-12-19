@@ -99,3 +99,33 @@ already recorded as P3 in the audit and left here.
   first -> last) rather than every intermediate step; the browser run above covers the cycle.
 - `home` renders `LightTablePoc` without the Footer component; footer evidence was taken on the
   404 page.
+
+## Follow-up round (review feedback: code APPROVE, UI PASS WITH NOTES)
+
+Commit `8613ead` was the reviewed revision; this round builds on it.
+
+1. **P2 footer contrast** - `Footer.tsx:17` "Prints and commissions" `text-white/35` -> `white/50`.
+   Neighbouring small print checked: the copyright row is already `white/50` (5.34:1), the
+   social links are `white/55` (~6.2:1). `Footer.test.tsx` asserts both small-print rows.
+2. **P3 thumbnail state** - each frame button now has
+   `aria-current={imageIndex === index ? 'true' : undefined}`; only the current frame carries it
+   (verified in the browser: one `[aria-current]` in the dialog, on frame 1).
+3. **P3 exit-animation trap** - `SeriesViewer` reads `useIsPresent()`: once the dialog starts its
+   0.75 s exit the keydown handler returns early (no Tab trap) and focus is handed back to the
+   trigger immediately instead of on unmount. Measured in Chromium: 100 ms after Esc the dialog is
+   still mounted, focus is on `Open Landscapes series`, and Tab moves to the next page element
+   (`Landscapes` link), not the fading Close button. The test asserts both: focus is back on the
+   trigger and `Tab` is no longer `preventDefault`ed while the dialog is exiting.
+4. **P2 pb-36 at 390 - left open, it is not a safe one-liner.** Measured at 390x844:
+   the bottom chrome is 148 px tall (top 696, bottom 844) while the image reserves
+   `padding-bottom: 144px`; the chrome already extends 4 px past the reservation, so trimming it
+   would put controls over the photo. Moving the counter to the top bar does not shrink the chrome
+   (the counter shares a row with the caption). This needs a layout decision, not a one-liner.
+
+Still open (unchanged): no swipe gesture, "Hover a print" on touch, empty viewer year, print
+metadata `text-black/40-45`, `LightTablePoc.tsx` end-of-roll row `white/30`, and the
+`ArchiveState` contrast noted in the audit.
+
+Gate after this round: `npm run verify` exit 0, 52 files / 428 tests,
+coverage 86.34 lines / 72.29 branches / 82.44 functions / 83.81 statements (thresholds 80/70/70/80).
+Browser screenshot: `/tmp/opencode/ui-review/shots/photo-a11y/lightbox-390-chrome.png`.
