@@ -44,7 +44,7 @@ export function UploadProgressBanner({
   const waitingOnServer = !aggregate && Boolean(currentFileName) && safeCurrentPercent >= 100;
 
   return (
-    <div className="sticky top-24 z-40 space-y-3 rounded-2xl border border-sky-500/40 bg-[#0b1a2a]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur">
+    <div className="sticky top-[calc(6rem+env(safe-area-inset-top))] z-40 space-y-3 rounded-2xl border border-sky-500/40 bg-[#0b1a2a]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur">
       <p className="sr-only" role="status" aria-live="polite">
         {`Upload progress: ${safeCompleted} of ${total} photos done${
           failed > 0 ? `, ${failed} failed` : ''

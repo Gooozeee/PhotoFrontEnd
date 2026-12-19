@@ -724,7 +724,7 @@ export default function PhotosPage() {
       {selectedPhoto ? null : <StatusMessage error={error} message={message} />}
 
       <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[140px] xl:self-start">
+        <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[calc(140px+env(safe-area-inset-top))] xl:self-start">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg">Albums</h2>
             <button

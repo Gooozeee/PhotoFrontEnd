@@ -417,7 +417,10 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
   return (
     <main className="min-h-screen bg-[#0B0B0C] text-[#E9E2D6]">
       {standalone ? (
-        <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b border-white/10 bg-[#0B0B0C]/90 px-5 py-4 md:px-10">
+        <header
+          className="fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b border-white/10 bg-[#0B0B0C]/90 px-5 py-4 md:px-10"
+          style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
+        >
           <div className="flex items-center gap-3">
             <span className="text-[10px] uppercase tracking-[0.3em] text-white/35">POC</span>
             <span className="h-3 w-px bg-white/15" />

@@ -80,7 +80,7 @@ const SoftwareEngineeringPage = () => {
     <div className="bg-[#0B0B0C] text-[#E9E2D6]">
       <section className="relative min-h-[82vh] overflow-hidden bg-[#0B0B0C]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_15%,rgba(217,72,43,0.12),transparent_55%)]" />
-        <div className="relative flex min-h-[82vh] flex-col justify-end px-5 pb-12 pt-32 md:px-10 md:pb-16">
+        <div className="relative flex min-h-[82vh] flex-col justify-end px-5 pb-12 pt-[calc(8rem+env(safe-area-inset-top))] md:px-10 md:pb-16">
           <p className="text-[10px] uppercase tracking-[0.3em] text-white/35">Work</p>
           <motion.h1
             className="mt-5 font-display text-[clamp(3.2rem,10vw,9rem)] leading-[0.82] tracking-[-0.055em] text-[#E9E2D6]"

@@ -83,7 +83,7 @@ function NavBar() {
       variants={navVariants}
       initial="initial"
       animate="animate"
-      className="fixed top-0 w-full z-50 flex flex-col bg-[#0B0B0C]/95 border-b border-white/[0.08]"
+      className="fixed top-0 w-full z-50 flex flex-col bg-[#0B0B0C]/95 border-b border-white/[0.08] pt-[env(safe-area-inset-top)]"
     >
       <div className="flex justify-between items-center px-6 md:px-10 h-[80px]">
         <Link to="/" className="flex-shrink-0 cursor-pointer z-10 w-[140px]">

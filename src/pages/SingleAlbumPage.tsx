@@ -270,7 +270,7 @@ const SingleAlbumPage = () => {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,#1a1815_0%,#0B0B0C_70%)]" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C] via-[#0B0B0C]/45 to-transparent" />
-        <div className="relative flex min-h-[72vh] flex-col justify-end px-5 pb-10 pt-32 md:px-10 md:pb-14">
+        <div className="relative flex min-h-[72vh] flex-col justify-end px-5 pb-10 pt-[calc(8rem+env(safe-area-inset-top))] md:px-10 md:pb-14">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4 text-xs text-white/45">
             <a href="/" className="transition-colors hover:text-white">
               ← All albums

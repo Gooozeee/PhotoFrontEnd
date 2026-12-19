@@ -760,7 +760,7 @@ export default function LibraryPage() {
       />
 
       <section className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="hidden lg:block rounded-3xl border border-white/10 bg-white/5 p-4 space-y-4 lg:sticky lg:top-[140px] lg:self-start">
+        <aside className="hidden lg:block rounded-3xl border border-white/10 bg-white/5 p-4 space-y-4 lg:sticky lg:top-[calc(140px+env(safe-area-inset-top))] lg:self-start">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg">Folders</h2>
             <button
