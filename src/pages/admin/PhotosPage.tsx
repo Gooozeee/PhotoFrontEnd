@@ -666,7 +666,14 @@ export default function PhotosPage() {
   return (
     <AdminShell
       title="Photos"
-      subtitle="Browse by album first, multi-select with Ctrl/Cmd and Shift, and open the editor only when you need it."
+      subtitle={
+        <>
+          Browse by album first,{' '}
+          <span className="hidden md:inline">multi-select with Ctrl/Cmd and Shift, </span>
+          <span className="md:hidden">tap a photo to open it, </span>
+          and open the editor only when you need it.
+        </>
+      }
       active="photos"
       stats={{
         albums: albums.length,
@@ -766,7 +773,7 @@ export default function PhotosPage() {
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-1 text-[10px] uppercase tracking-[0.2em] ${album.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
+                    className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-[0.2em] ${album.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
                   >
                     {album.isPublished ? 'Published' : 'Draft'}
                   </span>
@@ -781,8 +788,11 @@ export default function PhotosPage() {
             <div>
               <h2 className="text-lg">{activeFilterLabel}</h2>
               <p className="text-sm text-white/50">
-                {visiblePhotos.length} visible photo{visiblePhotos.length === 1 ? '' : 's'}. Click
-                to edit, Ctrl/Cmd-click to toggle selection, Shift-click for a range.
+                {visiblePhotos.length} visible photo{visiblePhotos.length === 1 ? '' : 's'}.{' '}
+                <span className="hidden md:inline">
+                  Click to edit, Ctrl/Cmd-click to toggle selection, Shift-click for a range.
+                </span>
+                <span className="md:hidden">Tap to edit.</span>
               </p>
             </div>
             <input
@@ -924,7 +934,7 @@ export default function PhotosPage() {
                       className="h-full w-full object-cover bg-black/30 group-hover:scale-[1.02] transition-transform"
                       loading="lazy"
                     />
-                    <div className="absolute top-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] uppercase tracking-[0.2em] text-white/80">
+                    <div className="absolute top-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-[11px] uppercase tracking-[0.2em] text-white/80">
                       {selectedPhotoIds.includes(photo.id) ? 'Selected' : 'Open'}
                     </div>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-4">

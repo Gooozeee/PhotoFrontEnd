@@ -119,7 +119,7 @@ export default function MetadataQueuePage() {
       <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-white/40">AI metadata queue</p>
+            <p className="text-xs uppercase tracking-[0.25em] text-white/60">AI metadata queue</p>
             <h2 className="text-lg mt-2">Processing status</h2>
           </div>
           <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export default function MetadataQueuePage() {
             { label: 'Failed', value: counts.failed },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <div className="text-[10px] uppercase tracking-[0.25em] text-white/35">
+              <div className="text-[11px] uppercase tracking-[0.25em] text-white/60">
                 {item.label}
               </div>
               <div className="mt-2 text-2xl font-semibold text-white">{item.value}</div>
@@ -212,12 +212,12 @@ export default function MetadataQueuePage() {
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-1 text-[10px] uppercase tracking-[0.2em] ${STATE_STYLES[item.state]}`}
+                    className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-[0.2em] ${STATE_STYLES[item.state]}`}
                   >
                     {item.state}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/40">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/60">
                   <span>Attempts: {item.attempts}</span>
                   {item.completedAt ? (
                     <span>Done: {new Date(item.completedAt).toLocaleString()}</span>

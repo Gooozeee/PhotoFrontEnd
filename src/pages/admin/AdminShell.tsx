@@ -3,7 +3,7 @@ import { signOutAdmin } from '../../lib/supabase';
 
 type Props = {
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   active: 'upload' | 'albums' | 'photos' | 'metadata' | 'library';
   stats: { albums: number; photos: number; published: number };
   banner?: React.ReactNode;

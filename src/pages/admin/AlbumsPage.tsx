@@ -7,7 +7,7 @@ function renderAlbumCover(album: AdminAlbum, className: string) {
   if (!album.coverThumbnailUrl && !album.coverPhotoUrl) {
     return (
       <div
-        className={`${className} flex items-center justify-center bg-black/30 text-sm text-white/40`}
+        className={`${className} flex items-center justify-center bg-black/30 text-sm text-white/60`}
       >
         No cover yet
       </div>
@@ -215,7 +215,7 @@ export default function AlbumsPage() {
       <section className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-3">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-white/40">AI metadata queue</p>
+            <p className="text-xs uppercase tracking-[0.25em] text-white/60">AI metadata queue</p>
             <h2 className="text-lg mt-2">Processing status</h2>
           </div>
           <p className="text-sm text-white/60">
@@ -236,7 +236,7 @@ export default function AlbumsPage() {
             { label: 'Failed', value: queue.filter((item) => item.state === 'Failed').length },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-              <div className="text-[10px] uppercase tracking-[0.25em] text-white/35">
+              <div className="text-[11px] uppercase tracking-[0.25em] text-white/60">
                 {item.label}
               </div>
               <div className="mt-2 text-2xl font-semibold text-white">{item.value}</div>
@@ -280,7 +280,7 @@ export default function AlbumsPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`rounded-full px-2 py-1 text-[10px] uppercase tracking-[0.2em] ${album.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
+                          className={`rounded-full px-2 py-1 text-[11px] uppercase tracking-[0.2em] ${album.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
                         >
                           {album.isPublished ? 'Published' : 'Draft'}
                         </span>
@@ -369,7 +369,7 @@ export default function AlbumsPage() {
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.2em] ${selectedAlbum.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
+                        className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.2em] ${selectedAlbum.isPublished ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/10 text-white/60'}`}
                       >
                         {selectedAlbum.isPublished ? 'Published' : 'Draft'}
                       </span>
@@ -417,7 +417,7 @@ export default function AlbumsPage() {
                     </div>
                   ))}
                   {albumPhotos.length === 0 && (
-                    <div className="text-white/40 text-sm">No photos yet.</div>
+                    <div className="text-white/60 text-sm">No photos yet.</div>
                   )}
                 </div>
               </div>

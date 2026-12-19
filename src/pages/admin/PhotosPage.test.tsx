@@ -18,15 +18,18 @@ vi.mock('./api', () => ({
 vi.mock('./AdminShell', () => ({
   AdminShell: ({
     title,
+    subtitle,
     banner,
     children,
   }: {
     title?: string;
+    subtitle?: React.ReactNode;
     banner?: React.ReactNode;
     children?: React.ReactNode;
   }) => (
     <div>
       <h1>{title}</h1>
+      {subtitle}
       {banner}
       {children}
     </div>
@@ -155,6 +158,16 @@ describe('PhotosPage', () => {
     expect(await screen.findByText('Edit photo')).toBeInTheDocument();
   });
 
+  it('keeps the keyboard hint off the phone copy', async () => {
+    renderPhotosPage();
+
+    expect(await screen.findByText(/multi-select with Ctrl\/Cmd and Shift/)).toHaveClass(
+      'hidden',
+      'md:inline',
+    );
+    expect(screen.getByText(/tap a photo to open it/)).toHaveClass('md:hidden');
+  });
+
   it('shows album-first navigation and filters the grid by album', async () => {
     renderPhotosPage();
 
@@ -166,6 +179,11 @@ describe('PhotosPage', () => {
 
     expect(screen.getByRole('button', { name: 'Open city.jpg' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open landscape.jpg' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Ctrl\/Cmd-click to toggle selection/)).toHaveClass(
+      'hidden',
+      'md:inline',
+    );
+    expect(screen.getByText('Tap to edit.')).toHaveClass('md:hidden');
   });
 
   it('saves the selected photo metadata', async () => {

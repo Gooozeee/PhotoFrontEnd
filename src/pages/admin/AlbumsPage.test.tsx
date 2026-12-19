@@ -172,6 +172,14 @@ describe('AlbumsPage', () => {
     }
   });
 
+  it('keeps the queue chrome readable', async () => {
+    render(<AlbumsPage />);
+
+    expect(await screen.findByText('AI metadata queue')).toHaveClass('text-white/60');
+    const pending = screen.getByText('Pending');
+    expect(pending).toHaveClass('text-[11px]', 'text-white/60');
+  });
+
   it('uses the set cover shortcut for the selected album without a separate save', async () => {
     render(<AlbumsPage />);
 

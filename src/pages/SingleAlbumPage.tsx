@@ -58,7 +58,7 @@ const SingleAlbumPage = () => {
       ? 'Invalid album link'
       : error && images.length === 0
         ? 'Gallery unavailable right now'
-        : `${totalCount || images.length} photos`;
+        : `${totalCount || images.length} ${(totalCount || images.length) === 1 ? 'photo' : 'photos'}`;
 
   const album = albums.find((item) => item.name.toLowerCase() === albumName.toLowerCase()) ?? null;
   const cover = album?.coverUrl ?? images[0]?.url ?? null;
@@ -308,7 +308,9 @@ const SingleAlbumPage = () => {
               Photographs
             </h2>
             <p className="text-xs tabular-nums text-black/60">
-              {loading ? 'Loading' : `${photoCount} photographs`}
+              {loading
+                ? 'Loading'
+                : `${photoCount} ${photoCount === 1 ? 'photograph' : 'photographs'}`}
             </p>
           </div>
 

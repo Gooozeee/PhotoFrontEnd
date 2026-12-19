@@ -169,6 +169,71 @@ describe('LightTablePoc', () => {
     expect(screen.getByText('Full archive')).toHaveClass('text-black/60');
   });
 
+  it('keeps the print metadata readable on cream', () => {
+    const series = SERIES.find((item) => item.year && item.place);
+    expect(series).toBeDefined();
+    renderPoc();
+
+    for (const node of screen.getAllByText(series!.year)) {
+      expect(node).toHaveClass('text-black/60');
+    }
+    for (const node of screen.getAllByText(series!.place)) {
+      expect(node).toHaveClass('text-black/60');
+    }
+  });
+
+  it('speaks to touch on phones and to a pointer on desktop', () => {
+    renderPoc();
+
+    expect(screen.getByText('Tap a print to open the sequence.')).toHaveClass('md:hidden');
+    expect(
+      screen.getByText('Hover a print to pick it up. Click to open the sequence.'),
+    ).toHaveClass('hidden', 'md:inline');
+  });
+
+  it('turns the page with a horizontal swipe on the viewer image', async () => {
+    const series = SERIES[0];
+    renderPoc();
+
+    fireEvent.click(screen.getAllByRole('button', { name: `Open ${series.title} series` })[0]);
+    await screen.findByRole('dialog', { name: `${series.title} series` });
+
+    const first = screen.getByAltText(`${series.title}, frame 1`);
+    // A short or vertical drag is a scroll, not a page turn.
+    fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchEnd(first, { changedTouches: [{ clientX: 180, clientY: 400 }] });
+    expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+
+    fireEvent.touchStart(first, { touches: [{ clientX: 220, clientY: 100 }] });
+    fireEvent.touchEnd(first, {
+      touches: [{ clientX: 160, clientY: 100 }],
+      changedTouches: [{ clientX: 120, clientY: 110 }],
+    });
+    expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+
+    fireEvent.touchStart(first, { touches: [{ clientX: 220, clientY: 100 }] });
+    fireEvent.touchEnd(first, { changedTouches: [{ clientX: 120, clientY: 110 }] });
+    expect(await screen.findByText(`2 / ${series.images.length}`)).toBeInTheDocument();
+
+    const second = screen.getByAltText(`${series.title}, frame 2`);
+    fireEvent.touchStart(second, { touches: [{ clientX: 120, clientY: 100 }] });
+    fireEvent.touchEnd(second, { changedTouches: [{ clientX: 220, clientY: 100 }] });
+    expect(await screen.findByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+  });
+
+  it('leaves the year out of the viewer when a series has none', async () => {
+    const [first] = SERIES;
+    archiveState.series = [{ ...first, id: 'undated', title: 'Undated', year: '', place: '' }];
+    renderPoc();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open Undated series' })[0]);
+    const dialog = await screen.findByRole('dialog', { name: 'Undated series' });
+
+    expect(within(dialog).getByText(`1 / ${first.images.length}`)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/^\d{4}$/)).not.toBeInTheDocument();
+    expect(screen.getByAltText('Undated, frame 1')).toBeInTheDocument();
+  });
+
   it('opens a series from the mobile list and jumps to a frame', async () => {
     const series = SERIES[1];
     renderPoc();

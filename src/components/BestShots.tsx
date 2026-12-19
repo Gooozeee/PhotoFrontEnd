@@ -62,12 +62,12 @@ function BestShots({ limit = 6 }: { limit?: number }) {
       <section id="best-shots" className="mt-16 scroll-mt-24 border-t border-black/10 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-black/35">Best shots</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">Best shots</p>
             <h3 className="mt-3 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
               A short edit from across the archive.
             </h3>
           </div>
-          <p className="max-w-sm text-sm leading-6 text-black/55">Loading the short edit.</p>
+          <p className="max-w-sm text-sm leading-6 text-black/60">Loading the short edit.</p>
         </div>
         <div aria-hidden="true" className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3">
           {Array.from({ length: Math.min(limit, 6) }, (_, index) => (
@@ -83,12 +83,12 @@ function BestShots({ limit = 6 }: { limit?: number }) {
       return (
         <section id="best-shots" className="mt-16 scroll-mt-24 border-t border-black/10 pt-8">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-black/35">Best shots</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">Best shots</p>
             <h3 className="mt-3 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
               A short edit from across the archive.
             </h3>
           </div>
-          <p className="mt-5 max-w-xl text-sm leading-6 text-black/55">{error}</p>
+          <p className="mt-5 max-w-xl text-sm leading-6 text-black/60">{error}</p>
         </section>
       );
     }
@@ -106,12 +106,12 @@ function BestShots({ limit = 6 }: { limit?: number }) {
     <section id="best-shots" className="mt-16 scroll-mt-24 border-t border-black/10 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-black/35">Best shots</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-black/60">Best shots</p>
           <h3 className="mt-3 font-display text-[clamp(1.8rem,3.5vw,3rem)] leading-none tracking-[-0.04em]">
             A short edit from across the archive.
           </h3>
         </div>
-        <p className="max-w-sm text-sm leading-6 text-black/55">Open one to see more like it.</p>
+        <p className="max-w-sm text-sm leading-6 text-black/60">Open one to see more like it.</p>
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3">
@@ -143,10 +143,10 @@ function BestShots({ limit = 6 }: { limit?: number }) {
                   decoding="async"
                 />
               </button>
-              <figcaption className="mt-2 truncate text-[11px] leading-5 text-black/55">
+              <figcaption className="mt-2 truncate text-[11px] leading-5 text-black/60">
                 {caption}
                 {photo.albumName ? (
-                  <span className="text-black/35"> · {photo.albumName}</span>
+                  <span className="text-black/60"> · {photo.albumName}</span>
                 ) : null}
               </figcaption>
             </figure>

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import paiCanyon from '../../assets/Landscapes/Pai Canyon Rain 2023.webp';
@@ -84,7 +84,7 @@ function Print({
       <div className="overflow-hidden bg-white p-2 shadow-[0_18px_50px_rgba(18,14,8,0.18)] [backface-visibility:hidden]">
         <img
           src={series.cover}
-          alt={`${series.title}, ${series.year}`}
+          alt={[series.title, series.year].filter(Boolean).join(', ')}
           className={`w-full object-cover [backface-visibility:hidden] ${isFeature ? 'aspect-[4/3]' : 'aspect-[3/2]'}`}
           loading="lazy"
           decoding="async"
@@ -99,9 +99,13 @@ function Print({
         <span className="font-display text-[clamp(1.1rem,1.6vw,1.7rem)] leading-none tracking-[-0.02em]">
           {series.title}
         </span>
-        <span className="text-[11px] tabular-nums text-black/40">{series.year}</span>
+        {series.year ? (
+          <span className="text-[11px] tabular-nums text-black/60">{series.year}</span>
+        ) : null}
       </div>
-      <p className="mt-1 line-clamp-1 text-[11px] text-black/45">{series.place}</p>
+      {series.place ? (
+        <p className="mt-1 line-clamp-1 text-[11px] text-black/60">{series.place}</p>
+      ) : null}
     </motion.button>
   );
 }
@@ -109,10 +113,12 @@ function Print({
 function MobilePrint({
   series,
   index,
+  loading = false,
   onOpen,
 }: {
   series: Series;
   index: number;
+  loading?: boolean;
   onOpen: (trigger: HTMLElement) => void;
 }) {
   return (
@@ -120,7 +126,7 @@ function MobilePrint({
       type="button"
       onClick={(event) => onOpen(event.currentTarget)}
       aria-label={`Open ${series.title} series`}
-      className="group w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-8 focus-visible:ring-offset-[#E9E2D6]"
+      className="group relative w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9482B] focus-visible:ring-offset-8 focus-visible:ring-offset-[#E9E2D6]"
       initial={{ rotate: MOBILE_PRINT_ROTATIONS[index % MOBILE_PRINT_ROTATIONS.length] }}
       whileTap={{ scale: 0.985, rotate: 0 }}
       transition={{ type: 'spring', stiffness: 220, damping: 24 }}
@@ -128,19 +134,28 @@ function MobilePrint({
       <div className="overflow-hidden bg-white p-2 shadow-[0_18px_50px_rgba(18,14,8,0.18)]">
         <img
           src={series.cover}
-          alt={`${series.title}, ${series.place}`}
+          alt={[series.title, series.place].filter(Boolean).join(', ')}
           className="aspect-[4/3] w-full object-cover"
           loading="lazy"
           decoding="async"
         />
       </div>
+      {loading ? (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0B0B0C]/60 text-[10px] uppercase tracking-[0.2em] text-white">
+          Loading
+        </div>
+      ) : null}
       <div className="mt-3 flex items-baseline justify-between gap-3">
         <span className="font-display text-2xl leading-none tracking-[-0.02em]">
           {series.title}
         </span>
-        <span className="text-[11px] tabular-nums text-black/40">{series.year}</span>
+        {series.year ? (
+          <span className="text-[11px] tabular-nums text-black/60">{series.year}</span>
+        ) : null}
       </div>
-      <p className="mt-1 line-clamp-1 text-[11px] text-black/45">{series.place}</p>
+      {series.place ? (
+        <p className="mt-1 line-clamp-1 text-[11px] text-black/60">{series.place}</p>
+      ) : null}
     </motion.button>
   );
 }
@@ -159,6 +174,7 @@ function SeriesViewer({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(restoreFocusTo);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const isPresent = useIsPresent();
 
   useEffect(() => {
@@ -225,6 +241,28 @@ function SeriesViewer({
     }
   }, [images, index]);
 
+  function handleTouchStart(event: TouchEvent<HTMLImageElement>) {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLImageElement>) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    // A pinch that lifts one finger is not a page turn.
+    if (event.touches.length > 0) return;
+    const touch = event.changedTouches[0];
+    if (!start || !touch || images.length < 2) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    // A short or vertical drag is a scroll, not a page turn.
+    if (Math.abs(deltaX) < 50 || Math.abs(deltaX) < Math.abs(deltaY)) return;
+    setIndex((current) =>
+      deltaX < 0 ? (current + 1) % images.length : (current - 1 + images.length) % images.length,
+    );
+  }
+
   return (
     <motion.div
       ref={dialogRef}
@@ -242,7 +280,9 @@ function SeriesViewer({
           key={images[index]}
           src={images[index]}
           alt={`${series.title}, frame ${index + 1}`}
-          className="absolute inset-0 h-full w-full object-contain px-3 pb-36 pt-20 md:p-8"
+          className="absolute inset-0 h-full w-full touch-pan-y object-contain px-0 pb-28 pt-20 md:p-8"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
           initial={{ opacity: 0.6 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.2, ease: HOUSE_EASE }}
@@ -255,7 +295,12 @@ function SeriesViewer({
         >
           <div>
             <p className="font-display text-2xl leading-none tracking-[-0.02em]">{series.title}</p>
-            <p className="mt-2 text-xs text-white/45">{series.year}</p>
+            <p className="mt-2 flex items-center gap-2 text-xs tabular-nums text-white/60">
+              {series.year ? <span>{series.year}</span> : null}
+              <span>
+                {index + 1} / {images.length}
+              </span>
+            </p>
           </div>
           <button
             ref={closeButtonRef}
@@ -267,17 +312,9 @@ function SeriesViewer({
           </button>
         </div>
 
-        <div
-          className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-5 pt-8 md:p-8"
-          style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <p className="max-w-md text-sm leading-6 text-white/60">{series.caption}</p>
-            <p className="text-sm tabular-nums text-white/60">
-              {index + 1} / {images.length}
-            </p>
-          </div>
-          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-4 md:p-8">
+          <p className="max-w-md text-sm leading-6 text-white/60">{series.caption}</p>
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 md:mt-4">
             {images.map((source, imageIndex) => (
               <button
                 key={`${source}-${imageIndex}`}
@@ -285,7 +322,7 @@ function SeriesViewer({
                 onClick={() => setIndex(imageIndex)}
                 aria-label={`Go to frame ${imageIndex + 1}`}
                 aria-current={imageIndex === index ? 'true' : undefined}
-                className={`h-14 w-20 shrink-0 cursor-pointer overflow-hidden border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] ${
+                className={`h-11 w-16 shrink-0 cursor-pointer overflow-hidden border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0C] md:h-14 md:w-20 ${
                   imageIndex === index
                     ? 'border-white opacity-100'
                     : 'border-white/15 opacity-45 hover:opacity-100'
@@ -446,7 +483,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
           </motion.div>
         </div>
 
-        <div className="pointer-events-none absolute right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-white/35 md:flex md:right-10">
+        <div className="pointer-events-none absolute right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-white/80 [text-shadow:0_1px_10px_rgba(0,0,0,0.9)] md:flex md:right-10">
           <span style={{ writingMode: 'vertical-rl' }}>Scroll</span>
           <span className="block h-10 w-px bg-white/30" />
         </div>
@@ -468,7 +505,10 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
           </div>
           <div className="mt-6">
             <p className="max-w-xl text-sm leading-6 text-black/60">
-              Hover a print to pick it up. Click to open the sequence.
+              <span className="md:hidden">Tap a print to open the sequence.</span>
+              <span className="hidden md:inline">
+                Hover a print to pick it up. Click to open the sequence.
+              </span>
             </p>
             {archiveLoading ? (
               <p className="mt-3 text-xs text-black/60">Fetching the live archive…</p>
@@ -503,6 +543,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
                 key={item.id}
                 series={item}
                 index={index}
+                loading={openingSeriesId === item.id}
                 onOpen={(trigger) => void openSeries(item, trigger)}
               />
             ))}
@@ -583,7 +624,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C] via-[#0B0B0C]/30 to-transparent" />
         <div className="relative flex min-h-[72vh] flex-col justify-end p-5 md:p-10">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-white/40">End of roll</p>
+          <p className="text-[10px] uppercase tracking-[0.3em] text-white/60">End of roll</p>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
             <div>
               <h2 className="font-display text-[clamp(2rem,5vw,4.2rem)] leading-[0.95] tracking-[-0.04em] text-white">
@@ -615,7 +656,7 @@ export default function LightTablePoc({ standalone = true }: { standalone?: bool
               </a>
             </div>
           </div>
-          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-4 text-[10px] uppercase tracking-[0.25em] text-white/30">
+          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-4 text-[10px] uppercase tracking-[0.25em] text-white/50">
             <span>Michal Guzy</span>
             <span>{standalone ? 'Light table POC' : 'De Goose Productions'}</span>
           </div>

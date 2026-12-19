@@ -1052,7 +1052,7 @@ export default function LibraryPage() {
                     <div className="truncate text-sm font-medium">{photo.fileName}</div>
                   </div>
                   {photo.rating != null ? (
-                    <div className="absolute top-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] text-white/80">
+                    <div className="absolute top-2 right-2 rounded-full bg-black/65 px-2 py-0.5 text-[11px] text-white/80">
                       {photo.rating}/10
                     </div>
                   ) : null}
