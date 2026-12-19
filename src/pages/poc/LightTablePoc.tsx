@@ -7,6 +7,7 @@ import rathlinSunset from '../../assets/Landscapes/Rathlin Island Sunset 2023.we
 import BestShots from '../../components/BestShots';
 import SmartCollections from '../../components/SmartCollections';
 import ArchiveState from '../../components/ArchiveState';
+import { formatImageCounter } from '../../utils/formatImageCounter';
 import { getPreviewImageUrl } from '../../utils/getPreviewImageUrl';
 import { fetchSeriesImages, useArchiveSeries, type ArchiveSeries } from './useArchiveSeries';
 
@@ -280,7 +281,7 @@ function SeriesViewer({
           key={images[index]}
           src={images[index]}
           alt={`${series.title}, frame ${index + 1}`}
-          className="absolute inset-0 h-full w-full touch-pan-y object-contain px-0 pb-28 pt-20 md:p-8"
+          className="absolute inset-0 h-full w-full touch-pan-y object-contain px-0 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-20 md:p-8"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           initial={{ opacity: 0.6 }}
@@ -297,9 +298,7 @@ function SeriesViewer({
             <p className="font-display text-2xl leading-none tracking-[-0.02em]">{series.title}</p>
             <p className="mt-2 flex items-center gap-2 text-xs tabular-nums text-white/60">
               {series.year ? <span>{series.year}</span> : null}
-              <span>
-                {index + 1} / {images.length}
-              </span>
+              <span>{formatImageCounter(index + 1, images.length)}</span>
             </p>
           </div>
           <button

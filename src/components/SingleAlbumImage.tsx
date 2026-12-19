@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import ImageModal from './ImageModal';
 import { motion, useReducedMotion } from 'framer-motion';
+import { formatImageCounter } from '../utils/formatImageCounter';
 
 interface Props {
   imageSource: string;
@@ -144,7 +145,7 @@ const SingleAlbumImage = ({
           </span>
           {imageIndex !== undefined && totalImages ? (
             <span className="shrink-0 text-[11px] tabular-nums text-black/60">
-              {String(imageIndex + 1).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
+              {formatImageCounter(imageIndex + 1, totalImages)}
             </span>
           ) : null}
         </div>

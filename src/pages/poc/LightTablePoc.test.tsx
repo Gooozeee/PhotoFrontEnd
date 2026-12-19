@@ -106,10 +106,14 @@ describe('LightTablePoc', () => {
     expect(
       await screen.findByRole('dialog', { name: `${series.title} series` }),
     ).toBeInTheDocument();
-    expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`01 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(await screen.findByText(`2 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`02 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
@@ -202,23 +206,31 @@ describe('LightTablePoc', () => {
     // A short or vertical drag is a scroll, not a page turn.
     fireEvent.touchStart(first, { touches: [{ clientX: 200, clientY: 100 }] });
     fireEvent.touchEnd(first, { changedTouches: [{ clientX: 180, clientY: 400 }] });
-    expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`01 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
 
     fireEvent.touchStart(first, { touches: [{ clientX: 220, clientY: 100 }] });
     fireEvent.touchEnd(first, {
       touches: [{ clientX: 160, clientY: 100 }],
       changedTouches: [{ clientX: 120, clientY: 110 }],
     });
-    expect(screen.getByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`01 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
 
     fireEvent.touchStart(first, { touches: [{ clientX: 220, clientY: 100 }] });
     fireEvent.touchEnd(first, { changedTouches: [{ clientX: 120, clientY: 110 }] });
-    expect(await screen.findByText(`2 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`02 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
 
     const second = screen.getByAltText(`${series.title}, frame 2`);
     fireEvent.touchStart(second, { touches: [{ clientX: 120, clientY: 100 }] });
     fireEvent.touchEnd(second, { changedTouches: [{ clientX: 220, clientY: 100 }] });
-    expect(await screen.findByText(`1 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`01 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
   });
 
   it('leaves the year out of the viewer when a series has none', async () => {
@@ -229,7 +241,9 @@ describe('LightTablePoc', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Open Undated series' })[0]);
     const dialog = await screen.findByRole('dialog', { name: 'Undated series' });
 
-    expect(within(dialog).getByText(`1 / ${first.images.length}`)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(`01 / ${String(first.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
     expect(within(dialog).queryByText(/^\d{4}$/)).not.toBeInTheDocument();
     expect(screen.getByAltText('Undated, frame 1')).toBeInTheDocument();
   });
@@ -250,7 +264,9 @@ describe('LightTablePoc', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Go to frame 3' }));
 
-    expect(await screen.findByText(`3 / ${series.images.length}`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`03 / ${String(series.images.length).padStart(2, '0')}`),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Go to frame 3' })).toHaveAttribute(
       'aria-current',
       'true',
