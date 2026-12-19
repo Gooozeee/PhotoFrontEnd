@@ -53,3 +53,14 @@ slice's scope (recorded, not fixed here).
 Copy read as a first-time user: "No published albums yet." names the state and the
 follow-up sentence says when work will appear; "Albums"/"Photos" match the page titles;
 "Set cover" names the action.
+
+## Review round (code APPROVE, UI PASS WITH NOTES)
+
+- P1 `ArchiveState.tsx:19` eyebrow -> `text-black/60`: measured 5.30:1 at 11 px on #E9E2D6.
+- P2 `ArchiveState.tsx` message -> `text-black/65`: measured 6.33:1 at 14 px.
+- P3 `AlbumsPage.tsx` "Set cover" -> `text-[11px] py-1.5`.
+- POP scroll restoration left as is: the reviewer confirmed the back-button offset is a
+  browser/loading clamp, not this diff; it goes to TD-223 as a follow-up.
+
+`npm run verify` exit 0 again: 52 files, 432 tests, 86.42 lines / 72.46 branches.
+Visual re-check: `/tmp/opencode/ui-p2/shots/empty-archive-1440-after-review.png`.

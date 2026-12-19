@@ -410,7 +410,7 @@ export default function AlbumsPage() {
                       <button
                         type="button"
                         onClick={() => void saveCoverPhoto(photo.id)}
-                        className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black transition"
+                        className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-1.5 text-[11px] uppercase tracking-[0.2em] text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black transition"
                       >
                         Set cover
                       </button>
