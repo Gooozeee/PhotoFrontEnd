@@ -98,6 +98,9 @@ const ImageModal = ({
         Boolean(target.closest('button, a, input, textarea, select, [role="button"]'));
 
       if (e.key === 'Escape') {
+        // This dialog sits on top of any overlay that opened it (the search
+        // results, for example): consume Esc so only the viewer closes.
+        e.stopPropagation();
         handleClose();
       } else if (!similarPhotoRef.current && e.key === 'ArrowRight' && onNext) {
         onNext();

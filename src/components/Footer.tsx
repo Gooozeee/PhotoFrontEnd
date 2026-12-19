@@ -56,7 +56,7 @@ const Footer = () => {
       </div>
 
       <div className="border-t border-white/10 px-5 py-5 md:px-10">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap justify-between gap-3 text-[10px] uppercase tracking-[0.25em] text-white/30">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap justify-between gap-3 text-[10px] uppercase tracking-[0.25em] text-white/50">
           <span>© {new Date().getFullYear()} Michal Guzy</span>
           <span>De Goose Productions</span>
         </div>

@@ -158,6 +158,20 @@ describe('ImageModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('consumes Escape so an overlay underneath stays open', () => {
+    const onClose = vi.fn();
+    const onWindowKeyDown = vi.fn();
+    window.addEventListener('keydown', onWindowKeyDown);
+
+    render(<ImageModal imageUrl="test.jpg" onClose={onClose} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    vi.runAllTimers();
+
+    expect(onClose).toHaveBeenCalled();
+    expect(onWindowKeyDown).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', onWindowKeyDown);
+  });
+
   it('does not advance when Space activates a control', () => {
     const onNext = vi.fn();
     const full = 'https://cdn.example.com/photos/abc/full.webp';

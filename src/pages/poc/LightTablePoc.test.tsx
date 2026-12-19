@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightTablePoc from './LightTablePoc';
@@ -113,6 +113,43 @@ describe('LightTablePoc', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
       timeout: 3000,
     });
+  });
+
+  it('traps Tab inside the series dialog and returns focus to the trigger on close', async () => {
+    const series = SERIES[0];
+    renderPoc();
+
+    const trigger = screen.getAllByRole('button', { name: `Open ${series.title} series` })[0];
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog', { name: `${series.title} series` });
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(close).toHaveFocus();
+
+    const focusable = within(dialog).getAllByRole('button');
+    const last = focusable[focusable.length - 1];
+
+    last.focus();
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(close).toHaveFocus();
+
+    close.focus();
+    fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+
+    fireEvent.click(close);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
+    expect(trigger).toHaveFocus();
+  });
+
+  it('keeps the cream-side labels readable', () => {
+    renderPoc();
+
+    expect(screen.getByRole('link', { name: /All images/ })).toHaveClass('text-black/60');
+    expect(screen.getByText('Hover a print')).toHaveClass('text-black/60');
+    expect(screen.getByText('Full archive')).toHaveClass('text-black/60');
   });
 
   it('opens a series from the mobile list and jumps to a frame', async () => {
