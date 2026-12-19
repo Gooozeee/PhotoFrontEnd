@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { IoChevronBack, IoChevronForward, IoExpand, IoContract } from 'react-icons/io5';
 import { motion, useReducedMotion } from 'framer-motion';
+import { formatImageCounter } from '../utils/formatImageCounter';
 import SimilarPhotosRow from './SimilarPhotosRow';
 import { clampCaption } from '../utils/clampCaption';
 import { getPreviewImageUrl } from '../utils/getPreviewImageUrl';
@@ -237,9 +238,7 @@ const ImageModal = ({
         >
           <div className="whitespace-nowrap text-[10px] uppercase tracking-[0.25em] text-white/45">
             {!similarPhoto && totalImages > 1 ? (
-              <span className="tabular-nums">
-                {String(imageIndex).padStart(2, '0')} / {String(totalImages).padStart(2, '0')}
-              </span>
+              <span className="tabular-nums">{formatImageCounter(imageIndex, totalImages)}</span>
             ) : (
               <span>Photograph</span>
             )}
