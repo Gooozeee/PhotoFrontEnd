@@ -21,7 +21,7 @@ const HomePage = () => {
   return (
     <>
       {adminMessage ? (
-        <div className="relative z-40 px-4 pb-4 pt-[110px] sm:pt-[120px]">
+        <div className="relative z-40 px-4 pb-4 pt-[calc(110px+env(safe-area-inset-top))] sm:pt-[calc(120px+env(safe-area-inset-top))]">
           <div
             role="alert"
             className="mx-auto max-w-3xl border border-[#D9482B]/40 bg-[#D9482B]/10 p-4 text-sm text-[#F0D9D2]"

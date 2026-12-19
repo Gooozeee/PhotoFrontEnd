@@ -32,7 +32,7 @@ export default function PhotoEditorModal({ photo, albums, saving, onSave, onClos
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 py-6 md:px-8 md:py-10">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-[max(2.5rem,env(safe-area-inset-top))]">
       <div className="mx-auto flex h-full max-w-7xl items-stretch justify-end">
         <aside
           role="dialog"

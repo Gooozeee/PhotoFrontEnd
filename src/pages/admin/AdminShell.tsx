@@ -17,7 +17,7 @@ export function AdminShell({ title, subtitle, active, stats, banner, children }:
   }
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-white pt-[120px] px-4 md:px-8 pb-10">
+    <div className="min-h-screen bg-[#09090B] text-white pt-[calc(120px+env(safe-area-inset-top))] px-4 md:px-8 pb-10">
       <div className="max-w-7xl mx-auto space-y-6">
         <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-white/4 p-6 md:p-8 flex items-start justify-between gap-4 flex-wrap shadow-2xl shadow-black/20">
           <div>

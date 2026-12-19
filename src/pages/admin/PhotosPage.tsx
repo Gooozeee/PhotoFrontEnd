@@ -724,7 +724,7 @@ export default function PhotosPage() {
       {selectedPhoto ? null : <StatusMessage error={error} message={message} />}
 
       <section className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[140px] xl:self-start">
+        <aside className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 xl:sticky xl:top-[calc(140px+env(safe-area-inset-top))] xl:self-start">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg">Albums</h2>
             <button
@@ -951,7 +951,7 @@ export default function PhotosPage() {
         </div>
 
         {selectedPhoto ? (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 py-6 md:px-8 md:py-10">
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-[max(2.5rem,env(safe-area-inset-top))]">
             <div className="mx-auto flex h-full max-w-7xl items-stretch justify-end">
               <aside
                 role="dialog"

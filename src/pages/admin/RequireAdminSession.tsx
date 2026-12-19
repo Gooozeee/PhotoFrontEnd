@@ -59,7 +59,7 @@ export default function RequireAdminSession() {
 
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#09090B] text-white pt-[140px] px-4 text-center">
+      <div className="min-h-screen bg-[#09090B] text-white pt-[calc(140px+env(safe-area-inset-top))] px-4 text-center">
         Checking admin session...
       </div>
     );

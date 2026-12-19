@@ -318,7 +318,7 @@ export default function AlbumsPage() {
           </form>
         </div>
 
-        <div className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 sticky top-[140px] self-start">
+        <div className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4 sticky top-[calc(140px+env(safe-area-inset-top))] self-start">
           {selectedAlbum ? (
             <form key={selectedAlbum.id} className="space-y-4" onSubmit={saveAlbum}>
               <div className="grid gap-4">
