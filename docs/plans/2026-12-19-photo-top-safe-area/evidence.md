@@ -13,6 +13,7 @@ Plan: [plan.md](plan.md).
 | Page offsets assume an 80 px nav | `HomePage`, `AdminPage` x2, `AdminShell`, `RequireAdminSession`, `SoftwareEngineeringPage`, `SingleAlbumPage` | `pt-[calc(<old>+env(safe-area-inset-top))]`, so the clearance over the nav is unchanged when the inset is non-zero and byte-identical when it is 0. |
 | Sticky admin columns and upload banner | `AlbumsPage`, `LibraryPage`, `PhotosPage`, `UploadProgressBanner` | Same `env()` added to their sticky `top`. |
 | Standalone POC header under the notch | `src/pages/poc/LightTablePoc.tsx` | `paddingTop: max(1rem, env(safe-area-inset-top))`, the same pattern the viewer chrome in that file already uses. |
+| Admin editor overlays with a 24 px top pad | `PhotosPage.tsx:954`, `PhotoEditorModal.tsx:35` | `pt-[max(1.5rem,env(safe-area-inset-top))]` (and `md:pt-[max(2.5rem,...)]`) so the dialog cannot start under the notch in a home-screen app; the previous `py-6 md:py-10` is split into `pb` + `pt`. |
 
 `ImageModal` and the series viewer already reserved `env(safe-area-inset-top)` and are untouched.
 
@@ -55,3 +56,11 @@ Detector `impeccable detect --json --changed`: `[]`, 0 findings.
 - P3: the inset band has no hairline against the status bar; the nav's own border is enough.
 - Audit: A11y 3, Performance 4, Theming 2 (hard-coded hex is the incumbent system), Responsive 4,
   Implementation integrity 4 -> 17/20 Good.
+
+## Code review
+
+Independent `review` subagent on the diff: **APPROVE WITH NOTES**, no blockers. It verified every
+top offset in `src` was covered, that the Tailwind arbitrary values exist in the built CSS, and
+that the non-notched case resolves to the old geometry. Its P2s: left/right landscape insets are
+not reserved (out of TD-234's top-inset scope, follow-up); the two admin editor overlays with a
+24 px top pad (fixed in the second revision); P3: this UI review is marked degraded.
