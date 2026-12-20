@@ -20,10 +20,10 @@ Test Files  5 passed (5)
 ```
 lint: 0 errors, 2 warnings (ceiling 3, pre-existing)
 Test Files  55 passed (55)
-     Tests  470 passed (470)
-All files   | 84.76 lines | 73.12 branches | 83.47 functions | 87.26 statements
+     Tests  471 passed (471)
+All files   | 84.77 lines | 73.12 branches | 83.50 functions | 87.27 statements
 thresholds | 80 lines | 70 branches | 70 functions | 80 statements
-secret-scan: clean (177 source files)
+secret-scan: clean (179 source files)
 actionlint not installed, skipping
 ```
 
@@ -31,8 +31,8 @@ actionlint not installed, skipping
 
 - `api.test.ts`: the per-file idempotency key is sent, is omitted when absent, and
   `updatePhotoAlbum` sends `PATCH /api/photos/{id}` with `{ albumId }` only.
-- `uploadIdempotency.test.ts`: the key is a UUID, is reused for the same file, and differs for
-  another file.
+- `uploadIdempotency.test.ts`: the key is a UUID, is reused for the same file, differs for
+  another file, and is forgotten once the upload succeeded.
 - `UploadPage.test.tsx`: a failed upload retried from "Retry failed" reuses the same key.
 - `LibraryPage.test.tsx`: a move calls the album-only patch; a photo that left the folder after a
   refresh is not moved; a library upload carries a key.

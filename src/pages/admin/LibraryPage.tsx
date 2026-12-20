@@ -20,7 +20,7 @@ import {
   MAX_CONCURRENT_UPLOADS,
   runWithConcurrency,
 } from './uploadConcurrency';
-import { getUploadKey } from './uploadIdempotency';
+import { forgetUploadKey, getUploadKey } from './uploadIdempotency';
 import type { AdminAlbum, AdminPhoto, UpdateAlbumPayload } from './types';
 import FolderTree from '../../components/admin/FolderTree';
 import ContextMenu, { type ContextMenuItem } from '../../components/admin/ContextMenu';
@@ -538,6 +538,8 @@ export default function LibraryPage() {
             { idempotencyKey: getUploadKey(uploadKeysRef.current, file) },
           );
           uploaded += 1;
+          // The key dedupes retries, not a later intentional re-upload of the file.
+          forgetUploadKey(uploadKeysRef.current, file);
           settle(index, false);
         } catch (err) {
           failed += 1;

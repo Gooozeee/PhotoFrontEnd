@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createUploadKey, getUploadKey } from './uploadIdempotency';
+import { createUploadKey, forgetUploadKey, getUploadKey } from './uploadIdempotency';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -28,5 +28,14 @@ describe('upload idempotency keys', () => {
 
     expect(otherName).not.toBe(first);
     expect(otherBytes).not.toBe(first);
+  });
+
+  it('starts a new key after the upload succeeded', () => {
+    const cache = new Map<string, string>();
+    const first = getUploadKey(cache, file('beach.jpg'));
+
+    forgetUploadKey(cache, file('beach.jpg'));
+
+    expect(getUploadKey(cache, file('beach.jpg'))).not.toBe(first);
   });
 });

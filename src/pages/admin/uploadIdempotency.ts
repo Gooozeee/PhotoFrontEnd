@@ -23,7 +23,7 @@ export function createUploadKey(): string {
  * duplicating. A different file always gets a new key.
  */
 export function getUploadKey(cache: Map<string, string>, file: File): string {
-  const identity = `${file.name}:${file.size}:${file.lastModified}`;
+  const identity = fileIdentity(file);
   const existing = cache.get(identity);
   if (existing) {
     return existing;
@@ -32,4 +32,16 @@ export function getUploadKey(cache: Map<string, string>, file: File): string {
   const key = createUploadKey();
   cache.set(identity, key);
   return key;
+}
+
+/**
+ * Drops the cached key once the upload succeeded: an intentional re-upload of the same
+ * file later in the session is a new photo, not a retry.
+ */
+export function forgetUploadKey(cache: Map<string, string>, file: File): void {
+  cache.delete(fileIdentity(file));
+}
+
+function fileIdentity(file: File): string {
+  return `${file.name}:${file.size}:${file.lastModified}`;
 }
