@@ -127,6 +127,19 @@ describe('ImageModal', () => {
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', secondPreview);
   });
 
+  it('falls back to the original once when the preview fails', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={full} onClose={() => undefined} />);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+
+    fireEvent.error(screen.getByAltText('Full size view'));
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+  });
+
   it('falls back to the preview once when the original fails', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
     const preview = 'https://cdn.example.com/photos/abc/preview.webp';
