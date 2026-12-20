@@ -215,6 +215,18 @@ describe('LibraryPage', () => {
     fireEvent.doubleClick(screen.getByRole('button', { name: /loose\.jpg/ }));
 
     expect(screen.getByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveFocus();
+  });
+
+  it('moves focus into the editor when it opens from the context menu', async () => {
+    renderLibraryPage();
+
+    const card = await screen.findByRole('button', { name: /loose\.jpg/ });
+    fireEvent.contextMenu(card, { clientX: 100, clientY: 80 });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit metadata' }));
+
+    expect(screen.getByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'File name' })).toHaveFocus();
   });
 
   it('creates a new album from the toolbar', async () => {
