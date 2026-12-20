@@ -187,4 +187,22 @@ describe('ContextMenu', () => {
     expect(trigger).toHaveFocus();
     trigger.remove();
   });
+
+  it('does not restore focus after an outside pointer down', () => {
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const onClose = vi.fn();
+
+    const { unmount } = render(
+      <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Open' }]} />,
+    );
+
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    expect(trigger).not.toHaveFocus();
+    trigger.remove();
+  });
 });

@@ -41,7 +41,9 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
 
     return () => {
       if (restoreFocusRef.current) {
-        returnFocusRef.current?.focus();
+        // A plain focus() scrolls the target into view, which would yank the
+        // page back to the trigger after the menu was dismissed by scrolling.
+        returnFocusRef.current?.focus({ preventScroll: true });
       }
     };
   }, []);
@@ -97,6 +99,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
       ) {
         return;
       }
+      restoreFocusRef.current = false;
       onClose();
     }
 
