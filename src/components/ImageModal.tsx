@@ -41,7 +41,7 @@ const ImageModal = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [similarPhoto, setSimilarPhoto] = useState<DiscoveryPhoto | null>(null);
-  const [showOriginal, setShowOriginal] = useState(true);
+  const [showOriginal, setShowOriginal] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [originalFailed, setOriginalFailed] = useState(false);
   const handleClose = useCallback(() => {
@@ -57,9 +57,9 @@ const ImageModal = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const similarPhotoRef = useRef<DiscoveryPhoto | null>(null);
   const hideControlsTimer = useRef<NodeJS.Timeout | null>(null);
-  // The viewer opens on the original for sharpness; Preview swaps in the 800 px
-  // variant for a lighter load, and a failed original falls back to it. A
-  // similar-photo swap starts on the preview to cap egress.
+  // The viewer opens on the 800 px preview to cap egress (TD-53): the original
+  // is one tap away for sharpness, and a failed preview falls back to it. The
+  // same rule holds for a similar-photo swap and for album navigation.
   const originalUrl = similarPhoto?.url ?? providedOriginalUrl ?? imageUrl;
   const previewUrl = getPreviewImageUrl(originalUrl) ?? originalUrl;
   const hasLargerOriginal = previewUrl !== originalUrl;
@@ -141,10 +141,9 @@ const ImageModal = ({
   if (prevOriginalUrl !== originalUrl) {
     setPrevOriginalUrl(originalUrl);
     setImageLoaded(false);
-    // Album navigation and returning from a similar photo start on the original;
-    // only a similar-photo swap opens on the preview to cap egress until the
-    // visitor presses Original.
-    setShowOriginal(!(similarPhoto && similarPhoto.url === originalUrl));
+    // Every photo opens on the preview: album navigation used to jump back to
+    // the original, which is the per-thumbnail egress TD-53 measured.
+    setShowOriginal(false);
     setImageFailed(false);
     setOriginalFailed(false);
   }

@@ -141,7 +141,10 @@ const HighlightsStrip = () => {
                   >
                     <img
                       src={
-                        getPreviewImageUrl(photo.thumbnailUrl) ?? photo.thumbnailUrl ?? photo.url
+                        getPreviewImageUrl(photo.thumbnailUrl) ??
+                        photo.thumbnailUrl ??
+                        getPreviewImageUrl(photo.url) ??
+                        photo.url
                       }
                       alt={clampCaption(photo.caption) ?? photo.fileName}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"

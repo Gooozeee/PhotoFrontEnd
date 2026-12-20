@@ -80,6 +80,27 @@ describe('SimilarPhotosRow', () => {
     expect(onReset).toHaveBeenCalled();
   });
 
+  it('serves the strip from thumbnails, never originals', () => {
+    similarState.photos = [
+      {
+        ...makePhoto('with-thumb', 'a'),
+        url: 'https://cdn.example.com/photos/a/full.webp',
+        thumbnailUrl: 'https://cdn.example.com/photos/a/thumb.webp',
+      },
+      {
+        ...makePhoto('no-thumb', 'a'),
+        url: 'https://cdn.example.com/photos/b/full.webp',
+        thumbnailUrl: null,
+      },
+    ];
+
+    render(<SimilarPhotosRow photoId="p1" onSelect={vi.fn()} />);
+
+    const images = screen.getAllByRole('img');
+    expect(images[0]).toHaveAttribute('src', 'https://cdn.example.com/photos/a/thumb.webp');
+    expect(images[1]).toHaveAttribute('src', 'https://cdn.example.com/photos/b/thumb.webp');
+  });
+
   it('calls onSelect with the clicked photo id', () => {
     const onSelect = vi.fn();
     render(<SimilarPhotosRow photoId="p1" onSelect={onSelect} />);

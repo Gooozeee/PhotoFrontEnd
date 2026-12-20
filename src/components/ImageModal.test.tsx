@@ -66,19 +66,19 @@ describe('ImageModal', () => {
     expect(screen.getByLabelText('Close image')).toBeInTheDocument();
   });
 
-  it('opens on the original and can drop to the preview', () => {
+  it('opens on the preview and can open the original', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
     const preview = 'https://cdn.example.com/photos/abc/preview.webp';
 
     render(<ImageModal imageUrl={full} onClose={() => undefined} />);
 
     const image = screen.getByAltText('Full size view');
-    expect(image).toHaveAttribute('src', full);
+    expect(image).toHaveAttribute('src', preview);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
     fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
   });
 
   it('accepts a grid preview plus the original separately', () => {
@@ -87,17 +87,18 @@ describe('ImageModal', () => {
 
     render(<ImageModal imageUrl={preview} originalImageUrl={full} onClose={() => undefined} />);
 
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
-    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
   });
 
   it('opens similar photos on the preview to cap egress', () => {
     const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
 
     render(<ImageModal imageUrl={full} photoId="p1" totalImages={3} onClose={() => undefined} />);
 
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
 
     fireEvent.click(screen.getByRole('button', { name: 'View similar photo sim2.webp' }));
 
@@ -108,21 +109,35 @@ describe('ImageModal', () => {
     expect(screen.getByRole('button', { name: 'Open the original photo' })).toBeInTheDocument();
   });
 
-  it('keeps album navigation on the original after a preview detour', () => {
+  it('keeps album navigation on the preview after opening an original', () => {
     const first = 'https://cdn.example.com/photos/a/full.webp';
     const firstPreview = 'https://cdn.example.com/photos/a/preview.webp';
     const second = 'https://cdn.example.com/photos/b/full.webp';
+    const secondPreview = 'https://cdn.example.com/photos/b/preview.webp';
 
     const { rerender } = render(<ImageModal imageUrl={first} onClose={() => undefined} />);
 
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', first);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
     expect(screen.getByAltText('Full size view')).toHaveAttribute('src', firstPreview);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', first);
 
     rerender(<ImageModal imageUrl={second} onClose={() => undefined} />);
 
-    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', second);
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', secondPreview);
+  });
+
+  it('falls back to the original once when the preview fails', () => {
+    const full = 'https://cdn.example.com/photos/abc/full.webp';
+    const preview = 'https://cdn.example.com/photos/abc/preview.webp';
+
+    render(<ImageModal imageUrl={full} onClose={() => undefined} />);
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+
+    fireEvent.error(screen.getByAltText('Full size view'));
+
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', full);
   });
 
   it('falls back to the preview once when the original fails', () => {
@@ -131,6 +146,9 @@ describe('ImageModal', () => {
 
     render(<ImageModal imageUrl={full} onClose={() => undefined} />);
 
+    expect(screen.getByAltText('Full size view')).toHaveAttribute('src', preview);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open the original photo' }));
     const image = screen.getByAltText('Full size view');
     expect(image).toHaveAttribute('src', full);
 
@@ -186,7 +204,7 @@ describe('ImageModal', () => {
       />,
     );
 
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Show the preview' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Open the original photo' }), {
       key: ' ',
     });
 
