@@ -1,15 +1,26 @@
 import { FormEvent } from 'react';
 import type { AdminAlbum, AdminPhoto, UpdatePhotoPayload } from '../../pages/admin/types';
+import StatusRegions from './StatusRegions';
 
 type Props = {
   photo: AdminPhoto;
   albums: AdminAlbum[];
   saving: boolean;
+  error?: string | null;
+  message?: string | null;
   onSave: (payload: UpdatePhotoPayload) => void;
   onClose: () => void;
 };
 
-export default function PhotoEditorModal({ photo, albums, saving, onSave, onClose }: Props) {
+export default function PhotoEditorModal({
+  photo,
+  albums,
+  saving,
+  error = null,
+  message = null,
+  onSave,
+  onClose,
+}: Props) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -154,6 +165,7 @@ export default function PhotoEditorModal({ photo, albums, saving, onSave, onClos
                 className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2"
               />
             </label>
+            <StatusRegions error={error} message={message} />
             <button
               disabled={saving}
               className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"

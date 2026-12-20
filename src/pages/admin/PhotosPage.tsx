@@ -1,6 +1,7 @@
 import { FormEvent, KeyboardEvent, MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ReviewProgressBar from '../../components/admin/ReviewProgressBar';
+import StatusRegions from '../../components/admin/StatusRegions';
 import { AdminShell } from './AdminShell';
 import { adminFetch, loadAlbums, loadPhotos } from './api';
 import { applyAlbumPhotoMove, applyAlbumPhotoRemoval } from './libraryUtils';
@@ -29,34 +30,7 @@ function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.alb
 }
 
 function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
-  return (
-    <>
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={
-          message && !error
-            ? 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100'
-            : 'sr-only'
-        }
-      >
-        {error ? '' : (message ?? '')}
-      </div>
-      <div
-        role="alert"
-        aria-live="assertive"
-        aria-atomic="true"
-        className={
-          error
-            ? 'rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-100'
-            : 'sr-only'
-        }
-      >
-        {error ?? ''}
-      </div>
-    </>
-  );
+  return <StatusRegions error={error} message={message} />;
 }
 
 export default function PhotosPage() {
@@ -586,7 +560,7 @@ export default function PhotosPage() {
       );
       setAlbums((current) => applyAlbumPhotoRemoval(current, photosToDelete));
       clearSelection();
-      setMessage(`Deleted ${photosToDelete.length} photos`);
+      setMessage(`Deleted ${photosToDelete.length} photo${photosToDelete.length === 1 ? '' : 's'}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Bulk delete failed');
     } finally {

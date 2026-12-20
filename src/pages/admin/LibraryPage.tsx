@@ -26,6 +26,7 @@ import SizeSlider from '../../components/admin/SizeSlider';
 import { loadThumbSize, saveThumbSize, thumbSizePixels } from '../../components/admin/thumbSize';
 import AlbumDialog from '../../components/admin/AlbumDialog';
 import PhotoEditorModal from '../../components/admin/PhotoEditorModal';
+import StatusRegions from '../../components/admin/StatusRegions';
 import {
   buildAlbumTree,
   findNodeByPath,
@@ -339,7 +340,7 @@ export default function LibraryPage() {
       );
       setAlbums((current) => applyAlbumPhotoRemoval(current, toDelete));
       commitSelection([], '', null);
-      setMessage(`Deleted ${toDelete.length} photos`);
+      setMessage(`Deleted ${toDelete.length} photo${toDelete.length === 1 ? '' : 's'}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     } finally {
@@ -725,26 +726,7 @@ export default function LibraryPage() {
         published: albums.filter((a) => a.isPublished).length,
       }}
     >
-      <div
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className={
-          message && !error
-            ? 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4'
-            : 'sr-only'
-        }
-      >
-        {error ? '' : (message ?? '')}
-      </div>
-      <div
-        role="alert"
-        aria-live="assertive"
-        aria-atomic="true"
-        className={error ? 'rounded-2xl border border-red-500/40 bg-red-500/10 p-4' : 'sr-only'}
-      >
-        {error ?? ''}
-      </div>
+      {editorPhoto ? null : <StatusRegions error={error} message={message} />}
 
       {uploadProgress ? (
         <UploadProgressBanner
@@ -1108,8 +1090,14 @@ export default function LibraryPage() {
           photo={editorPhoto}
           albums={albums}
           saving={saving}
+          error={error}
+          message={message}
           onSave={(payload) => void savePhoto(payload)}
-          onClose={() => setEditorPhoto(null)}
+          onClose={() => {
+            setEditorPhoto(null);
+            setMessage(null);
+            setError(null);
+          }}
         />
       ) : null}
 

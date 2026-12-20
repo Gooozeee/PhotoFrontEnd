@@ -153,4 +153,38 @@ describe('ContextMenu', () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('focuses the first item, roves with the keyboard and restores focus on close', () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'trigger';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { unmount } = render(
+      <ContextMenu
+        x={0}
+        y={0}
+        onClose={() => {}}
+        items={[{ label: 'Open' }, { label: 'Delete' }]}
+      />,
+    );
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items[0]).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Home' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'End' });
+    expect(items[1]).toHaveFocus();
+
+    unmount();
+    expect(trigger).toHaveFocus();
+    trigger.remove();
+  });
 });

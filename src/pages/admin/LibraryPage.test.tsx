@@ -528,6 +528,18 @@ describe('LibraryPage', () => {
     expect(within(getFolderTile('Travel')).getByText(/0 photos/)).toBeInTheDocument();
   });
 
+  it('shows a save error inside the editor that covers the page', async () => {
+    updatePhotoMock.mockRejectedValue(new Error('Request failed with 500'));
+    renderLibraryPage('/?review=photo-1');
+
+    expect(await screen.findByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Request failed with 500');
+    expect(alert.closest('[role="dialog"]')).not.toBeNull();
+  });
+
   it('keeps permanent status and alert live regions', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     deletePhotoMock.mockRejectedValue(new Error('delete failed'));
