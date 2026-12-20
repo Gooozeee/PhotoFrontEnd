@@ -127,4 +127,82 @@ describe('ContextMenu', () => {
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
     }
   });
+
+  it('portals the menu out of a spaced container so it inherits no offset', () => {
+    render(
+      <div className="space-y-6">
+        <div>toolbar</div>
+        <ContextMenu x={10} y={20} onClose={() => {}} items={[{ label: 'Open' }]} />
+      </div>,
+    );
+
+    const menu = screen.getByRole('menu');
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu).toHaveStyle({ left: '10px', top: '20px' });
+  });
+
+  it('removes its listeners on unmount', () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Open' }]} />,
+    );
+
+    unmount();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerDown(document.body);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('focuses the first item, roves with the keyboard and restores focus on close', () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'trigger';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { unmount } = render(
+      <ContextMenu
+        x={0}
+        y={0}
+        onClose={() => {}}
+        items={[{ label: 'Open' }, { label: 'Delete' }]}
+      />,
+    );
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items[0]).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'Home' });
+    expect(items[0]).toHaveFocus();
+    fireEvent.keyDown(window, { key: 'End' });
+    expect(items[1]).toHaveFocus();
+
+    unmount();
+    expect(trigger).toHaveFocus();
+    trigger.remove();
+  });
+
+  it('does not restore focus after an outside pointer down', () => {
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+    const onClose = vi.fn();
+
+    const { unmount } = render(
+      <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Open' }]} />,
+    );
+
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    expect(trigger).not.toHaveFocus();
+    trigger.remove();
+  });
 });

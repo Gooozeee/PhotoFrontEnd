@@ -26,6 +26,7 @@ import SizeSlider from '../../components/admin/SizeSlider';
 import { loadThumbSize, saveThumbSize, thumbSizePixels } from '../../components/admin/thumbSize';
 import AlbumDialog from '../../components/admin/AlbumDialog';
 import PhotoEditorModal from '../../components/admin/PhotoEditorModal';
+import StatusRegions from '../../components/admin/StatusRegions';
 import {
   buildAlbumTree,
   findNodeByPath,
@@ -34,6 +35,7 @@ import {
 } from '../../utils/buildAlbumTree';
 import {
   applyAlbumPhotoMove,
+  applyAlbumPhotoRemoval,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -251,6 +253,9 @@ export default function LibraryPage() {
     try {
       const updated = await updatePhoto(editorPhoto.id, payload);
       setPhotos((current) => current.map((photo) => (photo.id === updated.id ? updated : photo)));
+      setAlbums((current) =>
+        applyAlbumPhotoMove(current, editorPhoto.albumId, updated.albumId, updated.id),
+      );
       setEditorPhoto(updated);
       setMessage('Photo saved');
     } catch (err) {
@@ -333,8 +338,9 @@ export default function LibraryPage() {
       setPhotos((current) =>
         current.filter((photo) => !toDelete.some((item) => item.id === photo.id)),
       );
+      setAlbums((current) => applyAlbumPhotoRemoval(current, toDelete));
       commitSelection([], '', null);
-      setMessage(`Deleted ${toDelete.length} photos`);
+      setMessage(`Deleted ${toDelete.length} photo${toDelete.length === 1 ? '' : 's'}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     } finally {
@@ -720,18 +726,7 @@ export default function LibraryPage() {
         published: albums.filter((a) => a.isPublished).length,
       }}
     >
-      <div
-        role={error ? 'alert' : 'status'}
-        aria-live={error ? 'assertive' : 'polite'}
-        aria-atomic="true"
-        className={
-          message || error
-            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
-            : 'sr-only'
-        }
-      >
-        {error ?? message}
-      </div>
+      {editorPhoto ? null : <StatusRegions error={error} message={message} />}
 
       {uploadProgress ? (
         <UploadProgressBanner
@@ -1095,8 +1090,14 @@ export default function LibraryPage() {
           photo={editorPhoto}
           albums={albums}
           saving={saving}
+          error={error}
+          message={message}
           onSave={(payload) => void savePhoto(payload)}
-          onClose={() => setEditorPhoto(null)}
+          onClose={() => {
+            setEditorPhoto(null);
+            setMessage(null);
+            setError(null);
+          }}
         />
       ) : null}
 

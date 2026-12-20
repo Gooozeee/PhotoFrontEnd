@@ -53,10 +53,13 @@ export function applyAlbumPhotoMove(
 
   return albumsState.map((album) => {
     if (album.id === previousAlbumId) {
+      const coverMoved = album.coverPhotoId === movedPhotoId;
       return {
         ...album,
         photosCount: Math.max(0, album.photosCount - 1),
-        coverPhotoId: album.coverPhotoId === movedPhotoId ? null : album.coverPhotoId,
+        coverPhotoId: coverMoved ? null : album.coverPhotoId,
+        coverPhotoUrl: coverMoved ? null : album.coverPhotoUrl,
+        coverThumbnailUrl: coverMoved ? null : album.coverThumbnailUrl,
       };
     }
 
@@ -69,6 +72,37 @@ export function applyAlbumPhotoMove(
     }
 
     return album;
+  });
+}
+
+export function applyAlbumPhotoRemoval(
+  albumsState: AdminAlbum[],
+  removedPhotos: Array<Pick<AdminPhoto, 'id' | 'albumId'>>,
+): AdminAlbum[] {
+  const removedByAlbum = new Map<string, number>();
+  const removedIds = new Set<string>();
+
+  for (const photo of removedPhotos) {
+    removedIds.add(photo.id);
+    if (photo.albumId !== null) {
+      removedByAlbum.set(photo.albumId, (removedByAlbum.get(photo.albumId) ?? 0) + 1);
+    }
+  }
+
+  return albumsState.map((album) => {
+    const removed = removedByAlbum.get(album.id) ?? 0;
+    const coverRemoved = album.coverPhotoId !== null && removedIds.has(album.coverPhotoId);
+    if (removed === 0 && !coverRemoved) {
+      return album;
+    }
+
+    return {
+      ...album,
+      photosCount: Math.max(0, album.photosCount - removed),
+      coverPhotoId: coverRemoved ? null : album.coverPhotoId,
+      coverPhotoUrl: coverRemoved ? null : album.coverPhotoUrl,
+      coverThumbnailUrl: coverRemoved ? null : album.coverThumbnailUrl,
+    };
   });
 }
 

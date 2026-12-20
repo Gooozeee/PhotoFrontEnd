@@ -11,6 +11,7 @@ import {
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
 import { getUploadBatchError, MAX_CONCURRENT_UPLOADS } from './uploadConcurrency';
+import { applyAlbumPhotoMove } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 type UploadStatus = 'queued' | 'uploading' | 'uploaded' | 'failed';
@@ -485,6 +486,7 @@ export default function UploadPage() {
       );
       revokePreviewUrl(item.previewUrl);
       setPhotos((current) => [result, ...current.filter((photo) => photo.id !== result.id)]);
+      setAlbums((current) => applyAlbumPhotoMove(current, null, result.albumId, result.id));
       setSelectedPhotoId(result.id);
       const remainingQueued = queueRef.current.filter(
         (entry) => entry.id !== id && (entry.status === 'queued' || entry.status === 'uploading'),

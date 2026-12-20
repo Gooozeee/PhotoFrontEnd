@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildAlbumTree, findAlbumById, type AlbumTreeNode } from '../../utils/buildAlbumTree';
 import {
   applyAlbumPhotoMove,
+  applyAlbumPhotoRemoval,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -103,13 +104,24 @@ describe('applyAlbumPhotoMove', () => {
 
   it('clears the previous cover when the cover photo moves out', () => {
     const albums = [
-      { ...album('a1', 'Travel'), photosCount: 1, coverPhotoId: 'p1' },
+      {
+        ...album('a1', 'Travel'),
+        photosCount: 1,
+        coverPhotoId: 'p1',
+        coverPhotoUrl: '/covers/p1.jpg',
+        coverThumbnailUrl: '/covers/p1-thumb.jpg',
+      },
       { ...album('a2', 'Cities'), photosCount: 0, coverPhotoId: 'p9' },
     ];
 
     const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
 
-    expect(result[0]).toMatchObject({ photosCount: 0, coverPhotoId: null });
+    expect(result[0]).toMatchObject({
+      photosCount: 0,
+      coverPhotoId: null,
+      coverPhotoUrl: null,
+      coverThumbnailUrl: null,
+    });
     expect(result[1]).toMatchObject({ photosCount: 1, coverPhotoId: 'p9' });
   });
 
@@ -134,6 +146,72 @@ describe('applyAlbumPhotoMove', () => {
 
     const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
 
+    expect(result[2]).toBe(albums[2]);
+  });
+});
+
+describe('applyAlbumPhotoRemoval', () => {
+  it('drops the count for each deleted photo', () => {
+    const albums = [
+      { ...album('a1', 'Travel'), photosCount: 3 },
+      { ...album('a2', 'Cities'), photosCount: 1 },
+    ];
+
+    const result = applyAlbumPhotoRemoval(albums, [
+      { id: 'p1', albumId: 'a1' },
+      { id: 'p2', albumId: 'a1' },
+    ]);
+
+    expect(result[0].photosCount).toBe(1);
+    expect(result[1].photosCount).toBe(1);
+  });
+
+  it('clears the cover and its urls when the cover photo is deleted', () => {
+    const albums = [
+      {
+        ...album('a1', 'Travel'),
+        photosCount: 1,
+        coverPhotoId: 'p1',
+        coverPhotoUrl: '/covers/p1.jpg',
+        coverThumbnailUrl: '/covers/p1-thumb.jpg',
+      },
+    ];
+
+    const [result] = applyAlbumPhotoRemoval(albums, [{ id: 'p1', albumId: 'a1' }]);
+
+    expect(result).toMatchObject({
+      photosCount: 0,
+      coverPhotoId: null,
+      coverPhotoUrl: null,
+      coverThumbnailUrl: null,
+    });
+  });
+
+  it('keeps a cover that was not deleted', () => {
+    const albums = [{ ...album('a1', 'Travel'), photosCount: 2, coverPhotoId: 'p9' }];
+
+    const [result] = applyAlbumPhotoRemoval(albums, [{ id: 'p1', albumId: 'a1' }]);
+
+    expect(result).toMatchObject({ photosCount: 1, coverPhotoId: 'p9' });
+  });
+
+  it('ignores photos without an album and never goes below zero', () => {
+    const albums = [{ ...album('a1', 'Travel'), photosCount: 0 }];
+
+    const result = applyAlbumPhotoRemoval(albums, [
+      { id: 'p1', albumId: null },
+      { id: 'p2', albumId: 'a1' },
+    ]);
+
+    expect(result[0].photosCount).toBe(0);
+  });
+
+  it('leaves unrelated albums untouched', () => {
+    const albums = [album('a1', 'Travel'), album('a2', 'Cities'), album('a3', 'Birds')];
+
+    const result = applyAlbumPhotoRemoval(albums, [{ id: 'p1', albumId: 'a1' }]);
+
+    expect(result[1]).toBe(albums[1]);
     expect(result[2]).toBe(albums[2]);
   });
 });

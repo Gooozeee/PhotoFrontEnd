@@ -1,15 +1,37 @@
-import { FormEvent } from 'react';
+import { FormEvent, useLayoutEffect, useRef } from 'react';
 import type { AdminAlbum, AdminPhoto, UpdatePhotoPayload } from '../../pages/admin/types';
+import StatusRegions from './StatusRegions';
 
 type Props = {
   photo: AdminPhoto;
   albums: AdminAlbum[];
   saving: boolean;
+  error?: string | null;
+  message?: string | null;
   onSave: (payload: UpdatePhotoPayload) => void;
   onClose: () => void;
 };
 
-export default function PhotoEditorModal({ photo, albums, saving, onSave, onClose }: Props) {
+export default function PhotoEditorModal({
+  photo,
+  albums,
+  saving,
+  error = null,
+  message = null,
+  onSave,
+  onClose,
+}: Props) {
+  const dialogRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const target =
+      dialog?.querySelector<HTMLElement>(
+        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+      ) ?? dialog;
+    target?.focus({ preventScroll: true });
+  }, []);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -35,9 +57,11 @@ export default function PhotoEditorModal({ photo, albums, saving, onSave, onClos
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-[max(2.5rem,env(safe-area-inset-top))]">
       <div className="mx-auto flex h-full max-w-7xl items-stretch justify-end">
         <aside
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="photo-editor-title"
+          tabIndex={-1}
           className="flex h-full w-full max-w-2xl flex-col overflow-auto rounded-3xl border border-white/10 bg-[#09090B] p-5 space-y-4 shadow-2xl shadow-black/30"
         >
           <div className="flex items-center justify-between gap-3">
@@ -154,6 +178,7 @@ export default function PhotoEditorModal({ photo, albums, saving, onSave, onClos
                 className="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-2"
               />
             </label>
+            <StatusRegions error={error} message={message} />
             <button
               disabled={saving}
               className="w-full px-4 py-2.5 rounded-xl bg-white text-black font-medium hover:bg-white/90 transition disabled:opacity-50"
