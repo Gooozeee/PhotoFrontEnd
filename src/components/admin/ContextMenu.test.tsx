@@ -140,4 +140,17 @@ describe('ContextMenu', () => {
     expect(menu.parentElement).toBe(document.body);
     expect(menu).toHaveStyle({ left: '10px', top: '20px' });
   });
+
+  it('removes its listeners on unmount', () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <ContextMenu x={0} y={0} onClose={onClose} items={[{ label: 'Open' }]} />,
+    );
+
+    unmount();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerDown(document.body);
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

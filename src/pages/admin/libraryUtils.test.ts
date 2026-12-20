@@ -104,13 +104,24 @@ describe('applyAlbumPhotoMove', () => {
 
   it('clears the previous cover when the cover photo moves out', () => {
     const albums = [
-      { ...album('a1', 'Travel'), photosCount: 1, coverPhotoId: 'p1' },
+      {
+        ...album('a1', 'Travel'),
+        photosCount: 1,
+        coverPhotoId: 'p1',
+        coverPhotoUrl: '/covers/p1.jpg',
+        coverThumbnailUrl: '/covers/p1-thumb.jpg',
+      },
       { ...album('a2', 'Cities'), photosCount: 0, coverPhotoId: 'p9' },
     ];
 
     const result = applyAlbumPhotoMove(albums, 'a1', 'a2', 'p1');
 
-    expect(result[0]).toMatchObject({ photosCount: 0, coverPhotoId: null });
+    expect(result[0]).toMatchObject({
+      photosCount: 0,
+      coverPhotoId: null,
+      coverPhotoUrl: null,
+      coverThumbnailUrl: null,
+    });
     expect(result[1]).toMatchObject({ photosCount: 1, coverPhotoId: 'p9' });
   });
 

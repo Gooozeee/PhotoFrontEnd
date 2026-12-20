@@ -53,10 +53,13 @@ export function applyAlbumPhotoMove(
 
   return albumsState.map((album) => {
     if (album.id === previousAlbumId) {
+      const coverMoved = album.coverPhotoId === movedPhotoId;
       return {
         ...album,
         photosCount: Math.max(0, album.photosCount - 1),
-        coverPhotoId: album.coverPhotoId === movedPhotoId ? null : album.coverPhotoId,
+        coverPhotoId: coverMoved ? null : album.coverPhotoId,
+        coverPhotoUrl: coverMoved ? null : album.coverPhotoUrl,
+        coverThumbnailUrl: coverMoved ? null : album.coverThumbnailUrl,
       };
     }
 
