@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useSimilarPhotos } from '../hooks/useDiscovery';
+import { getThumbImageUrl } from '../utils/getPreviewImageUrl';
 import type { DiscoveryPhoto } from '../lib/discoveryApi';
 
 const SIMILAR_POOL = 24;
@@ -108,7 +109,9 @@ const SimilarPhotosRow = ({ photoId, selectedId, onSelect, onSelectPhoto, onRese
               aria-label={`View similar photo ${photo.fileName}`}
             >
               <img
-                src={photo.thumbnailUrl ?? photo.url}
+                src={
+                  getThumbImageUrl(photo.thumbnailUrl) ?? getThumbImageUrl(photo.url) ?? photo.url
+                }
                 alt={photo.fileName}
                 className="h-full w-full object-cover"
                 loading="lazy"

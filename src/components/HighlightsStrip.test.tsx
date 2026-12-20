@@ -106,6 +106,31 @@ describe('HighlightsStrip', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('serves highlights from the preview when no thumbnail is stored', () => {
+    highlightsState.photos = [
+      {
+        id: 'h1',
+        fileName: 'sunset.jpg',
+        url: 'https://cdn.example.com/photos/h1/full.webp',
+        thumbnailUrl: null,
+        caption: 'Sunset over the bay',
+        description: null,
+        rating: 9,
+        width: 1200,
+        height: 800,
+        tags: ['landscape'],
+        albumId: null,
+      },
+    ];
+
+    render(<HighlightsStrip />);
+
+    expect(screen.getAllByAltText('Sunset over the bay')[0]).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/photos/h1/preview.webp',
+    );
+  });
+
   it('opens the modal when a photo is selected', () => {
     render(<HighlightsStrip />);
 
