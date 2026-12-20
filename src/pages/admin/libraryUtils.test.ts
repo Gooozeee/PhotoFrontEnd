@@ -3,13 +3,12 @@ import { buildAlbumTree, findAlbumById, type AlbumTreeNode } from '../../utils/b
 import {
   applyAlbumPhotoMove,
   applyAlbumPhotoRemoval,
-  buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
   isFileDrag,
   setDragPayload,
 } from './libraryUtils';
-import type { AdminAlbum, AdminPhoto } from './types';
+import type { AdminAlbum } from './types';
 
 const album = (id: string, name: string): AdminAlbum => ({
   id,
@@ -21,27 +20,6 @@ const album = (id: string, name: string): AdminAlbum => ({
   isPublished: true,
   photosCount: 0,
 });
-
-const photo: AdminPhoto = {
-  id: 'p1',
-  fileName: 'beach.jpg',
-  albumId: 'a1',
-  albumName: 'Travel',
-  url: '/photos/beach.jpg',
-  thumbnailUrl: null,
-  description: 'Shore',
-  caption: 'Sunset',
-  rating: 9,
-  contentType: 'image/webp',
-  width: 1000,
-  height: 800,
-  fileSizeBytes: 200,
-  takenAt: '2024-01-01T00:00:00Z',
-  importedAt: '2024-01-01T00:00:00Z',
-  location: null,
-  cameraModel: null,
-  tags: [],
-};
 
 describe('libraryUtils drag payload', () => {
   beforeEach(() => setDragPayload(null));
@@ -65,27 +43,6 @@ describe('libraryUtils drag payload', () => {
 
     const other = { dataTransfer: { types: ['text/plain'] } } as unknown as React.DragEvent;
     expect(isFileDrag(other)).toBe(false);
-  });
-
-  it('builds a photo payload preserving metadata with a new album', () => {
-    const payload = buildPhotoPayload(photo, 'a2');
-    expect(payload).toEqual({
-      fileName: 'beach.jpg',
-      description: 'Shore',
-      fileSizeBytes: 200,
-      contentType: 'image/webp',
-      width: 1000,
-      height: 800,
-      takenAt: '2024-01-01T00:00:00Z',
-      albumId: 'a2',
-      location: null,
-      cameraModel: null,
-      tags: [],
-    });
-  });
-
-  it('keeps the current album by default', () => {
-    expect(buildPhotoPayload(photo).albumId).toBe('a1');
   });
 });
 

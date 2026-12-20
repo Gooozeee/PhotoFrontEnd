@@ -11,6 +11,7 @@ import {
   loadPhotos,
   updateAlbum,
   updatePhoto,
+  updatePhotoAlbum,
   uploadPhotoWithProgress,
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
@@ -19,6 +20,7 @@ import {
   MAX_CONCURRENT_UPLOADS,
   runWithConcurrency,
 } from './uploadConcurrency';
+import { forgetUploadKey, getUploadKey } from './uploadIdempotency';
 import type { AdminAlbum, AdminPhoto, UpdateAlbumPayload } from './types';
 import FolderTree from '../../components/admin/FolderTree';
 import ContextMenu, { type ContextMenuItem } from '../../components/admin/ContextMenu';
@@ -36,7 +38,6 @@ import {
 import {
   applyAlbumPhotoMove,
   applyAlbumPhotoRemoval,
-  buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
   isFileDrag,
@@ -103,6 +104,7 @@ export default function LibraryPage() {
   const selectedPhotoIdRef = useRef('');
   const lastSelectedPhotoIdRef = useRef<string | null>(null);
   const uploadInFlightRef = useRef(false);
+  const uploadKeysRef = useRef(new Map<string, string>());
 
   useBeforeUnloadWarning(uploadProgress !== null);
 
@@ -116,8 +118,10 @@ export default function LibraryPage() {
     return photos.filter((photo) => photo.albumId === currentAlbum.id);
   }, [currentAlbum, currentPath, photos]);
   const selectedPhotos = useMemo(
-    () => photos.filter((photo) => selectedPhotoIds.includes(photo.id)),
-    [photos, selectedPhotoIds],
+    // Intersect with the folder on screen: a refresh can move a selected photo out,
+    // and a move must never act on a row the owner can no longer see (TD-60).
+    () => currentPhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
+    [currentPhotos, selectedPhotoIds],
   );
   const reviewTargetIds = useMemo(() => {
     const reviewParam = new URLSearchParams(location.search).get('review');
@@ -276,17 +280,21 @@ export default function LibraryPage() {
         setAlbums((current) => [...current, created]);
       }
 
-      for (const id of ids) {
-        const photo = photos.find((item) => item.id === id);
+      // A stale selection after a refresh must not move rows that left this folder.
+      const visibleIds = new Set(currentPhotos.map((photo) => photo.id));
+      const targets = ids.filter((id) => visibleIds.has(id));
+
+      for (const id of targets) {
+        const photo = currentPhotos.find((item) => item.id === id);
         if (!photo) continue;
-        const updated = await updatePhoto(id, buildPhotoPayload(photo, targetAlbum?.id ?? null));
+        const updated = await updatePhotoAlbum(id, targetAlbum?.id ?? null);
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
         setAlbums((current) =>
           applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
         );
       }
 
-      setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
+      setMessage(`Moved ${targets.length} photo${targets.length === 1 ? '' : 's'}`);
       commitSelection([], '', null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
@@ -388,7 +396,7 @@ export default function LibraryPage() {
     setError(null);
     try {
       for (const photo of photos.filter((item) => item.albumId === album.id)) {
-        const updated = await updatePhoto(photo.id, buildPhotoPayload(photo, null));
+        const updated = await updatePhotoAlbum(photo.id, null);
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       }
       await deleteAlbum(album.id);
@@ -501,29 +509,37 @@ export default function LibraryPage() {
           const form = new FormData();
           form.append('file', file);
           if (targetAlbum) form.append('albumId', targetAlbum.id);
-          await uploadPhotoWithProgress(form, (percent) => {
-            const previous = progressByIndex.get(index) ?? 0;
-            // Keep each file's contribution monotonic: an automatic rate-limit
-            // retry restarts the request but must not move the batch backwards.
-            const next = Math.max(previous, Math.min(99, percent));
-            progressByIndex.set(index, next);
-            setUploadProgress((current) =>
-              current
-                ? {
-                    ...current,
-                    inFlightFraction: Math.max(
-                      0,
-                      current.inFlightFraction + (next - previous) / 100,
-                    ),
-                    currentPercent:
-                      current.total === 1
-                        ? Math.max(current.currentPercent, percent)
-                        : current.currentPercent,
-                  }
-                : current,
-            );
-          });
+          await uploadPhotoWithProgress(
+            form,
+            (percent) => {
+              const previous = progressByIndex.get(index) ?? 0;
+              // Keep each file's contribution monotonic: an automatic rate-limit
+              // retry restarts the request but must not move the batch backwards.
+              const next = Math.max(previous, Math.min(99, percent));
+              progressByIndex.set(index, next);
+              setUploadProgress((current) =>
+                current
+                  ? {
+                      ...current,
+                      inFlightFraction: Math.max(
+                        0,
+                        current.inFlightFraction + (next - previous) / 100,
+                      ),
+                      currentPercent:
+                        current.total === 1
+                          ? Math.max(current.currentPercent, percent)
+                          : current.currentPercent,
+                    }
+                  : current,
+              );
+            },
+            // A manual re-drop of the same file reuses the key, so a retry after a
+            // timeout returns the stored photo instead of duplicating it (TD-73).
+            { idempotencyKey: getUploadKey(uploadKeysRef.current, file) },
+          );
           uploaded += 1;
+          // The key dedupes retries, not a later intentional re-upload of the file.
+          forgetUploadKey(uploadKeysRef.current, file);
           settle(index, false);
         } catch (err) {
           failed += 1;

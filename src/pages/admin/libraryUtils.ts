@@ -1,5 +1,5 @@
 import type { AlbumTreeNode } from '../../utils/buildAlbumTree';
-import type { AdminAlbum, AdminPhoto, UpdatePhotoPayload } from './types';
+import type { AdminAlbum, AdminPhoto } from './types';
 
 export type DragPayload =
   { kind: 'photos'; ids: string[] } | { kind: 'folder'; albumId: string; path: string[] };
@@ -16,25 +16,6 @@ export function getDragPayload(): DragPayload | null {
 
 export function isFileDrag(event: React.DragEvent): boolean {
   return Array.from(event.dataTransfer.types).includes('Files');
-}
-
-export function buildPhotoPayload(
-  photo: AdminPhoto,
-  albumId: string | null = photo.albumId,
-): UpdatePhotoPayload {
-  return {
-    fileName: photo.fileName,
-    description: photo.description,
-    fileSizeBytes: photo.fileSizeBytes,
-    contentType: photo.contentType,
-    width: photo.width,
-    height: photo.height,
-    takenAt: photo.takenAt,
-    albumId,
-    location: photo.location,
-    cameraModel: photo.cameraModel,
-    tags: photo.tags,
-  };
 }
 
 export function applyAlbumPhotoMove(

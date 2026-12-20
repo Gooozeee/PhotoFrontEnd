@@ -11,6 +11,10 @@ const createAlbumMock = vi.fn();
 const updateAlbumMock = vi.fn();
 const deleteAlbumMock = vi.fn();
 const updatePhotoMock = vi.fn();
+const updatePhotoAlbumMock = vi.fn();
+updatePhotoAlbumMock.mockImplementation((id: string, albumId: string | null) =>
+  updatePhotoMock(id, { albumId }),
+);
 const deletePhotoMock = vi.fn();
 const uploadPhotoWithProgressMock = vi.fn();
 const enqueueMetadataMock = vi.fn();
@@ -22,6 +26,7 @@ vi.mock('./api', () => ({
   updateAlbum: (...args: unknown[]) => updateAlbumMock(...args),
   deleteAlbum: (...args: unknown[]) => deleteAlbumMock(...args),
   updatePhoto: (...args: unknown[]) => updatePhotoMock(...args),
+  updatePhotoAlbum: (...args: unknown[]) => updatePhotoAlbumMock(...args),
   deletePhoto: (...args: unknown[]) => deletePhotoMock(...args),
   uploadPhotoWithProgress: (...args: unknown[]) => uploadPhotoWithProgressMock(...args),
   enqueueMetadata: (...args: unknown[]) => enqueueMetadataMock(...args),
@@ -159,6 +164,7 @@ describe('LibraryPage', () => {
     updateAlbumMock.mockReset();
     deleteAlbumMock.mockReset();
     updatePhotoMock.mockReset();
+    updatePhotoAlbumMock.mockClear();
     deletePhotoMock.mockReset();
     uploadPhotoWithProgressMock.mockReset();
     enqueueMetadataMock.mockReset();
@@ -338,6 +344,30 @@ describe('LibraryPage', () => {
       expect(updatePhotoMock).toHaveBeenCalledTimes(2);
       expect(within(getFolderTile('Cities')).getByText(/2 photos/)).toBeInTheDocument();
     });
+    // The move goes through the album-only patch, never the full-record PUT (TD-60).
+    expect(updatePhotoAlbumMock).toHaveBeenCalledWith('photo-2', 'album-3');
+  });
+
+  it('does not move selected photos that left the folder after a refresh', async () => {
+    renderLibraryPage();
+    await screen.findByRole('heading', { name: 'Library' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+
+    // Another tab moved it out: the refresh drops it from this folder but keeps the id.
+    loadPhotosMock.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /loose\.jpg/ })).not.toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Move selected photos to album' }), {
+      target: { value: 'album:Cities' },
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(updatePhotoAlbumMock).not.toHaveBeenCalled();
   });
 
   it('treats an album named like the no-album sentinel as an album', async () => {
@@ -624,6 +654,11 @@ describe('LibraryPage', () => {
     expect(screen.getByText('2 photos left · 0 of 2 done')).toBeInTheDocument();
     // Both files start together in the bounded window.
     expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
+    // Each file carries an idempotency key so a manual re-drop retries, not duplicates.
+    const uploadOptions = uploadPhotoWithProgressMock.mock.calls[0][2] as {
+      idempotencyKey?: string;
+    };
+    expect(uploadOptions.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/i);
 
     const batchBar = () => screen.getByRole('progressbar', { name: 'Batch upload progress' });
     expect(batchBar()).toHaveAttribute('aria-valuenow', '55');

@@ -11,6 +11,7 @@ import {
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
 import { getUploadBatchError, MAX_CONCURRENT_UPLOADS } from './uploadConcurrency';
+import { createUploadKey } from './uploadIdempotency';
 import { applyAlbumPhotoMove } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
@@ -20,6 +21,11 @@ type QueuedUpload = {
   id: string;
   runId: number;
   file: File;
+  /**
+   * One UUID per file for the whole life of the queue row. A retry reuses it, so the
+   * backend can return the photo a timed-out first attempt already stored (TD-73).
+   */
+  uploadKey: string;
   previewUrl: string | null;
   albumId: string | null;
   albumName: string | null;
@@ -287,6 +293,7 @@ export default function UploadPage() {
           id: `${batchId}-${index}-${file.name}`,
           runId,
           file,
+          uploadKey: createUploadKey(),
           previewUrl: createPreviewUrl(file),
           albumId: selectedAlbum?.id ?? null,
           albumName: selectedAlbum?.name ?? null,
@@ -459,7 +466,9 @@ export default function UploadPage() {
         uploadForm.append('albumId', item.albumId);
       }
 
-      const result = await uploadPhotoWithProgress(uploadForm, reportProgress);
+      const result = await uploadPhotoWithProgress(uploadForm, reportProgress, {
+        idempotencyKey: item.uploadKey,
+      });
       if (!result?.id) {
         throw new Error('Upload failed');
       }
