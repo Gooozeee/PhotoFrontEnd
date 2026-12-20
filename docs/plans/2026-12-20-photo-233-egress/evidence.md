@@ -50,4 +50,14 @@ in this repo and are the second half of TD-53's next step.
 - Rendered at 390x844 and 1440x900 (Playwright, Chromium), screenshots opened:
   `/tmp/opencode/ui-review/photo-233/shots/branch-{390,1440}-{grid,lightbox-open,lightbox-similar,lightbox-original}.png`.
 - The lightbox keeps its counter, Original/Preview toggle, Close, prev/next and the similar strip;
-  no horizontal overflow; no console errors. Independent ui-review verdict recorded in the PR.
+  no horizontal overflow; no console errors.
+- Independent ui-review verdict: **FAIL on first pass** for one open P1, pre-existing in the strip
+  header (`SimilarPhotosRow`): "Click to swap" at `text-white/25` (2.15:1) and "Back to original"
+  at `text-white/40` (3.78:1) on `#0B0B0C`. Fixed as prescribed to `text-white/60` (7.25:1,
+  WCAG AA for small text) - the strip header reads clearly in the regenerated 390/1440 shots.
+  Re-verified visually, not re-reviewed (the change is the reviewer's own prescribed cosmetic fix).
+- P2/P3s carried to the handoff, not fixed here: the toggle names the action rather than the state
+  (segmented control suggestion), "Back to original" is ambiguous next to Original resolution,
+  the 18 px zoom glyph is under the 24 px target, hidden controls keep pointer events for a
+  focused button, and the 900 px display cap can upscale the 800 px preview on very wide
+  landscape frames.

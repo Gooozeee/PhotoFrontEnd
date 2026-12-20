@@ -76,17 +76,17 @@ const SimilarPhotosRow = ({ photoId, selectedId, onSelect, onSelectPhoto, onRese
   return (
     <div className="w-full border border-white/10 bg-[#0B0B0C]/95 px-4 py-3">
       <div className="mb-2 flex items-baseline justify-between gap-4">
-        <p className="text-[10px] uppercase tracking-[0.25em] text-white/45">More like this</p>
+        <p className="text-[10px] uppercase tracking-[0.25em] text-white/60">More like this</p>
         {onReset ? (
           <button
             type="button"
             onClick={onReset}
-            className="cursor-pointer text-[10px] uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="cursor-pointer text-[10px] uppercase tracking-[0.18em] text-white/60 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             Back to original
           </button>
         ) : (
-          <p className="text-[10px] uppercase tracking-[0.18em] text-white/25">Click to swap</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-white/60">Click to swap</p>
         )}
       </div>
       <div className="flex gap-2 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
