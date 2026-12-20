@@ -34,6 +34,7 @@ import {
 } from '../../utils/buildAlbumTree';
 import {
   applyAlbumPhotoMove,
+  applyAlbumPhotoRemoval,
   buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
@@ -251,6 +252,9 @@ export default function LibraryPage() {
     try {
       const updated = await updatePhoto(editorPhoto.id, payload);
       setPhotos((current) => current.map((photo) => (photo.id === updated.id ? updated : photo)));
+      setAlbums((current) =>
+        applyAlbumPhotoMove(current, editorPhoto.albumId, updated.albumId, updated.id),
+      );
       setEditorPhoto(updated);
       setMessage('Photo saved');
     } catch (err) {
@@ -333,6 +337,7 @@ export default function LibraryPage() {
       setPhotos((current) =>
         current.filter((photo) => !toDelete.some((item) => item.id === photo.id)),
       );
+      setAlbums((current) => applyAlbumPhotoRemoval(current, toDelete));
       commitSelection([], '', null);
       setMessage(`Deleted ${toDelete.length} photos`);
     } catch (err) {
@@ -721,16 +726,24 @@ export default function LibraryPage() {
       }}
     >
       <div
-        role={error ? 'alert' : 'status'}
-        aria-live={error ? 'assertive' : 'polite'}
+        role="status"
+        aria-live="polite"
         aria-atomic="true"
         className={
-          message || error
-            ? `rounded-2xl border p-4 ${error ? 'border-red-500/40 bg-red-500/10' : 'border-emerald-500/40 bg-emerald-500/10'}`
+          message && !error
+            ? 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4'
             : 'sr-only'
         }
       >
-        {error ?? message}
+        {error ? '' : (message ?? '')}
+      </div>
+      <div
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className={error ? 'rounded-2xl border border-red-500/40 bg-red-500/10 p-4' : 'sr-only'}
+      >
+        {error ?? ''}
       </div>
 
       {uploadProgress ? (

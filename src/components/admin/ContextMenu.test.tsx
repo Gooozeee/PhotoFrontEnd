@@ -127,4 +127,17 @@ describe('ContextMenu', () => {
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight });
     }
   });
+
+  it('portals the menu out of a spaced container so it inherits no offset', () => {
+    render(
+      <div className="space-y-6">
+        <div>toolbar</div>
+        <ContextMenu x={10} y={20} onClose={() => {}} items={[{ label: 'Open' }]} />
+      </div>,
+    );
+
+    const menu = screen.getByRole('menu');
+    expect(menu.parentElement).toBe(document.body);
+    expect(menu).toHaveStyle({ left: '10px', top: '20px' });
+  });
 });

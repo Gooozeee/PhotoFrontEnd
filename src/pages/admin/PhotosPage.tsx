@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ReviewProgressBar from '../../components/admin/ReviewProgressBar';
 import { AdminShell } from './AdminShell';
 import { adminFetch, loadAlbums, loadPhotos } from './api';
-import { applyAlbumPhotoMove } from './libraryUtils';
+import { applyAlbumPhotoMove, applyAlbumPhotoRemoval } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const bulkMoveUnsetValue = '__unset__';
@@ -30,17 +30,32 @@ function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.alb
 
 function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
   return (
-    <div
-      role={error ? 'alert' : 'status'}
-      aria-live={error ? 'assertive' : 'polite'}
-      className={
-        message || error
-          ? `rounded-2xl border p-4 text-sm ${error ? 'border-red-500/40 bg-red-500/10 text-red-100' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'}`
-          : 'sr-only'
-      }
-    >
-      {error ?? message}
-    </div>
+    <>
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={
+          message && !error
+            ? 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100'
+            : 'sr-only'
+        }
+      >
+        {error ? '' : (message ?? '')}
+      </div>
+      <div
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+        className={
+          error
+            ? 'rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-100'
+            : 'sr-only'
+        }
+      >
+        {error ?? ''}
+      </div>
+    </>
   );
 }
 
@@ -569,6 +584,7 @@ export default function PhotosPage() {
       setPhotos((current) =>
         current.filter((photo) => !photosToDelete.some((item) => item.id === photo.id)),
       );
+      setAlbums((current) => applyAlbumPhotoRemoval(current, photosToDelete));
       clearSelection();
       setMessage(`Deleted ${photosToDelete.length} photos`);
     } catch (err) {

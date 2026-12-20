@@ -379,6 +379,7 @@ describe('LibraryPage', () => {
     const photoButton = screen.getByRole('button', { name: /loose\.jpg/ });
     fireEvent.contextMenu(photoButton, { clientX: 100, clientY: 80 });
 
+    expect(screen.getByRole('menu').parentElement).toBe(document.body);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Move to folder…' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Move to Cities' }));
 
@@ -481,6 +482,68 @@ describe('LibraryPage', () => {
       expect(deletePhotoMock).toHaveBeenCalledWith('photo-2');
     });
     expect(screen.queryByRole('button', { name: /loose\.jpg/ })).not.toBeInTheDocument();
+  });
+
+  it('updates the folder count after an album change in the editor', async () => {
+    updatePhotoMock.mockResolvedValue({
+      ...createPhotos()[0],
+      albumId: 'album-3',
+      albumName: 'Cities',
+    });
+    renderLibraryPage('/?review=photo-1');
+
+    expect(await screen.findByRole('heading', { name: 'Edit photo' })).toBeInTheDocument();
+    expect(within(getFolderTile('Travel')).getByText(/1 photo/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Album'), { target: { value: 'album-3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
+
+    await waitFor(() => {
+      expect(updatePhotoMock).toHaveBeenCalledWith(
+        'photo-1',
+        expect.objectContaining({ albumId: 'album-3' }),
+      );
+      expect(within(getFolderTile('Travel')).getByText(/0 photos/)).toBeInTheDocument();
+      expect(within(getFolderTile('Cities')).getByText(/1 photo/)).toBeInTheDocument();
+    });
+  });
+
+  it('updates the folder count after deleting a photo inside an album', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    deletePhotoMock.mockResolvedValue(undefined);
+    renderLibraryPage();
+
+    await screen.findByRole('heading', { name: 'Library' });
+    fireEvent.click(await screen.findByRole('button', { name: /Open folder Travel/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /beach\.jpg/ }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+
+    await waitFor(() => expect(deletePhotoMock).toHaveBeenCalledWith('photo-1'));
+
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button', {
+        name: 'All albums',
+      }),
+    );
+    expect(within(getFolderTile('Travel')).getByText(/0 photos/)).toBeInTheDocument();
+  });
+
+  it('keeps permanent status and alert live regions', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    deletePhotoMock.mockRejectedValue(new Error('delete failed'));
+    renderLibraryPage();
+
+    await screen.findByRole('heading', { name: 'Library' });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+
+    fireEvent.click(await screen.findByRole('button', { name: /loose\.jpg/ }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('delete failed');
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('renames an album through the context menu', async () => {

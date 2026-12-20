@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export type ContextMenuItem = {
   label: string;
@@ -65,7 +66,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
     };
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
       role="menu"
@@ -89,6 +90,7 @@ export default function ContextMenu({ items, x, y, onClose }: Props) {
           {item.label}
         </button>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
