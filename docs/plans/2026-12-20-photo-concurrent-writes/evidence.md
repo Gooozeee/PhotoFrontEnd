@@ -8,9 +8,9 @@ Worktree `worktrees/photofrontend/fix-photo-concurrent-writes`, branch
 ```
 npx vitest run src/pages/admin/api.test.ts src/pages/admin/UploadPage.test.tsx \
   src/pages/admin/LibraryPage.test.tsx src/pages/admin/PhotosPage.test.tsx \
-  src/pages/admin/libraryUtils.test.ts
+  src/pages/admin/uploadIdempotency.test.ts
 Test Files  5 passed (5)
-     Tests  115 passed (115)
+     Tests  102 passed (102)
 ```
 
 ## Full gate
@@ -18,9 +18,10 @@ Test Files  5 passed (5)
 `npm run verify` (format:check, typecheck, lint, test:cov, build, secret scan), exit 0:
 
 ```
-Test Files  54 passed (54)
-     Tests  466 passed (466)
-All files   | 84.72 lines | 73.10 branches | 83.46 functions | 87.23 statements
+lint: 0 errors, 2 warnings (ceiling 3, pre-existing)
+Test Files  55 passed (55)
+     Tests  470 passed (470)
+All files   | 84.76 lines | 73.12 branches | 83.47 functions | 87.26 statements
 thresholds | 80 lines | 70 branches | 70 functions | 80 statements
 secret-scan: clean (177 source files)
 actionlint not installed, skipping
@@ -30,10 +31,18 @@ actionlint not installed, skipping
 
 - `api.test.ts`: the per-file idempotency key is sent, is omitted when absent, and
   `updatePhotoAlbum` sends `PATCH /api/photos/{id}` with `{ albumId }` only.
-- `UploadPage.test.tsx`: a failed upload retried from "Retry failed" reuses the same
-  `idempotencyKey`.
-- `LibraryPage.test.tsx` / `PhotosPage.test.tsx`: moves now go through the album-only patch
-  (the existing move, bulk, drag/drop, context-menu and partial-failure tests).
+- `uploadIdempotency.test.ts`: the key is a UUID, is reused for the same file, and differs for
+  another file.
+- `UploadPage.test.tsx`: a failed upload retried from "Retry failed" reuses the same key.
+- `LibraryPage.test.tsx`: a move calls the album-only patch; a photo that left the folder after a
+  refresh is not moved; a library upload carries a key.
+- `PhotosPage.test.tsx`: a bulk move calls the album-only patch.
+
+## Follow-up recorded, not fixed here
+
+The editor modal still saves every field with one `PUT` (a deliberate full-record edit). Making
+that form field-level is a bigger contract change than this ticket; the move and upload paths,
+which TD-60/TD-73 name, no longer overwrite a concurrent metadata write.
 
 ## UI gate
 

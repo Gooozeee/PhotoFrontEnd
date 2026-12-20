@@ -11,6 +11,7 @@ import {
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
 import { getUploadBatchError, MAX_CONCURRENT_UPLOADS } from './uploadConcurrency';
+import { createUploadKey } from './uploadIdempotency';
 import { applyAlbumPhotoMove } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
@@ -34,20 +35,6 @@ type QueuedUpload = {
   exifStatus: AdminPhoto['exifStatus'];
   error: string | null;
 };
-
-function createUploadKey(): string {
-  const cryptoApi = globalThis.crypto;
-  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
-    return cryptoApi.randomUUID();
-  }
-
-  // Old browsers without randomUUID still get an RFC 4122 v4 shape; the backend only
-  // needs a stable unique UUID per file.
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
-    const value = Math.floor(Math.random() * 16);
-    return (char === 'x' ? value : (value & 0x3) | 0x8).toString(16);
-  });
-}
 
 function createPreviewUrl(file: File) {
   return typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'

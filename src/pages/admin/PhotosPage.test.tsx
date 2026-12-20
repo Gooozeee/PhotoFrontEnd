@@ -255,6 +255,8 @@ describe('PhotosPage', () => {
 
     const [, init] = adminFetchMock.mock.calls[0];
     expect(JSON.parse(String(init.body))).toMatchObject({ albumId: null });
+    // The move went through the album-only patch helper, not a full-record PUT.
+    expect(updatePhotoAlbumMock).toHaveBeenCalledWith('photo-1', null);
   });
 
   it('updates album counts immediately after a bulk move', async () => {
