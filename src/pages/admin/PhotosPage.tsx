@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ReviewProgressBar from '../../components/admin/ReviewProgressBar';
 import StatusRegions from '../../components/admin/StatusRegions';
 import { AdminShell } from './AdminShell';
-import { adminFetch, loadAlbums, loadPhotos } from './api';
+import { adminFetch, loadAlbums, loadPhotos, updatePhotoAlbum } from './api';
 import { applyAlbumPhotoMove, applyAlbumPhotoRemoval } from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
@@ -12,22 +12,6 @@ const bulkMoveClearValue = '__clear__';
 const bulkMoveCreateValue = '__create__';
 const allPhotosAlbumId = '__all__';
 const noAlbumFilterId = '__no-album__';
-
-function buildPhotoPayload(photo: AdminPhoto, albumId: string | null = photo.albumId) {
-  return {
-    fileName: photo.fileName,
-    description: photo.description,
-    fileSizeBytes: photo.fileSizeBytes,
-    contentType: photo.contentType,
-    width: photo.width,
-    height: photo.height,
-    takenAt: photo.takenAt,
-    albumId,
-    location: photo.location,
-    cameraModel: photo.cameraModel,
-    tags: photo.tags,
-  };
-}
 
 function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
   return <StatusRegions error={error} message={message} />;
@@ -393,10 +377,7 @@ export default function PhotosPage() {
     const updatedPhotos: AdminPhoto[] = [];
     let done = 0;
     for (const photo of targets) {
-      const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(buildPhotoPayload(photo, albumId)),
-      });
+      const updated = await updatePhotoAlbum(photo.id, albumId);
       updatedPhotos.push(updated);
       done += 1;
       onProgress?.(done, targets.length);
@@ -598,10 +579,7 @@ export default function PhotosPage() {
         const previousAlbums = new Map(selectedPhotos.map((photo) => [photo.id, photo.albumId]));
         const updatedPhotos: AdminPhoto[] = [];
         for (const photo of [...selectedPhotos]) {
-          const updated = await adminFetch<AdminPhoto>(`/api/photos/${photo.id}`, {
-            method: 'PUT',
-            body: JSON.stringify(buildPhotoPayload(photo, created.id)),
-          });
+          const updated = await updatePhotoAlbum(photo.id, created.id);
           updatedPhotos.push(updated);
         }
 
@@ -628,10 +606,7 @@ export default function PhotosPage() {
           `Album created and ${updatedPhotos.length} photo${updatedPhotos.length === 1 ? '' : 's'} moved`,
         );
       } else if (selectedPhoto) {
-        const updated = await adminFetch<AdminPhoto>(`/api/photos/${selectedPhoto.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(buildPhotoPayload(selectedPhoto, created.id)),
-        });
+        const updated = await updatePhotoAlbum(selectedPhoto.id, created.id);
         setPhotos((current) => current.map((photo) => (photo.id === updated.id ? updated : photo)));
         setAlbums((current) =>
           applyAlbumPhotoMove(

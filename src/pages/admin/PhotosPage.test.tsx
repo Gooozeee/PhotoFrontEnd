@@ -8,11 +8,16 @@ import type { AdminAlbum, AdminPhoto } from './types';
 const loadAlbumsMock = vi.fn();
 const loadPhotosMock = vi.fn();
 const adminFetchMock = vi.fn();
+const updatePhotoAlbumMock = vi.fn();
+updatePhotoAlbumMock.mockImplementation((id: string, albumId: string | null) =>
+  adminFetchMock(`/api/photos/${id}`, { method: 'PATCH', body: JSON.stringify({ albumId }) }),
+);
 
 vi.mock('./api', () => ({
   loadAlbums: (...args: unknown[]) => loadAlbumsMock(...args),
   loadPhotos: (...args: unknown[]) => loadPhotosMock(...args),
   adminFetch: (...args: unknown[]) => adminFetchMock(...args),
+  updatePhotoAlbum: (...args: unknown[]) => updatePhotoAlbumMock(...args),
 }));
 
 vi.mock('./AdminShell', () => ({

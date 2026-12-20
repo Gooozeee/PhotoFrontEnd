@@ -20,6 +20,11 @@ type QueuedUpload = {
   id: string;
   runId: number;
   file: File;
+  /**
+   * One UUID per file for the whole life of the queue row. A retry reuses it, so the
+   * backend can return the photo a timed-out first attempt already stored (TD-73).
+   */
+  uploadKey: string;
   previewUrl: string | null;
   albumId: string | null;
   albumName: string | null;
@@ -29,6 +34,20 @@ type QueuedUpload = {
   exifStatus: AdminPhoto['exifStatus'];
   error: string | null;
 };
+
+function createUploadKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+    return cryptoApi.randomUUID();
+  }
+
+  // Old browsers without randomUUID still get an RFC 4122 v4 shape; the backend only
+  // needs a stable unique UUID per file.
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const value = Math.floor(Math.random() * 16);
+    return (char === 'x' ? value : (value & 0x3) | 0x8).toString(16);
+  });
+}
 
 function createPreviewUrl(file: File) {
   return typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
@@ -287,6 +306,7 @@ export default function UploadPage() {
           id: `${batchId}-${index}-${file.name}`,
           runId,
           file,
+          uploadKey: createUploadKey(),
           previewUrl: createPreviewUrl(file),
           albumId: selectedAlbum?.id ?? null,
           albumName: selectedAlbum?.name ?? null,
@@ -459,7 +479,9 @@ export default function UploadPage() {
         uploadForm.append('albumId', item.albumId);
       }
 
-      const result = await uploadPhotoWithProgress(uploadForm, reportProgress);
+      const result = await uploadPhotoWithProgress(uploadForm, reportProgress, {
+        idempotencyKey: item.uploadKey,
+      });
       if (!result?.id) {
         throw new Error('Upload failed');
       }

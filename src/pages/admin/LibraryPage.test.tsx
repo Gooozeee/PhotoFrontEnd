@@ -11,6 +11,10 @@ const createAlbumMock = vi.fn();
 const updateAlbumMock = vi.fn();
 const deleteAlbumMock = vi.fn();
 const updatePhotoMock = vi.fn();
+const updatePhotoAlbumMock = vi.fn();
+updatePhotoAlbumMock.mockImplementation((id: string, albumId: string | null) =>
+  updatePhotoMock(id, { albumId }),
+);
 const deletePhotoMock = vi.fn();
 const uploadPhotoWithProgressMock = vi.fn();
 const enqueueMetadataMock = vi.fn();
@@ -22,6 +26,7 @@ vi.mock('./api', () => ({
   updateAlbum: (...args: unknown[]) => updateAlbumMock(...args),
   deleteAlbum: (...args: unknown[]) => deleteAlbumMock(...args),
   updatePhoto: (...args: unknown[]) => updatePhotoMock(...args),
+  updatePhotoAlbum: (...args: unknown[]) => updatePhotoAlbumMock(...args),
   deletePhoto: (...args: unknown[]) => deletePhotoMock(...args),
   uploadPhotoWithProgress: (...args: unknown[]) => uploadPhotoWithProgressMock(...args),
   enqueueMetadata: (...args: unknown[]) => enqueueMetadataMock(...args),

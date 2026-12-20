@@ -697,6 +697,15 @@ describe('UploadPage', () => {
       expect(uploadPhotoWithProgressMock).toHaveBeenCalledTimes(2);
     });
 
+    const firstOptions = uploadPhotoWithProgressMock.mock.calls[0][2] as {
+      idempotencyKey?: string;
+    };
+    const retryOptions = uploadPhotoWithProgressMock.mock.calls[1][2] as {
+      idempotencyKey?: string;
+    };
+    expect(firstOptions.idempotencyKey).toBeTruthy();
+    expect(retryOptions.idempotencyKey).toBe(firstOptions.idempotencyKey);
+
     expect(await screen.findByText('/admin/photos?review=photo-3')).toBeInTheDocument();
   });
 

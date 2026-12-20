@@ -266,6 +266,57 @@ describe('admin api', () => {
     vi.unstubAllGlobals();
   });
 
+  it('sends the per-file idempotency key with the upload', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined, {
+      idempotencyKey: '11111111-1111-4111-8111-111111111111',
+    });
+    const xhr = Xhr.instance!;
+
+    expect(xhr.setRequestHeader).toHaveBeenCalledWith(
+      'Idempotency-Key',
+      '11111111-1111-4111-8111-111111111111',
+    );
+
+    xhr.status = 200;
+    xhr.responseText = JSON.stringify({ id: 'photo-1' });
+    xhr.listeners.get('load')?.();
+    await expect(upload).resolves.toEqual({ id: 'photo-1' });
+    vi.unstubAllGlobals();
+  });
+
+  it('omits the idempotency header when no key is given', async () => {
+    const Xhr = stubXhr();
+    const mod = await import('./api');
+
+    const upload = mod.uploadPhotoWithProgress(new FormData(), () => undefined);
+    const xhr = Xhr.instance!;
+
+    expect(xhr.setRequestHeader).not.toHaveBeenCalledWith('Idempotency-Key', expect.anything());
+    xhr.listeners.get('timeout')?.();
+    await expect(upload).rejects.toThrow('Upload timed out');
+    vi.unstubAllGlobals();
+  });
+
+  it('patches only the album of a photo', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: 'photo-1', albumId: 'album-2' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const mod = await import('./api');
+
+    await mod.updatePhotoAlbum('photo-1', 'album-2');
+
+    expect(fetchMock.mock.calls[0]?.[0]).toContain('/api/photos/photo-1');
+    const init = fetchMock.mock.calls[0]?.[1];
+    expect(init?.method).toBe('PATCH');
+    expect(JSON.parse(String(init?.body))).toEqual({ albumId: 'album-2' });
+  });
+
   it('surfaces a long rate limit with the Retry-After wait', async () => {
     const Xhr = stubXhr();
     const mod = await import('./api');

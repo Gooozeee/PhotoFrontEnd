@@ -11,6 +11,7 @@ import {
   loadPhotos,
   updateAlbum,
   updatePhoto,
+  updatePhotoAlbum,
   uploadPhotoWithProgress,
 } from './api';
 import { useBeforeUnloadWarning } from '../../hooks/useBeforeUnloadWarning';
@@ -36,7 +37,6 @@ import {
 import {
   applyAlbumPhotoMove,
   applyAlbumPhotoRemoval,
-  buildPhotoPayload,
   computeReparentNames,
   getDragPayload,
   isFileDrag,
@@ -116,8 +116,10 @@ export default function LibraryPage() {
     return photos.filter((photo) => photo.albumId === currentAlbum.id);
   }, [currentAlbum, currentPath, photos]);
   const selectedPhotos = useMemo(
-    () => photos.filter((photo) => selectedPhotoIds.includes(photo.id)),
-    [photos, selectedPhotoIds],
+    // Intersect with the folder on screen: a refresh can move a selected photo out,
+    // and a move must never act on a row the owner can no longer see (TD-60).
+    () => currentPhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
+    [currentPhotos, selectedPhotoIds],
   );
   const reviewTargetIds = useMemo(() => {
     const reviewParam = new URLSearchParams(location.search).get('review');
@@ -276,17 +278,21 @@ export default function LibraryPage() {
         setAlbums((current) => [...current, created]);
       }
 
-      for (const id of ids) {
-        const photo = photos.find((item) => item.id === id);
+      // A stale selection after a refresh must not move rows that left this folder.
+      const visibleIds = new Set(currentPhotos.map((photo) => photo.id));
+      const targets = ids.filter((id) => visibleIds.has(id));
+
+      for (const id of targets) {
+        const photo = currentPhotos.find((item) => item.id === id);
         if (!photo) continue;
-        const updated = await updatePhoto(id, buildPhotoPayload(photo, targetAlbum?.id ?? null));
+        const updated = await updatePhotoAlbum(id, targetAlbum?.id ?? null);
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
         setAlbums((current) =>
           applyAlbumPhotoMove(current, photo.albumId, updated.albumId, updated.id),
         );
       }
 
-      setMessage(`Moved ${ids.length} photo${ids.length === 1 ? '' : 's'}`);
+      setMessage(`Moved ${targets.length} photo${targets.length === 1 ? '' : 's'}`);
       commitSelection([], '', null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Move failed');
@@ -388,7 +394,7 @@ export default function LibraryPage() {
     setError(null);
     try {
       for (const photo of photos.filter((item) => item.albumId === album.id)) {
-        const updated = await updatePhoto(photo.id, buildPhotoPayload(photo, null));
+        const updated = await updatePhotoAlbum(photo.id, null);
         setPhotos((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       }
       await deleteAlbum(album.id);
