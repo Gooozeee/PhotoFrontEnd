@@ -9,5 +9,8 @@
 /eslint.config.js @Gooozeee
 /vitest.config.ts @Gooozeee
 /package.json @Gooozeee
+# Holds contents: write and squash-merges Dependabot PRs once checks are green:
+# an edit here acts on the gate's result, so it gets the same owner review.
+/.github/workflows/dependabot-auto-merge.yml @Gooozeee
 # The ownership list itself must not be editable without the owner.
 /.github/CODEOWNERS @Gooozeee
