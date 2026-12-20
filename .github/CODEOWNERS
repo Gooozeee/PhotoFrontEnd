@@ -1,0 +1,13 @@
+# Gate ownership (TD-34, PHOTO-232).
+#
+# These files define what the gate runs and how strict it is: a PR that edits
+# them can weaken the check that judges it. GitHub requests the owner's review
+# on any PR touching them. Enforcing that review (branch protection with
+# "Require review from Code Owners") needs a paid plan (TD-18), so until then
+# `main` keeps the `ask` rule and this file is the review request.
+/.github/workflows/quality.yml @Gooozeee
+/eslint.config.js @Gooozeee
+/vitest.config.ts @Gooozeee
+/package.json @Gooozeee
+# The ownership list itself must not be editable without the owner.
+/.github/CODEOWNERS @Gooozeee
