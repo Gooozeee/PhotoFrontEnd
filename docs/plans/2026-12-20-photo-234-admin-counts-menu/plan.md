@@ -38,7 +38,7 @@ based on `origin/main` (`d564e83`, PR #124 merged).
    - `PhotosPage`: one permanent announcer pair at the page level; the visual
      `StatusMessage` boxes stay visual only, so three mounted copies cannot
      double-announce.
-   - Tests: new `ContextMenu.test.tsx` (renders into `document.body`), live
+   - Tests: portal assertion in the existing `ContextMenu.test.tsx`, live
      region presence in `LibraryPage.test.tsx`.
 
 ## Proof
