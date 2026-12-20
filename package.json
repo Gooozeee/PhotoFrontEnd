@@ -21,13 +21,13 @@
     "verify": "npm run format:check && npm run typecheck && npm run lint && npm run test:cov && npm run build && node scripts/secret-scan.mjs && if command -v actionlint >/dev/null; then actionlint; else echo 'actionlint not installed, skipping'; fi"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "framer-motion": "^11.2.6",
     "hamburger-react": "^2.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.8",
     "react-zoom-pan-pinch": "^4.4.0"
   },
   "devDependencies": {
@@ -36,7 +36,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -48,12 +48,12 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "jsdom": "^24.0.0",
-    "postcss": "^8.5.34",
-    "prettier": "^3.10.2",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }
