@@ -98,40 +98,6 @@ interface GalleryBannerProps {
 />
 ```
 
-### GalleryImage
-
-**File:** `src/components/GalleryImage.tsx`
-
-Individual gallery image with overlay and click handling.
-
-**Props:**
-```typescript
-interface GalleryImageProps {
-  src: string;
-  alt: string;
-  unitWidth?: number;    // CSS grid span-x
-  unitHeight?: number;   // CSS grid span-y
-  onClick?: () => void;  // Click handler
-}
-```
-
-**Features:**
-- Lazy loading
-- Hover overlay effect
-- Click-to-expand support
-- Responsive grid sizing
-
-**Usage:**
-```typescript
-<GalleryImage
-  src={image.url}
-  alt={image.id}
-  unitWidth={2}
-  unitHeight={1}
-  onClick={() => showModal(image)}
-/>
-```
-
 ### SingleAlbumImage
 
 **File:** `src/components/SingleAlbumImage.tsx`
@@ -209,22 +175,6 @@ Component for switching between different album views or image sets.
 
 ## Animation Components
 
-### DownArrow
-
-**File:** `src/components/DownArrow.tsx`
-
-Animated down arrow indicating scrollable content.
-
-**Features:**
-- Smooth bounce animation
-- Click to scroll down
-- Framer Motion integration
-
-**Usage:**
-```typescript
-<DownArrow onClick={() => window.scrollBy(0, 500)} />
-```
-
 ### WelcomeImage
 
 **File:** `src/components/WelcomeImage.tsx`
@@ -267,10 +217,8 @@ HomePage
 ├── Layout
 │   ├── NavBar
 │   ├── WelcomeImage
-│   ├── DownArrow
 │   ├── GalleryBanner
 │   ├── Grid (mapped useImageGallery)
-│   │   └── GalleryImage × N
 │   ├── ImageSwitcher
 │   └── Footer
 ```
