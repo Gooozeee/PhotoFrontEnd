@@ -34,11 +34,13 @@ This separation ensures the public repository focuses on code implementation whi
 
 ## Technology Stack
 
-- React 18.3.1 + Vite
-- React Router 6.23.1
-- Tailwind CSS 3.4.1
-- Framer Motion 11.2.6
-- TypeScript 4.9.5
+- React 19 + Vite 8
+- React Router 7
+- Tailwind CSS 3.4
+- Framer Motion 11
+- TypeScript 5.9
+
+Exact versions are pinned in `package.json` and `package-lock.json`.
 
 ## Quick Start by Role
 

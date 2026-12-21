@@ -1,6 +1,6 @@
 # PhotoFrontEnd — agent entry point
 
-Public portfolio and photo admin. **React 18.2 · TypeScript 4.9.3 · Vite 6 · Vitest · Tailwind 3.**
+Public portfolio and photo admin. **React 19 · TypeScript 5.9 · Vite 8 · Vitest · Tailwind 3.**
 Read `$KB/Platform/Projects/photography.md` first: it is the state of record. This file is only the
 repo-local contract; the factory doctrine is `$KB/Platform/AGENT_FACTORY.md`.
 
@@ -17,7 +17,8 @@ npm run dev       # Vite on :5173; /api is proxied to the deployed backend
 npm run verify    # typecheck -> lint (0 errors; --max-warnings=3) -> test:cov (80/70) -> build
 ```
 
-263 tests in 47 files, unit only. Ground truth is this repo, not the docs: React 18.2 on TS 4.9.3.
+Unit tests only. Ground truth is this repo, not the docs: stack versions live in `package.json`, test
+counts in the `npm run test:cov` output (thresholds 80 lines / 70 branches).
 
 ## Where the work is written
 

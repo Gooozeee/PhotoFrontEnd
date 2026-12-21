@@ -10,7 +10,7 @@ Personal photography portfolio website built with React, Vite, and Tailwind CSS.
 ## Quick Start
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22+ (see `engines` in package.json)
 - npm or yarn
 
 ### Setup
@@ -96,12 +96,14 @@ https://your-static-web-app-hostname/admin
 
 ## Tech Stack
 
-- **React** 18.3 - UI framework
-- **Vite** 6.4 - Build tool & dev server
+- **React** 19 - UI framework
+- **Vite** 8 - Build tool & dev server
 - **Tailwind CSS** 3.4 - Styling
-- **Framer Motion** 11.2 - Animations
-- **TypeScript** 4.9 - Type safety
-- **React Router** 6.30 - Routing
+- **Framer Motion** 11 - Animations
+- **TypeScript** 5.9 - Type safety
+- **React Router** 7 - Routing
+
+Exact versions are pinned in [package.json](./package.json) and package-lock.json.
 
 ---
 
