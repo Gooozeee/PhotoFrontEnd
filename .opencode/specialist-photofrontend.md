@@ -1,6 +1,6 @@
-# PhotoFrontEnd Specialist - React 18 TypeScript
+# PhotoFrontEnd Specialist - React 19 TypeScript
 
-**Your Project:** React 18 SPA with TypeScript (Vite, Vitest, Testing Library)
+**Your Project:** React 19 SPA with TypeScript (Vite, Vitest, Testing Library)
 **Core Rule:** Container → Presentational → Services (data flows down, events up)
 
 ---
@@ -114,4 +114,4 @@ Presentational Component (GalleryBanner.tsx, ImageModal.tsx) → props only, NO 
 
 ## 📦 Dependencies (already present — don't add without checking)
 
-React 18, react-router-dom v6, framer-motion, TypeScript, Vite, Vitest, @testing-library/react + user-event + jest-dom, Tailwind CSS. Supabase client for auth. **Check `package.json` before adding anything new.**
+React 19, react-router-dom v7, framer-motion, TypeScript, Vite, Vitest, @testing-library/react + user-event + jest-dom, Tailwind CSS. Supabase client for auth. **Check `package.json` before adding anything new.**
