@@ -155,6 +155,14 @@ export default function PhotosPage() {
     () => tagScopePhotos.filter((photo) => photoMatchesTags(photo, selectedTags)),
     [selectedTags, tagScopePhotos],
   );
+  const emptyGridMessage =
+    selectedTags.length > 0 || searchTerm.trim()
+      ? 'No photos match the current album, tags, or search.'
+      : activeAlbumId === allPhotosAlbumId
+        ? 'No photos yet.'
+        : activeAlbumId === noAlbumFilterId
+          ? 'No photos without an album.'
+          : 'No photos in this album.';
   const selectedPhotos = useMemo(
     () => visiblePhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
     [selectedPhotoIds, visiblePhotos],
@@ -1012,11 +1020,7 @@ export default function PhotosPage() {
 
           {visiblePhotos.length === 0 ? (
             <div className="space-y-3 rounded-2xl border border-dashed border-white/10 bg-black/20 p-8 text-sm text-white/60">
-              <p>
-                {selectedTags.length > 0 || searchTerm.trim()
-                  ? 'No photos match the current album, tags, or search.'
-                  : 'No photos in this album.'}
-              </p>
+              <p>{emptyGridMessage}</p>
               {selectedTags.length > 0 || searchTerm.trim() ? (
                 <button
                   type="button"

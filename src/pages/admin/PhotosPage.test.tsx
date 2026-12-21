@@ -820,6 +820,19 @@ describe('PhotosPage tag filtering', () => {
     expect(screen.getByText('All 2 selected tags must match')).toBeInTheDocument();
   });
 
+  it('keeps facet counts in step with the search', async () => {
+    renderPhotosPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Filter by tag nature/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search photos' }), {
+      target: { value: 'water' },
+    });
+
+    expect(screen.getByRole('button', { name: 'Open waterfall.jpg' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open landscape.jpg' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Filter by tag nature \(1\)/ })).toBeInTheDocument();
+  });
+
   it('combines the tag filter with the album filter and the search', async () => {
     renderPhotosPage();
 
