@@ -18,6 +18,38 @@ const bulkMoveCreateValue = '__create__';
 const allPhotosAlbumId = '__all__';
 const noAlbumFilterId = '__no-album__';
 const tagChipLimit = 12;
+const focusRing =
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B]';
+
+function photoMatchesAlbum(photo: AdminPhoto, albumId: string): boolean {
+  if (albumId === allPhotosAlbumId) {
+    return true;
+  }
+  if (albumId === noAlbumFilterId) {
+    return photo.albumId === null;
+  }
+  return photo.albumId === albumId;
+}
+
+function photoMatchesSearch(photo: AdminPhoto, searchTerm: string): boolean {
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  if (!normalizedSearch) {
+    return true;
+  }
+
+  return [
+    photo.fileName,
+    photo.description,
+    photo.albumName,
+    photo.location,
+    photo.cameraModel,
+    photo.tags.join(' '),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(normalizedSearch);
+}
 
 function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
   return <StatusRegions error={error} message={message} />;
@@ -81,7 +113,30 @@ export default function PhotosPage() {
       : activeAlbumId === noAlbumFilterId
         ? 'No album'
         : (activeAlbum?.name ?? 'All photos');
-  const tagFacets = useMemo(() => buildTagFacets(photos), [photos]);
+  // Facets follow the album and search scope, but not the selected tags, so the
+  // counts stay truthful and a multi-select does not collapse under itself.
+  const tagScopePhotos = useMemo(
+    () =>
+      photos.filter(
+        (photo) => photoMatchesAlbum(photo, activeAlbumId) && photoMatchesSearch(photo, searchTerm),
+      ),
+    [activeAlbumId, photos, searchTerm],
+  );
+  const allTagLabels = useMemo(
+    () => new Map(buildTagFacets(photos).map((facet) => [facet.key, facet.label])),
+    [photos],
+  );
+  const tagFacets = useMemo(() => {
+    const scoped = buildTagFacets(tagScopePhotos);
+    const scopedKeys = new Set(scoped.map((facet) => facet.key));
+    // A selected tag that left the scope stays as a zero-count chip instead of
+    // vanishing: the filter is still on, so it must still be switchable off.
+    const outOfScopeSelected = selectedTags
+      .filter((key) => !scopedKeys.has(key))
+      .map((key) => ({ key, label: allTagLabels.get(key) ?? key, count: 0 }));
+
+    return [...outOfScopeSelected, ...scoped];
+  }, [allTagLabels, selectedTags, tagScopePhotos]);
   const visibleTagFacets = useMemo(() => {
     if (showAllTags) {
       return tagFacets;
@@ -96,43 +151,10 @@ export default function PhotosPage() {
       ...topFacets,
     ];
   }, [selectedTags, showAllTags, tagFacets]);
-  const visiblePhotos = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return photos.filter((photo) => {
-      const matchesAlbum =
-        activeAlbumId === allPhotosAlbumId
-          ? true
-          : activeAlbumId === noAlbumFilterId
-            ? photo.albumId === null
-            : photo.albumId === activeAlbumId;
-
-      if (!matchesAlbum) {
-        return false;
-      }
-
-      if (!photoMatchesTags(photo, selectedTags)) {
-        return false;
-      }
-
-      if (!normalizedSearch) {
-        return true;
-      }
-
-      return [
-        photo.fileName,
-        photo.description,
-        photo.albumName,
-        photo.location,
-        photo.cameraModel,
-        photo.tags.join(' '),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-        .includes(normalizedSearch);
-    });
-  }, [activeAlbumId, photos, searchTerm, selectedTags]);
+  const visiblePhotos = useMemo(
+    () => tagScopePhotos.filter((photo) => photoMatchesTags(photo, selectedTags)),
+    [selectedTags, tagScopePhotos],
+  );
   const selectedPhotos = useMemo(
     () => visiblePhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
     [selectedPhotoIds, visiblePhotos],
@@ -800,7 +822,9 @@ export default function PhotosPage() {
             <div>
               <h2 className="text-lg">{activeFilterLabel}</h2>
               <p className="text-sm text-white/50">
-                {visiblePhotos.length} visible photo{visiblePhotos.length === 1 ? '' : 's'}.{' '}
+                <span aria-live="polite">
+                  {visiblePhotos.length} visible photo{visiblePhotos.length === 1 ? '' : 's'}.
+                </span>{' '}
                 <span className="hidden md:inline">
                   Click to edit, Ctrl/Cmd-click to toggle selection, Shift-click for a range.
                 </span>
@@ -821,7 +845,7 @@ export default function PhotosPage() {
             />
           </div>
 
-          {tagFacets.length > 0 ? (
+          {tagFacets.length > 0 || selectedTags.length > 0 ? (
             <section
               aria-label="Filter by tags"
               className="space-y-3 rounded-2xl border border-white/10 bg-black/20 p-3"
@@ -831,21 +855,24 @@ export default function PhotosPage() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-white/50">
                   <span>
                     {selectedTags.length > 0
-                      ? `Photos must match all ${selectedTags.length} selected tag${selectedTags.length === 1 ? '' : 's'}`
+                      ? `All ${selectedTags.length} selected tag${selectedTags.length === 1 ? '' : 's'} must match`
                       : 'Select tags to narrow the grid'}
                   </span>
                   {selectedTags.length > 0 ? (
                     <button
                       type="button"
                       onClick={clearTagFilter}
-                      className="min-h-[44px] px-1 text-white/70 underline-offset-2 hover:text-white hover:underline"
+                      className={`min-h-[44px] px-1 text-white/70 underline-offset-2 hover:text-white hover:underline ${focusRing}`}
                     >
                       Clear tags
                     </button>
                   ) : null}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div
+                id="tag-filter-chips"
+                className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
+              >
                 {visibleTagFacets.map((facet) => {
                   const active = selectedTags.includes(facet.key);
                   return (
@@ -853,12 +880,12 @@ export default function PhotosPage() {
                       key={facet.key}
                       type="button"
                       aria-pressed={active}
-                      aria-label={`Filter by tag ${facet.label}`}
+                      aria-label={`Filter by tag ${facet.label} (${facet.count})`}
                       onClick={() => toggleTag(facet.key)}
-                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition ${active ? 'border-white bg-white text-black' : 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10'}`}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition ${focusRing} ${active ? 'border-white bg-white text-black' : 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10'}`}
                     >
                       <span>{facet.label}</span>
-                      <span className={active ? 'text-black/55' : 'text-white/45'}>
+                      <span className={active ? 'text-black/55' : 'text-white/55'}>
                         {facet.count}
                       </span>
                     </button>
@@ -867,8 +894,10 @@ export default function PhotosPage() {
                 {tagFacets.length > tagChipLimit ? (
                   <button
                     type="button"
+                    aria-expanded={showAllTags}
+                    aria-controls="tag-filter-chips"
                     onClick={() => setShowAllTags((current) => !current)}
-                    className="min-h-[44px] rounded-full border border-dashed border-white/15 px-3 py-1.5 text-sm text-white/60 transition hover:bg-white/5 hover:text-white/80"
+                    className={`min-h-[44px] shrink-0 rounded-full border border-dashed border-white/15 px-3 py-1.5 text-sm text-white/60 transition hover:bg-white/5 hover:text-white/80 ${focusRing}`}
                   >
                     {showAllTags ? 'Show fewer tags' : `Show all ${tagFacets.length} tags`}
                   </button>
@@ -983,14 +1012,26 @@ export default function PhotosPage() {
 
           {visiblePhotos.length === 0 ? (
             <div className="space-y-3 rounded-2xl border border-dashed border-white/10 bg-black/20 p-8 text-sm text-white/60">
-              <p>No photos match the current album, tags, or search.</p>
-              {selectedTags.length > 0 || searchTerm ? (
+              <p>
+                {selectedTags.length > 0 || searchTerm.trim()
+                  ? 'No photos match the current album, tags, or search.'
+                  : 'No photos in this album.'}
+              </p>
+              {selectedTags.length > 0 || searchTerm.trim() ? (
                 <button
                   type="button"
                   onClick={clearTagAndSearch}
-                  className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white/80 transition hover:bg-white/10"
+                  className={`min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white/80 transition hover:bg-white/10 ${focusRing}`}
                 >
                   Clear tags and search
+                </button>
+              ) : activeAlbumId !== allPhotosAlbumId ? (
+                <button
+                  type="button"
+                  onClick={() => selectAlbum(allPhotosAlbumId)}
+                  className={`min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white/80 transition hover:bg-white/10 ${focusRing}`}
+                >
+                  Show all photos
                 </button>
               ) : null}
             </div>

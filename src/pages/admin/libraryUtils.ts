@@ -14,7 +14,7 @@ export function normalizeTag(tag: string): string {
 /**
  * One facet per tag across the given photos, ordered by photo count (desc) then
  * label. A tag repeated on the same photo counts once, and blank tags are
- * ignored, so the chip counts always match what the filter would show.
+ * ignored, so a chip's count is the number of loaded photos carrying that tag.
  */
 export function buildTagFacets(photos: Array<Pick<AdminPhoto, 'tags'>>): TagFacet[] {
   const facets = new Map<string, TagFacet>();
@@ -49,7 +49,7 @@ export function photoMatchesTags(photo: Pick<AdminPhoto, 'tags'>, selectedTags: 
   }
 
   const photoTags = new Set(photo.tags.map(normalizeTag));
-  return selectedTags.every((tag) => photoTags.has(tag));
+  return selectedTags.map(normalizeTag).every((tag) => photoTags.has(tag));
 }
 
 let currentDrag: DragPayload | null = null;

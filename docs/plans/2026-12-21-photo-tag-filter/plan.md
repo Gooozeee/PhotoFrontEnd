@@ -5,10 +5,11 @@
 The issue leaves four UX questions open. The owner is away, so these are the
 defaults this slice ships, each chosen to fit the existing album-first page:
 
-- **What the filter shows:** the tags actually present in the loaded library,
-  ordered by how many photos carry them (then alphabetically). The first 12 are
-  shown; a selected tag is always shown even outside the first 12; "Show all N
-  tags" reveals the rest. No curated or "recent" list is invented.
+- **What the filter shows:** the tags present in the current album and search
+  scope, ordered by how many photos carry them (then alphabetically). The first
+  12 are shown; a selected tag is always shown even outside the first 12 (as a
+  zero-count chip when it left the scope); "Show all N tags" reveals the rest.
+  No curated or "recent" list is invented.
 - **Where it lives:** in the Photos content panel, directly under the header row
   that holds the active album name and the search box, and above the bulk action
   bar. Albums stay in the left sidebar; tags are a facet of the photo grid.
@@ -16,7 +17,8 @@ defaults this slice ships, each chosen to fit the existing album-first page:
   count and carries `aria-pressed`.
 - **Semantics:** every selected tag must be present (AND), and the tag filter is
   AND-combined with the album filter and the text search. Each added chip
-  narrows; no chip is a no-op. Tags match case-insensitively and a tag repeated
+  narrows; counts follow the album and search scope, so a chip does not promise
+  photos the grid cannot show. Tags match case-insensitively and a tag repeated
   on one photo counts once.
 - **Interaction with "No album" / album-first browsing:** no special case. The
   album filter selects the scope (including "No album"), tags and search narrow

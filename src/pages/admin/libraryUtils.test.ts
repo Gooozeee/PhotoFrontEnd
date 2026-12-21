@@ -260,6 +260,7 @@ describe('tag filtering', () => {
 
     expect(photoMatchesTags(photo, [])).toBe(true);
     expect(photoMatchesTags(photo, ['nature'])).toBe(true);
+    expect(photoMatchesTags(photo, ['Nature'])).toBe(true);
     expect(photoMatchesTags(photo, ['nature', 'water'])).toBe(true);
     expect(photoMatchesTags(photo, ['nature', 'urban'])).toBe(false);
   });
