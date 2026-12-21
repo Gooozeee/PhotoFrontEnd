@@ -3,9 +3,12 @@ import { buildAlbumTree, findAlbumById, type AlbumTreeNode } from '../../utils/b
 import {
   applyAlbumPhotoMove,
   applyAlbumPhotoRemoval,
+  buildTagFacets,
   computeReparentNames,
   getDragPayload,
   isFileDrag,
+  normalizeTag,
+  photoMatchesTags,
   setDragPayload,
 } from './libraryUtils';
 import type { AdminAlbum } from './types';
@@ -222,5 +225,43 @@ describe('computeReparentNames', () => {
       'Asia/SEA/Thailand/Bangkok',
       'Asia/SEA/Thailand/Bangkok/Grand Palace',
     ]);
+  });
+});
+
+describe('tag filtering', () => {
+  const tagged = (...tags: string[]) => ({ tags });
+
+  it('normalizes tags for matching but keeps a readable label', () => {
+    expect(normalizeTag('  Nature ')).toBe('nature');
+    expect(buildTagFacets([tagged(' Nature ')])[0].label).toBe('Nature');
+  });
+
+  it('counts each tag once per photo and sorts by count then label', () => {
+    const facets = buildTagFacets([
+      tagged('nature', 'nature', 'water'),
+      tagged('nature', 'urban'),
+      tagged('Urban'),
+    ]);
+
+    expect(facets).toEqual([
+      { key: 'nature', label: 'nature', count: 2 },
+      { key: 'urban', label: 'urban', count: 2 },
+      { key: 'water', label: 'water', count: 1 },
+    ]);
+  });
+
+  it('ignores blank tags and returns nothing when no photo is tagged', () => {
+    expect(buildTagFacets([tagged('', '   ')])).toEqual([]);
+    expect(buildTagFacets([])).toEqual([]);
+  });
+
+  it('matches every selected tag, case-insensitively', () => {
+    const photo = tagged('Nature', 'Water');
+
+    expect(photoMatchesTags(photo, [])).toBe(true);
+    expect(photoMatchesTags(photo, ['nature'])).toBe(true);
+    expect(photoMatchesTags(photo, ['Nature'])).toBe(true);
+    expect(photoMatchesTags(photo, ['nature', 'water'])).toBe(true);
+    expect(photoMatchesTags(photo, ['nature', 'urban'])).toBe(false);
   });
 });
