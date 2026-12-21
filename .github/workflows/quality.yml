@@ -78,6 +78,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Dead code
+        run: npm run deadcode
+
       - name: Test with coverage thresholds
         run: npm run test:cov
 
