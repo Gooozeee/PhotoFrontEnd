@@ -51,3 +51,13 @@ actionlint not installed, skipping
 ```
 
 Coverage did not drop under the floors and no threshold was changed.
+
+## Known limits (P3s from the review, recorded not hidden)
+
+- `ignoreExportsUsedInFile: true`: an export used only inside its own file is not flagged, so a
+  needless `export` keyword stays. That is the noise tradeoff; a real orphan export is still caught.
+- `scripts/*.mjs` are entry points, so an orphan script is not reported as an unused file.
+- `project` is `src/**` and `scripts/**`: config files (`vite.config.ts`, `eslint.config.js`) are not
+  checked for dead exports.
+- Assets and CSS are outside the module graph (TD-268).
+
