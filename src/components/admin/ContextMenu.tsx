@@ -8,8 +8,6 @@ export type ContextMenuItem = {
   disabled?: boolean;
 };
 
-export type ContextMenuPosition = { x: number; y: number };
-
 type Props = {
   items: ContextMenuItem[];
   x: number;

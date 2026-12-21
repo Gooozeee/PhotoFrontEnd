@@ -218,10 +218,6 @@ export async function deletePhoto(id: string): Promise<void> {
   await adminFetch<void>(`/api/photos/${id}`, { method: 'DELETE' });
 }
 
-export async function uploadPhoto(formData: FormData): Promise<AdminPhoto> {
-  return adminFetch<AdminPhoto>('/api/photos/upload', { method: 'POST', body: formData });
-}
-
 export function uploadPhotoWithProgress(
   formData: FormData,
   onProgress: (percent: number) => void,

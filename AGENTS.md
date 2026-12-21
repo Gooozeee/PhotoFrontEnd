@@ -14,7 +14,7 @@ npm run dev       # Vite on :5173; /api is proxied to the deployed backend
 ## Gate — must be 0 before a PR
 
 ```bash
-npm run verify    # typecheck -> lint (0 errors; --max-warnings=3) -> test:cov (80/70) -> build
+npm run verify    # typecheck -> lint (0 errors; --max-warnings=3) -> deadcode (knip) -> test:cov (80/70) -> build
 ```
 
 Unit tests only. Ground truth is this repo, not the docs: stack versions live in `package.json`, test

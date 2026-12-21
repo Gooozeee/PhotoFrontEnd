@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/main.tsx", "src/**/*.{test,spec}.{ts,tsx}", "scripts/*.mjs"],
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/*.mjs"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": [
+    // verify runs actionlint when it is on PATH; it is a Go binary from CI, not an npm package.
+    "actionlint",
+  ],
+}
