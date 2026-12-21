@@ -11,12 +11,11 @@
 src/
 ├── components/                  # Presentational UI components (flat, NOT nested subfolders)
 │   ├── GalleryBanner.tsx        # Home gallery section (albums filter + grid)
-│   ├── GalleryImage.tsx         # Single image card in a grid
 │   ├── SingleAlbumImage.tsx     # Album cover tile
 │   ├── ImageModal.tsx           # Full-size image modal w/ caption + tags
 │   ├── ImageSwitcher.tsx        # Prev/next navigation
 │   ├── WelcomeImage.tsx         # Hero banner
-│   ├── Layout.tsx, NavBar.tsx, Footer.tsx, DownArrow.tsx
+│   ├── Layout.tsx, NavBar.tsx, Footer.tsx
 │   └── *.test.tsx               # Colocated component tests
 │
 ├── hooks/                       # Custom React hooks (data fetching + state)

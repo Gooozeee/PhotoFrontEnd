@@ -12,9 +12,7 @@ The public gallery reads published albums and photos from the backend API. The a
 *   `WelcomeImage`: Component that displays a welcome message and a banner image.
 *   `GalleryBanner`: Component that displays a gallery of images with links to individual albums.
     *   **Technical Details:** The filter chips are generated from the live published album list instead of hardcoded categories.
-*   `GalleryImage`: Component that displays a single image in the gallery.
 *   `ImageSwitcher`: Component that switches between multiple images in a slideshow.
-*   `DownArrow`: Component that displays a down arrow icon that scrolls the page down.
 *   `Footer`: Component that displays the footer with links to social media and copyright information.
 *   `SingleAlbumImage`: Component used to display images on the single album page.
 
