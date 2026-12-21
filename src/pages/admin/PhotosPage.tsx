@@ -4,7 +4,12 @@ import ReviewProgressBar from '../../components/admin/ReviewProgressBar';
 import StatusRegions from '../../components/admin/StatusRegions';
 import { AdminShell } from './AdminShell';
 import { adminFetch, loadAlbums, loadPhotos, updatePhotoAlbum } from './api';
-import { applyAlbumPhotoMove, applyAlbumPhotoRemoval } from './libraryUtils';
+import {
+  applyAlbumPhotoMove,
+  applyAlbumPhotoRemoval,
+  buildTagFacets,
+  photoMatchesTags,
+} from './libraryUtils';
 import type { AdminAlbum, AdminPhoto } from './types';
 
 const bulkMoveUnsetValue = '__unset__';
@@ -12,6 +17,7 @@ const bulkMoveClearValue = '__clear__';
 const bulkMoveCreateValue = '__create__';
 const allPhotosAlbumId = '__all__';
 const noAlbumFilterId = '__no-album__';
+const tagChipLimit = 12;
 
 function StatusMessage({ error, message }: { error: string | null; message: string | null }) {
   return <StatusRegions error={error} message={message} />;
@@ -34,6 +40,8 @@ export default function PhotosPage() {
   const [batchAlbumId, setBatchAlbumId] = useState<string>(bulkMoveUnsetValue);
   const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [showAllTags, setShowAllTags] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -73,6 +81,21 @@ export default function PhotosPage() {
       : activeAlbumId === noAlbumFilterId
         ? 'No album'
         : (activeAlbum?.name ?? 'All photos');
+  const tagFacets = useMemo(() => buildTagFacets(photos), [photos]);
+  const visibleTagFacets = useMemo(() => {
+    if (showAllTags) {
+      return tagFacets;
+    }
+
+    const topFacets = tagFacets.slice(0, tagChipLimit);
+    const topKeys = new Set(topFacets.map((facet) => facet.key));
+    // A selected tag stays reachable even when it falls outside the top list;
+    // hiding it would leave the filter on with no chip to turn it off.
+    return [
+      ...tagFacets.filter((facet) => selectedTags.includes(facet.key) && !topKeys.has(facet.key)),
+      ...topFacets,
+    ];
+  }, [selectedTags, showAllTags, tagFacets]);
   const visiblePhotos = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
 
@@ -85,6 +108,10 @@ export default function PhotosPage() {
             : photo.albumId === activeAlbumId;
 
       if (!matchesAlbum) {
+        return false;
+      }
+
+      if (!photoMatchesTags(photo, selectedTags)) {
         return false;
       }
 
@@ -105,7 +132,7 @@ export default function PhotosPage() {
         .toLowerCase()
         .includes(normalizedSearch);
     });
-  }, [activeAlbumId, photos, searchTerm]);
+  }, [activeAlbumId, photos, searchTerm, selectedTags]);
   const selectedPhotos = useMemo(
     () => visiblePhotos.filter((photo) => selectedPhotoIds.includes(photo.id)),
     [selectedPhotoIds, visiblePhotos],
@@ -322,6 +349,26 @@ export default function PhotosPage() {
 
   function selectAlbum(albumId: string) {
     setActiveAlbumId(albumId);
+    clearSelection();
+  }
+
+  function toggleTag(tag: string) {
+    setSelectedTags((current) =>
+      current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag],
+    );
+    // A changed tag scope hides photos; drop the selection so bulk actions
+    // never act on something the user can no longer see.
+    clearSelection();
+  }
+
+  function clearTagFilter() {
+    setSelectedTags([]);
+    clearSelection();
+  }
+
+  function clearTagAndSearch() {
+    setSelectedTags([]);
+    setSearchTerm('');
     clearSelection();
   }
 
@@ -774,6 +821,62 @@ export default function PhotosPage() {
             />
           </div>
 
+          {tagFacets.length > 0 ? (
+            <section
+              aria-label="Filter by tags"
+              className="space-y-3 rounded-2xl border border-white/10 bg-black/20 p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <p className="text-xs uppercase tracking-[0.2em] text-white/60">Tags</p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-white/50">
+                  <span>
+                    {selectedTags.length > 0
+                      ? `Photos must match all ${selectedTags.length} selected tag${selectedTags.length === 1 ? '' : 's'}`
+                      : 'Select tags to narrow the grid'}
+                  </span>
+                  {selectedTags.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={clearTagFilter}
+                      className="min-h-[44px] px-1 text-white/70 underline-offset-2 hover:text-white hover:underline"
+                    >
+                      Clear tags
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {visibleTagFacets.map((facet) => {
+                  const active = selectedTags.includes(facet.key);
+                  return (
+                    <button
+                      key={facet.key}
+                      type="button"
+                      aria-pressed={active}
+                      aria-label={`Filter by tag ${facet.label}`}
+                      onClick={() => toggleTag(facet.key)}
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition ${active ? 'border-white bg-white text-black' : 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10'}`}
+                    >
+                      <span>{facet.label}</span>
+                      <span className={active ? 'text-black/55' : 'text-white/45'}>
+                        {facet.count}
+                      </span>
+                    </button>
+                  );
+                })}
+                {tagFacets.length > tagChipLimit ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTags((current) => !current)}
+                    className="min-h-[44px] rounded-full border border-dashed border-white/15 px-3 py-1.5 text-sm text-white/60 transition hover:bg-white/5 hover:text-white/80"
+                  >
+                    {showAllTags ? 'Show fewer tags' : `Show all ${tagFacets.length} tags`}
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <div className="flex flex-wrap gap-2 rounded-2xl border border-white/10 bg-black/20 p-3">
             <button
               type="button"
@@ -879,8 +982,17 @@ export default function PhotosPage() {
           ) : null}
 
           {visiblePhotos.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-black/20 p-8 text-sm text-white/60">
-              No photos match the current album or search.
+            <div className="space-y-3 rounded-2xl border border-dashed border-white/10 bg-black/20 p-8 text-sm text-white/60">
+              <p>No photos match the current album, tags, or search.</p>
+              {selectedTags.length > 0 || searchTerm ? (
+                <button
+                  type="button"
+                  onClick={clearTagAndSearch}
+                  className="min-h-[44px] rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white/80 transition hover:bg-white/10"
+                >
+                  Clear tags and search
+                </button>
+              ) : null}
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

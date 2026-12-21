@@ -4,6 +4,54 @@ import type { AdminAlbum, AdminPhoto } from './types';
 export type DragPayload =
   { kind: 'photos'; ids: string[] } | { kind: 'folder'; albumId: string; path: string[] };
 
+export type TagFacet = { key: string; label: string; count: number };
+
+/** Tag matching is case-insensitive; the display label keeps the stored casing. */
+export function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase();
+}
+
+/**
+ * One facet per tag across the given photos, ordered by photo count (desc) then
+ * label. A tag repeated on the same photo counts once, and blank tags are
+ * ignored, so the chip counts always match what the filter would show.
+ */
+export function buildTagFacets(photos: Array<Pick<AdminPhoto, 'tags'>>): TagFacet[] {
+  const facets = new Map<string, TagFacet>();
+
+  for (const photo of photos) {
+    const seen = new Set<string>();
+    for (const tag of photo.tags) {
+      const key = normalizeTag(tag);
+      if (!key || seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+
+      const existing = facets.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        facets.set(key, { key, label: tag.trim(), count: 1 });
+      }
+    }
+  }
+
+  return [...facets.values()].sort(
+    (left, right) => right.count - left.count || left.label.localeCompare(right.label),
+  );
+}
+
+/** AND semantics: with tags selected, a photo must carry every one of them. */
+export function photoMatchesTags(photo: Pick<AdminPhoto, 'tags'>, selectedTags: string[]): boolean {
+  if (selectedTags.length === 0) {
+    return true;
+  }
+
+  const photoTags = new Set(photo.tags.map(normalizeTag));
+  return selectedTags.every((tag) => photoTags.has(tag));
+}
+
 let currentDrag: DragPayload | null = null;
 
 export function setDragPayload(payload: DragPayload | null): void {

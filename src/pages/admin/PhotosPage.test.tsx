@@ -752,3 +752,136 @@ describe('PhotosPage', () => {
     expect(screen.queryByText('Post-upload review')).not.toBeInTheDocument();
   });
 });
+
+describe('PhotosPage tag filtering', () => {
+  beforeEach(() => {
+    loadAlbumsMock.mockReset();
+    loadPhotosMock.mockReset();
+    adminFetchMock.mockReset();
+    vi.restoreAllMocks();
+
+    loadAlbumsMock.mockResolvedValue(createAlbums());
+    loadPhotosMock.mockResolvedValue(createPhotos());
+  });
+
+  function renderPhotosPage(initialEntries = ['/admin/photos']) {
+    return render(
+      <MemoryRouter initialEntries={initialEntries}>
+        <Routes>
+          <Route path="/admin/photos" element={<PhotosPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it('shows tag chips with counts and filters the grid', async () => {
+    renderPhotosPage();
+
+    const natureChip = await screen.findByRole('button', { name: 'Filter by tag nature' });
+    expect(natureChip).toHaveAttribute('aria-pressed', 'false');
+    expect(within(natureChip).getByText('2')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: 'Filter by tag urban' })).getByText('1'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(natureChip);
+
+    expect(natureChip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Open landscape.jpg' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open waterfall.jpg' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open city.jpg' })).not.toBeInTheDocument();
+    expect(screen.getByText('Photos must match all 1 selected tag')).toBeInTheDocument();
+
+    fireEvent.click(natureChip);
+
+    expect(screen.getByRole('button', { name: 'Open city.jpg' })).toBeInTheDocument();
+    expect(screen.getByText('Select tags to narrow the grid')).toBeInTheDocument();
+  });
+
+  it('requires every selected tag to match', async () => {
+    loadPhotosMock.mockResolvedValue([
+      { ...createPhotos()[0], id: 'photo-water', fileName: 'water.jpg', tags: ['water'] },
+      {
+        ...createPhotos()[1],
+        id: 'photo-long',
+        fileName: 'long.jpg',
+        tags: ['water', 'long-exposure'],
+      },
+    ]);
+
+    renderPhotosPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Filter by tag water' }));
+
+    expect(screen.getByRole('button', { name: 'Open water.jpg' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open long.jpg' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by tag long-exposure' }));
+
+    expect(screen.queryByRole('button', { name: 'Open water.jpg' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open long.jpg' })).toBeInTheDocument();
+    expect(screen.getByText('Photos must match all 2 selected tags')).toBeInTheDocument();
+  });
+
+  it('combines the tag filter with the album filter and the search', async () => {
+    renderPhotosPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open album Cities' }));
+    expect(screen.getByRole('button', { name: 'Open city.jpg' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by tag nature' }));
+
+    expect(screen.queryByRole('button', { name: 'Open city.jpg' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('No photos match the current album, tags, or search.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search photos' }), {
+      target: { value: 'city' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear tags and search' }));
+
+    expect(screen.getByRole('button', { name: 'Open city.jpg' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search photos' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Filter by tag nature' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('clears the selection when the tag scope changes', async () => {
+    renderPhotosPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open landscape.jpg' }), {
+      ctrlKey: true,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open waterfall.jpg' }), { ctrlKey: true });
+
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter by tag nature' }));
+
+    expect(screen.getByText('0 selected')).toBeInTheDocument();
+  });
+
+  it('reveals tags beyond the first twelve', async () => {
+    loadPhotosMock.mockResolvedValue(
+      Array.from({ length: 13 }, (_, index) => ({
+        ...createPhotos()[0],
+        id: `photo-${index}`,
+        fileName: `photo-${index}.jpg`,
+        tags: [`tag-${String(index).padStart(2, '0')}`],
+      })),
+    );
+
+    renderPhotosPage();
+
+    expect(await screen.findByRole('button', { name: 'Show all 13 tags' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter by tag tag-12' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 13 tags' }));
+
+    expect(screen.getByRole('button', { name: 'Filter by tag tag-12' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show fewer tags' })).toBeInTheDocument();
+  });
+});
