@@ -27,9 +27,18 @@ for (const file of readFiles('src')) {
   if (!/\.(ts|tsx|js|jsx)$/.test(file)) continue;
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => {
-    for (const match of line.matchAll(/import\.meta\.env\.(VITE_[A-Z0-9_]+)/g)) {
-      if (!used.has(match[1])) used.set(match[1], `${file}:${index + 1}`);
-    }
+    // Every way Vite reads one: env.VITE_X, env['VITE_X'], env[`VITE_X`] and
+    // const { VITE_X } = import.meta.env. A read the check cannot see is a hole.
+    const names = [
+      ...[...line.matchAll(/import\.meta\.env\.(VITE_[A-Z0-9_]+)/g)].map((m) => m[1]),
+      ...[...line.matchAll(/import\.meta\.env\[\s*['"`](VITE_[A-Z0-9_]+)['"`]\s*\]/g)].map(
+        (m) => m[1],
+      ),
+      ...[...line.matchAll(/\{[^}]*\}\s*=\s*import\.meta\.env\b/g)].flatMap((m) =>
+        [...m[0].matchAll(/\b(VITE_[A-Z0-9_]+)\b/g)].map((n) => n[1]),
+      ),
+    ];
+    for (const name of names) if (!used.has(name)) used.set(name, `${file}:${index + 1}`);
   });
 }
 
@@ -45,7 +54,12 @@ if (workflows.length === 0) {
 
 const passed = new Set();
 for (const file of workflows) {
-  for (const match of readFileSync(file, 'utf8').matchAll(/(VITE_[A-Z0-9_]+)\s*:/g)) {
+  // Commented-out keys are not passed: a `# VITE_X: removed` would hide a real miss.
+  const body = readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+  for (const match of body.matchAll(/(VITE_[A-Z0-9_]+)\s*:/g)) {
     passed.add(match[1]);
   }
 }
