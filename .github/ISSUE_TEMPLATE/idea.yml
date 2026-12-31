@@ -1,0 +1,63 @@
+name: Idea
+about: Something worth doing, not yet a slice
+title: "idea: "
+labels: idea
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: The idea
+      description: What it is and who it is for, in two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Why now
+      description: What it unblocks, or what breaks if it waits. Which card ($KB/Platform/Projects/...) it belongs to.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: What would make this idea done.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: proof-command
+    attributes:
+      label: Proof command
+      description: The command that will prove the idea works (or the slice that would).
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope / non-goals
+      description: What the idea deliberately excludes ("Not this").
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Links
+      description: Related issues (Refs owner/repo#N), TD-n/ticket dir, plan or card doc.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - broken now
+        - P1 - this week
+        - P2 - this month
+        - P3 - someday
+    validations:
+      required: true
+  - type: textarea
+    id: owner-gate
+    attributes:
+      label: Owner gate
+      description: Does this need an owner ruling before merge? If yes, state the decision needed.

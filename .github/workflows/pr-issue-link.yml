@@ -1,0 +1,37 @@
+name: PR issue link
+
+# Refs Gooozeee/PersonalKnowledgeBase#195: a pull request must link an issue
+# (Closes #N / Refs #N, cross-repo Refs owner/repo#N) or state an explicit
+# no-issue reason, so main never grows undocumented changes. Dependabot PRs
+# are exempt: they bump dependencies, not product behaviour.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR body links an issue or gives a no-issue reason
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ "$AUTHOR" = "dependabot[bot]" ]; then
+            echo "Dependabot PR: exempt."
+            exit 0
+          fi
+          if printf '%s' "$BODY" | grep -Eiq '(closes|closed|fixes|fixed|resolves|resolved|refs|references)[[:space:]]+(#[0-9]+|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+)'; then
+            echo "PR body links an issue."
+            exit 0
+          fi
+          if printf '%s' "$BODY" | grep -Eiq 'no issue[[:space:]]*:[[:space:]]*[A-Za-z0-9]'; then
+            echo "PR body states a no-issue reason."
+            exit 0
+          fi
+          echo "::error::PR body must contain 'Closes #N' or 'Refs #N' (cross-repo: 'Refs owner/repo#N'), or an explicit 'No issue: <reason>'."
+          exit 1
