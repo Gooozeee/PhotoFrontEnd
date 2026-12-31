@@ -1,0 +1,68 @@
+name: Slice
+about: One reviewable change with a proof command
+title: "slice: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One reviewable change with an exact proof command. Link the ticket or TD dir below.
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One sentence - the command that will say this is done.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this slice; which card ($KB/Platform/Projects/...) or plan (docs/plans/<YYYY-MM-DD>-<slug>/plan.md) it belongs to.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checklist that must hold for this slice to merge.
+      value: |
+        - [ ] Proof command exits 0, output pasted in the PR
+        - [ ] Rollback line in the PR
+        - [ ] UI-review verdict when a rendered surface changed
+    validations:
+      required: true
+  - type: input
+    id: proof-command
+    attributes:
+      label: Proof command
+      description: Exact command that proves the slice.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope / non-goals
+      description: What this slice does, and what it deliberately does not do.
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Links
+      description: Related issues (Refs owner/repo#N), TD-n/ticket dir, plan or card doc.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - broken now
+        - P1 - this week
+        - P2 - this month
+        - P3 - someday
+    validations:
+      required: true
+  - type: textarea
+    id: owner-gate
+    attributes:
+      label: Owner gate
+      description: Does this need an owner ruling before merge? If yes, state the decision needed.

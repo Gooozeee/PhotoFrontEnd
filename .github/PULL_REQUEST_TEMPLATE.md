@@ -1,3 +1,7 @@
+## Issue link (required)
+`Closes #N` or `Refs #N` (cross-repo: `Refs owner/repo#N`), plus `TD-n`/ticket dir where applicable.
+No issue? Replace this line with `No issue: <reason>`.
+
 ## What and why
 One paragraph. Link the card (`$KB/Platform/Projects/…`) if behaviour changes.
 

@@ -1,0 +1,64 @@
+name: Bug
+about: Something that is broken now
+title: "bug: "
+labels: bug
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happens
+      description: Observed behaviour versus expected, with the URL, route or command.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduce
+      description: Steps, plus command output or HTTP status. A description without a command is not evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] The reproduction no longer shows the bug
+        - [ ] Proof command exits 0, output pasted in the PR
+        - [ ] Rollback line in the PR
+    validations:
+      required: true
+  - type: input
+    id: proof-command
+    attributes:
+      label: Proof command
+      description: Exact command that shows the bug and proves the fix.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope / non-goals (blast radius)
+      description: Who is affected, and is the deployed main broken right now? What is deliberately out of scope.
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Links
+      description: Related issues (Refs owner/repo#N), TD-n/ticket dir, plan or card doc.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - broken now
+        - P1 - this week
+        - P2 - this month
+        - P3 - someday
+    validations:
+      required: true
+  - type: textarea
+    id: owner-gate
+    attributes:
+      label: Owner gate
+      description: Does this need an owner ruling before merge? If yes, state the decision needed.
